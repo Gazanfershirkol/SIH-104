@@ -1,0 +1,165 @@
+================================================================================
+                     VOXSHIELD DATASET PROVENANCE AUDIT
+================================================================================
+Audit Target:
+  1. REAL      : audio/evaluation/genuine/
+  2. SYNTHETIC : audio/evaluation/synthetic_wav/ (and audio/evaluation/synthetic/)
+Date of Audit: September 10, 2026
+Audit Mode   : Evaluation-only / Zero code modification
+================================================================================
+
+--------------------------------------------------------------------------------
+1. REAL DATASET AUDIT (audio/evaluation/genuine/)
+--------------------------------------------------------------------------------
+1. File Count:
+   - 40 files total (real_001.wav through real_040.wav)
+
+2. Filename Patterns:
+   - Formatted strictly as: real_XXX.wav where XXX ranges from 001 to 040.
+   - Sequential, zero-padded 3-digit numbering.
+
+3. Audio Technical Format:
+   - Container & Codec    : RIFF / WAVE (WAV)
+   - Sample Rate          : 16,000 Hz (16 kHz mono) across all 40 files
+   - Channels             : 1 (mono) across all 40 files
+   - Bit Depth / Encoding : 16-bit Linear PCM (PCM_16)
+   - Header Structure     : Canonical 44-byte RIFF header (fmt chunk size 16, no extended chunks)
+
+4. Duration Statistics:
+   - Minimum Duration     : 13.63 seconds (real_018.wav)
+   - Maximum Duration     : 14.81 seconds (real_014.wav, real_022.wav)
+   - Mean Duration        : 14.49 seconds
+   - Standard Deviation   : ~0.24 seconds (very tight clustering around 14.5 seconds)
+
+5. Embedded Metadata & Tags:
+   - Embedded RIFF INFO / ID3 / Cart chunks: NONE.
+   - File headers end cleanly at byte 44 immediately followed by raw PCM data.
+   - No artist, speaker ID, device name, date of recording, or source URI embedded.
+
+6. Label Information from Filenames:
+   - Filenames contain ONLY the token "real_" and an index.
+   - NO speaker identifier.
+   - NO language tag.
+   - NO demographic or gender metadata.
+   - NO acoustic environment / channel tag.
+
+7. Provenance Documentation / Manifests:
+   - Directory inspection of audio/evaluation/ and audio/evaluation/genuine/:
+     * README.md / README.txt : NONE
+     * Manifest (CSV / JSON)  : NONE
+     * License / Source text  : NONE
+     * Origin documentation   : NONE
+
+8. Authenticity & Source Verification Analysis:
+   - Can available evidence PROVE that these are genuine human recordings?
+     NO. While acoustically they exhibit continuous human pitch trajectories,
+     conversational timing, and natural prosody, there is no cryptographic signature,
+     recording session log, signed manifest, or raw field telemetry establishing their
+     authentic human origin.
+   - Are they independent speakers or from the same source?
+     Pairwise acoustic similarities against the project's enrolled trusted centroid
+     span 0.4613 to 0.7009 (mean 0.5660), with only 1 file (real_023.wav) matching
+     the trusted speaker profile (threshold >= 0.68). The acoustic diversity indicates
+     multiple distinct voices or utterances, but whether they originate from 40 unique
+     human individuals or multiple recordings across a smaller pool cannot be
+     established without speaker ground-truth metadata.
+
+--------------------------------------------------------------------------------
+2. SYNTHETIC DATASET AUDIT (audio/evaluation/synthetic_wav/)
+--------------------------------------------------------------------------------
+1. File Count:
+   - 50 files total in audio/evaluation/synthetic_wav/ (.wav)
+   - (Accompanied by 50 source MP3 files in audio/evaluation/synthetic/)
+
+2. Filename Patterns:
+   - Structured as: <prefix>_<number>.wav
+   - Numbers range from 01 to 50 across the 50 files without gaps:
+     * hi_01 to hi_05
+     * en_06 to en_10
+     * ta_11 to ta_15
+     * te_16 to te_20
+     * bn_21 to bn_25
+     * mr_26 to mr_30
+     * kn_31 to kn_35
+     * gu_36 to gu_40
+     * ml_41 to ml_45
+     * hinglish_46 to hinglish_50
+
+3. Inferred Language Groups from Filenames:
+   Exactly 10 groups, each containing 5 samples:
+   - hi       : Hindi (5 files)
+   - en       : English (5 files)
+   - ta       : Tamil (5 files)
+   - te       : Telugu (5 files)
+   - bn       : Bengali (5 files)
+   - mr       : Marathi (5 files)
+   - kn       : Kannada (5 files)
+   - gu       : Gujarati (5 files)
+   - ml       : Malayalam (5 files)
+   - hinglish : Hinglish (Hindi-English code-mix) (5 files)
+
+4. Audio Technical Format:
+   - Container & Codec    : RIFF / WAVE (WAV) (16-bit Linear PCM)
+   - Sample Rate          : 16,000 Hz across all 50 files
+   - Channels             : 1 (mono) across all 50 files
+   - Header Structure     : Canonical 44-byte RIFF header (no extra ID3/LIST chunks)
+   - Parallel MP3 Source  : audio/evaluation/synthetic/*.mp3 (MPEG-1 Audio Layer 3)
+     * Presence of a parallel MP3 folder indicates the WAV files were converted
+       or normalized from lossy compressed audio (likely web or API TTS downloads).
+
+5. Duration Statistics:
+   - Minimum Duration     : 3.50 seconds (ml_41.wav)
+   - Maximum Duration     : 6.22 seconds (te_18.wav)
+   - Mean Duration        : 4.95 seconds
+   - Duration distribution corresponds to short single-sentence text prompt synthesis.
+
+6. Embedded Metadata & Tags:
+   - Embedded metadata in WAVs: NONE.
+   - Embedded metadata in source MP3s: No ID3 title, artist, or encoder string tag.
+
+7. Provenance Documentation / Manifests:
+   - Directory inspection of audio/evaluation/ and audio/evaluation/synthetic_wav/:
+     * README.md / README.txt : NONE
+     * Manifest (CSV / JSON)  : NONE
+     * Text prompts / scripts : NONE
+     * Synthesis configuration: NONE
+
+8. Authenticity & Generator Verification Analysis:
+   - Can available evidence PROVE that these are AI-generated speech?
+     NO. The label "synthetic" is a folder name and human convention in this repo.
+     There is no generation timestamp, API receipt, model checkpoint hash, or
+     vocoder metadata in the repository.
+   - Is the generation method / TTS model known?
+     UNKNOWN. The specific neural TTS architecture, vocoder (e.g., ElevenLabs,
+     Azure TTS, Google Cloud TTS, DiffWave, VITS, Bark), and sample settings are
+     undocumented in the repository.
+   - Is speaker identity / source identity known?
+     UNKNOWN. No speaker IDs or ground truth voice identities are documented.
+
+--------------------------------------------------------------------------------
+3. COMPARATIVE SYNTHESIS & AUDIT FINDINGS
+--------------------------------------------------------------------------------
+- Real vs Synthetic Contrast:
+  * Duration profile: REAL files are uniform long conversational passages (~14.5s),
+    whereas SYNTHETIC files are brief phrase-length utterances (~3.5 - 6.2s).
+  * Linguistic scope: SYNTHETIC files are structured around 10 Indic/English language
+    prefixes (5 samples each), whereas REAL files lack any linguistic categorization.
+  * Intermediate artifacts: SYNTHETIC files have a companion MP3 folder indicating
+    lossy compression in their pipeline history; REAL files exist strictly as WAV.
+
+--------------------------------------------------------------------------------
+4. FINAL AUDIT VERDICT
+--------------------------------------------------------------------------------
+PROVENANCE:
+- REAL (audio/evaluation/genuine/)       : UNKNOWN
+  (Files are valid 16kHz mono WAVs with natural acoustic speech features, but lack
+   any manifest, recording metadata, speaker ground-truth labels, or origin documentation.)
+
+- SYNTHETIC (audio/evaluation/synthetic_wav/): UNKNOWN
+  (Files follow a systematic 10-language Indic/English numbering scheme and have
+   companion MP3s, but lack any manifest, TTS model identification, text prompts,
+   or generation pipeline documentation.)
+
+================================================================================
+                   DATASET PROVENANCE AUDIT COMPLETE
+================================================================================

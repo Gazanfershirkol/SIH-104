@@ -1,0 +1,454 @@
+============================================================
+VOXSHIELD LIVE MICROPHONE -> WEBSOCKET DEMO (client only)
+============================================================
+backend endpoint : ws://127.0.0.1:8000/ws/stream?context_risk=0.0
+capture          : 16000 Hz, mono, float32, block=1600
+note             : classification labels are a terminal interpretation;
+                   no certainty or accuracy is claimed.
+============================================================
+[health] backend healthy -> {"status": "healthy", "service": "voxshield-api"}
+
+
+Speak into the microphone. Press Ctrl+C to stop.
+
+[ws] session status: {"type": "status", "session_id": "935c309523484bb8bdb31781f087207d", "sample_rate": 16000, "channels": 1, "sample_format": "float32"}
+
+[diag] block=10 samples=1600 dtype=float32 min=-0.465759 max=0.404236 mean=-0.000326 rms=0.094113
+[diag] block=20 samples=1600 dtype=float32 min=-0.157593 max=0.177704 mean=0.000013 rms=0.033106
+[diag] block=30 samples=1600 dtype=float32 min=-0.208527 max=0.184662 mean=-0.000067 rms=0.029156
+[diag] block=40 samples=1600 dtype=float32 min=-0.345642 max=0.396851 mean=-0.000014 rms=0.112983
+[diag] block=50 samples=1600 dtype=float32 min=-0.000488 max=0.000458 mean=0.000001 rms=0.000079
+[diag] block=60 samples=1600 dtype=float32 min=-0.107056 max=0.118988 mean=0.000015 rms=0.030795
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 99.58 %
+  Speaker Similarity        : 0.6635
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 55.38
+  Risk Level                : MEDIUM
+  Recommended Action        : Request additional verification
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+      - Speaker identity mismatch detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 100.00 %
+  Speaker Similarity        : 0.6872
+  Speaker Match             : True
+  Context Risk              : 0.0000
+  Final Risk                : 55.00
+  Risk Level                : MEDIUM
+  Recommended Action        : Request additional verification
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+  !!! >>>>>> MATCH ≠ SAFE <<<<<<
+  !!! Voice matched the trusted speaker, but significant spoof
+  !!! evidence means identity match alone is NOT sufficient.
+
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 100.00 %
+  Speaker Similarity        : 0.6784
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 55.06
+  Risk Level                : MEDIUM
+  Recommended Action        : Request additional verification
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+      - Speaker identity mismatch detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+
+[diag] block=70 samples=1600 dtype=float32 min=-0.130310 max=0.190460 mean=0.000171 rms=0.036170
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 99.99 %
+  Speaker Similarity        : 0.6777
+  Speaker Match             : False
+[diag] block=80 samples=1600 dtype=float32 min=-0.000092 max=0.000061 mean=0.000000 rms=0.000020
+  Context Risk              : 0.0000
+  Final Risk                : 55.08
+  Risk Level                : MEDIUM
+  Recommended Action        : Request additional verification
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+      - Speaker identity mismatch detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+
+[diag] block=90 samples=1600 dtype=float32 min=-0.000031 max=0.000031 mean=0.000000 rms=0.000014
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 99.95 %
+  Speaker Similarity        : 0.6526
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 55.98
+  Risk Level                : MEDIUM
+  Recommended Action        : Request additional verification
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+      - Speaker identity mismatch detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 76.44 %
+  Speaker Similarity        : 0.6144
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 44.46
+  Risk Level                : MEDIUM
+  Recommended Action        : Request additional verification
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+      - Speaker identity mismatch detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+
+[diag] block=100 samples=1600 dtype=float32 min=-0.000031 max=0.000031 mean=0.000000 rms=0.000014
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 89.09 %
+  Speaker Similarity        : 0.5703
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 53.03
+  Risk Level                : MEDIUM
+  Recommended Action        : Request additional verification
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+      - Speaker identity mismatch detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+
+[diag] block=110 samples=1600 dtype=float32 min=-0.000031 max=0.000031 mean=0.000000 rms=0.000015
+🔇 NO SPEECH
+[diag] block=120 samples=1600 dtype=float32 min=-0.000031 max=0.000031 mean=0.000000 rms=0.000015
+🔇 NO SPEECH
+[diag] block=130 samples=1600 dtype=float32 min=-0.177765 max=0.156860 mean=0.000439 rms=0.073214
+[diag] block=140 samples=1600 dtype=float32 min=-0.000061 max=0.000092 mean=-0.000000 rms=0.000024
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 52.84 %
+  Speaker Similarity        : 0.4078
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 39.07
+  Risk Level                : MEDIUM
+  Recommended Action        : Request additional verification
+  Reasons                   :
+      - Speaker identity mismatch detected
+
+  >>> 👤 HUMAN / UNKNOWN SPEAKER
+
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 95.04 %
+  Speaker Similarity        : 0.4405
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 61.08
+  Risk Level                : HIGH
+  Recommended Action        : Pause sensitive action and verify caller
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+      - Speaker identity mismatch detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+
+[diag] block=150 samples=1600 dtype=float32 min=-0.000031 max=0.000031 mean=-0.000000 rms=0.000015
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 97.38 %
+  Speaker Similarity        : 0.4400
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 62.38
+  Risk Level                : HIGH
+  Recommended Action        : Pause sensitive action and verify caller
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+      - Speaker identity mismatch detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+
+[diag] block=160 samples=1600 dtype=float32 min=-0.000031 max=0.000031 mean=-0.000000 rms=0.000015
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 98.12 %
+  Speaker Similarity        : 0.4402
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 62.78
+  Risk Level                : HIGH
+  Recommended Action        : Pause sensitive action and verify caller
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+      - Speaker identity mismatch detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+
+[diag] block=170 samples=1600 dtype=float32 min=-0.000031 max=0.000031 mean=-0.000000 rms=0.000015
+[diag] block=180 samples=1600 dtype=float32 min=-0.000031 max=0.000031 mean=-0.000000 rms=0.000014
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 10.96 %
+  Speaker Similarity        : 0.4103
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 15.94
+  Risk Level                : LOW
+  Recommended Action        : Continue normally
+  Reasons                   :
+      - Speaker identity mismatch detected
+
+  >>> 👤 HUMAN / UNKNOWN SPEAKER
+
+🔇 NO SPEECH
+[diag] block=190 samples=1600 dtype=float32 min=-0.000031 max=0.000031 mean=-0.000000 rms=0.000014
+🔇 NO SPEECH
+[diag] block=200 samples=1600 dtype=float32 min=-0.000031 max=0.000031 mean=0.000000 rms=0.000014
+🔇 NO SPEECH
+[diag] block=210 samples=1600 dtype=float32 min=-0.000031 max=0.000031 mean=0.000000 rms=0.000014
+🔇 NO SPEECH
+[diag] block=220 samples=1600 dtype=float32 min=-0.000031 max=0.000031 mean=0.000000 rms=0.000015
+🔇 NO SPEECH
+[diag] block=230 samples=1600 dtype=float32 min=-0.000031 max=0.000031 mean=0.000000 rms=0.000015
+🔇 NO SPEECH
+[diag] block=240 samples=1600 dtype=float32 min=-0.000336 max=0.000305 mean=0.000001 rms=0.000058
+🔇 NO SPEECH
+[diag] block=250 samples=1600 dtype=float32 min=-0.549347 max=0.578949 mean=0.000336 rms=0.143586
+[diag] block=260 samples=1600 dtype=float32 min=-0.000092 max=0.000122 mean=0.000000 rms=0.000028
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 100.00 %
+  Speaker Similarity        : 0.5588
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 59.46
+  Risk Level                : MEDIUM
+  Recommended Action        : Request additional verification
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+      - Speaker identity mismatch detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+
+[diag] block=270 samples=1600 dtype=float32 min=-0.341919 max=0.299072 mean=-0.000501 rms=0.095810
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 100.00 %
+  Speaker Similarity        : 0.6034
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 57.82
+  Risk Level                : MEDIUM
+  Recommended Action        : Request additional verification
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+      - Speaker identity mismatch detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 98.71 %
+  Speaker Similarity        : 0.7451
+  Speaker Match             : True
+  Context Risk              : 0.0000
+  Final Risk                : 54.29
+  Risk Level                : MEDIUM
+  Recommended Action        : Request additional verification
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+  !!! >>>>>> MATCH ≠ SAFE <<<<<<
+  !!! Voice matched the trusted speaker, but significant spoof
+  !!! evidence means identity match alone is NOT sufficient.
+
+[diag] block=280 samples=1600 dtype=float32 min=-0.000122 max=0.000153 mean=0.000000 rms=0.000047
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 99.93 %
+  Speaker Similarity        : 0.7472
+  Speaker Match             : True
+  Context Risk              : 0.0000
+  Final Risk                : 54.96
+  Risk Level                : MEDIUM
+  Recommended Action        : Request additional verification
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+  !!! >>>>>> MATCH ≠ SAFE <<<<<<
+  !!! Voice matched the trusted speaker, but significant spoof
+  !!! evidence means identity match alone is NOT sufficient.
+
+[diag] block=290 samples=1600 dtype=float32 min=-0.519379 max=0.462311 mean=0.000189 rms=0.159581
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 99.90 %
+  Speaker Similarity        : 0.6523
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 55.96
+  Risk Level                : MEDIUM
+  Recommended Action        : Request additional verification
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+      - Speaker identity mismatch detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+
+[diag] block=300 samples=1600 dtype=float32 min=-0.000183 max=0.000214 mean=0.000000 rms=0.000050
+[diag] block=310 samples=1600 dtype=float32 min=-0.437317 max=0.439240 mean=0.000549 rms=0.132807
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 23.07 %
+  Speaker Similarity        : 0.6300
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 14.53
+  Risk Level                : LOW
+  Recommended Action        : Continue normally
+  Reasons                   :
+      - Speaker identity mismatch detected
+
+  >>> 👤 HUMAN / UNKNOWN SPEAKER
+
+[diag] block=320 samples=1600 dtype=float32 min=-0.000122 max=0.000122 mean=0.000001 rms=0.000034
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 99.93 %
+  Speaker Similarity        : 0.5979
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 57.98
+  Risk Level                : MEDIUM
+  Recommended Action        : Request additional verification
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+      - Speaker identity mismatch detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 99.71 %
+  Speaker Similarity        : 0.5931
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 58.03
+  Risk Level                : MEDIUM
+  Recommended Action        : Request additional verification
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+      - Speaker identity mismatch detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+
+[diag] block=330 samples=1600 dtype=float32 min=-0.034668 max=0.032928 mean=0.000091 rms=0.009785
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 100.00 %
+  Speaker Similarity        : 0.5902
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 58.30
+  Risk Level                : MEDIUM
+  Recommended Action        : Request additional verification
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+      - Speaker identity mismatch detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+
+[diag] block=340 samples=1600 dtype=float32 min=-0.000061 max=0.000061 mean=0.000000 rms=0.000020
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 100.00 %
+  Speaker Similarity        : 0.5841
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 58.52
+  Risk Level                : MEDIUM
+  Recommended Action        : Request additional verification
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+      - Speaker identity mismatch detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+
+[diag] block=350 samples=1600 dtype=float32 min=-0.000031 max=0.000031 mean=0.000000 rms=0.000015
+[diag] block=360 samples=1600 dtype=float32 min=-0.000031 max=0.000031 mean=-0.000000 rms=0.000015
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 100.00 %
+  Speaker Similarity        : 0.4371
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 63.93
+  Risk Level                : HIGH
+  Recommended Action        : Pause sensitive action and verify caller
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+      - Speaker identity mismatch detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+
+[diag] block=370 samples=1600 dtype=float32 min=-0.000031 max=0.000031 mean=-0.000000 rms=0.000015
+------------------------------------------------------------
+ANALYSIS
+------------------------------------------------------------
+  AASIST Spoof Risk         : 99.96 %
+  Speaker Similarity        : 0.3963
+  Speaker Match             : False
+  Context Risk              : 0.0000
+  Final Risk                : 65.41
+  Risk Level                : HIGH
+  Recommended Action        : Pause sensitive action and verify caller
+  Reasons                   :
+      - AI-generated/spoof speech indicators detected
+      - Speaker identity mismatch detected
+
+  >>> 🤖 AI-GENERATED / SPOOF SUSPECTED
+
+🔇 NO SPEECH
+[diag] block=380 samples=1600 dtype=float32 min=-0.000031 max=0.000031 mean=-0.000000 rms=0.000015
+🔇 NO SPEECH
+[diag] block=390 samples=1600 dtype=float32 min=-0.000031 max=0.000031 mean=-0.000000 rms=0.000014
+🔇 NO SPEECH
+[diag] block=400 samples=1600 dtype=float32 min=-0.000214 max=0.000244 mean=0.000001 rms=0.000069

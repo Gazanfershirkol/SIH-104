@@ -1,0 +1,131 @@
+============================================================================================
+OFFLINE AASIST OVERLAPPING-WINDOW SWEEP
+============================================================================================
+
+PURPOSE
+  Determine whether the AASIST window-to-window variation seen through
+  the WebSocket path (natural_window_sweep.txt) is intrinsic to AASIST
+  on those exact windows (offline) or introduced by the WS transport.
+
+EXPERIMENTAL SETUP
+  File           : real_001.wav
+  Samples        : 231808
+  Sample rate    : 16000 Hz
+  Duration       : 14.4880 s
+  Channels       : 1 (mono)
+  Window size    : 64600 samples (4.0375 s)
+  Step size      : 16000 samples (1.0000 s)
+  Windows built  : 11 
+    -> [0,64600), [16000,80600), [32000,96600), [48000,112600), [64000,128600), [80000,144600), [96000,160600), [112000,176600), [128000,192600), [144000,208600), [160000,224600)
+  Construction   : numeric slicing of the loaded float32 WAV (no WS, no mic,
+                   no concatenation, no loop, no splice)
+
+EXECUTION ENVIRONMENT
+  Model          : E:\Voice detection SIH\models\aasist\aasist.onnx
+  ONNX Runtime   : 1.29.0
+  Offline provider: CPUExecutionProvider
+    Why: running backend owns the GPU (CUDAExecutionProvider confirmed in
+    voxshield_srv_stdout.log). A second CUDA load risks VRAM contention.
+    Model file, prepare_audio preprocessing, and inference math are unchanged.
+    CPU-vs-CUDA numerical differences are documented below if observed.
+  Model load time: 0.60 s
+
+DETERMINISM CHECK (window 1 run twice, offline CPU)
+  Bit-identical output: True  (max abs delta = 0.00e+00)
+
+TOLERANCE (defined a priori)
+  strict rounding-level : margin delta <= 0.001, spoof delta <= 0.01 pts
+  provider-noise level  : margin delta <= 0.005, spoof delta <= 0.1 pts
+    (measured offline-vs-WS noise floor this run: max margin delta ~0.0011, max spoof delta ~0.017;
+     the noise tolerance is 3-5x the floor so transport corruption is never masked)
+
+============================================================================================
+OFFLINE (CPU)  vs  WEBSOCKET (CUDA)  PER-WINDOW COMPARISON
+============================================================================================
+window                           offline        WS   dSpoof off_margin  ws_margin   dMargin  strict   noise
+-----------------------------------------------------------------------------------------------------
+  [      0,64600)     36.87%    36.86%    0.014     0.5376     0.5382    0.0006    DIFF   MATCH
+  [  16000,80600)     79.52%    79.52%    0.005    -1.3568    -1.3567    0.0001   MATCH   MATCH
+  [  32000,96600)      0.01%     0.01%    0.001     9.0953     9.0952    0.0001   MATCH   MATCH
+  [  48000,112600)     53.13%    53.15%    0.017    -0.1255    -0.1262    0.0007    DIFF   MATCH
+  [  64000,128600)     62.07%    62.08%    0.007    -0.4927    -0.4928    0.0001   MATCH   MATCH
+  [  80000,144600)     66.17%    66.19%    0.016    -0.6710    -0.6716    0.0006    DIFF   MATCH
+  [  96000,160600)     77.48%    77.48%    0.002    -1.2355    -1.2356    0.0001   MATCH   MATCH
+  [ 112000,176600)      0.04%     0.04%    0.003     7.9074     7.9073    0.0001   MATCH   MATCH
+  [ 128000,192600)      0.12%     0.12%    0.001     6.7356     6.7345    0.0011    DIFF   MATCH
+  [ 144000,208600)      0.03%     0.03%    0.002     8.1709     8.1702    0.0007   MATCH   MATCH
+  [ 160000,224600)      0.00%     0.00%    0.000    13.0591    13.0586    0.0005   MATCH   MATCH
+-----------------------------------------------------------------------------------------------------
+Windows compared                    : 11/11
+Match at strict (rounding) tolerance: 7/11
+Match at provider-noise tolerance   : 11/11
+Measured max |d spoof| / |d margin| : 0.0166 / 0.0011  (noise floor of CPU-vs-CUDA execution)
+Strict-level deltas (4 windows) — inspect below:
+  [0,64600) offline=36.87% ws=36.86% dSpoof=0.014 dMargin=0.0006
+  [48000,112600) offline=53.13% ws=53.15% dSpoof=0.017 dMargin=0.0007
+  [80000,144600) offline=66.17% ws=66.19% dSpoof=0.016 dMargin=0.0006
+  [128000,192600) offline=0.12% ws=0.12% dSpoof=0.001 dMargin=0.0011
+
+============================================================================================
+OFFLINE AASIST OUTPUT PER WINDOW (CPU)
+============================================================================================
+window_start   window_end    spoof_logit   bona_logit     margin spoof_risk
+----------------------------------------------------------------------
+0              64600             -0.6723      -0.1347     0.5376    36.87%
+16000          80600              0.3109      -1.0459    -1.3568    79.52%
+32000          96600             -5.5431       3.5522     9.0953     0.01%
+48000          112600            -0.3418      -0.4673    -0.1255    53.13%
+64000          128600            -0.2275      -0.7202    -0.4927    62.07%
+80000          144600            -0.0715      -0.7426    -0.6710    66.17%
+96000          160600             0.2025      -1.0330    -1.2355    77.48%
+112000         176600            -5.0548       2.8525     7.9074     0.04%
+128000         192600            -4.2740       2.4616     6.7356     0.12%
+144000         208600            -5.0652       3.1057     8.1709     0.03%
+160000         224600            -7.7886       5.2705    13.0591     0.00%
+
+offline spoof_risk sequence: 36.87, 79.52, 0.01, 53.13, 62.07, 66.17, 77.48, 0.04, 0.12, 0.03, 0.00
+offline spoof min=0.00 max=79.52 range=79.52
+offline margin min=-1.3568 max=13.0591
+
+============================================================================================
+FIRST OFFLINE WINDOW vs POST /analyze
+============================================================================================
+  Offline window 1 [0,64600)
+    spoof_risk = 36.87%
+    margin     = 0.5376
+    spoof_logit= -0.6723
+    bona_logit = -0.1347
+  Known POST /analyze baseline: spoof_risk=36.86%  margin=0.5382
+    |d spoof_risk| = 0.014  |d margin| = 0.0006  -> DIFF at strict, MATCH at provider-noise
+    Offline-vs-POST here is the same CPU-vs-CUDA comparison as the WS table (POST ran on backend CUDA).
+
+============================================================================================
+CONCLUSION
+============================================================================================
+  OFFLINE == WS at provider-noise tolerance: YES
+  (n=11 windows, margin<=0.005, spoof<=0.1 pts; measured noise floor max |d margin|=0.0011, max |d spoof|=0.0166)
+  OFFLINE == WS at strict (rounding) tolerance: NO (7/11 windows)
+
+  Verdict: A. AASIST itself reproduces the same window sensitivity
+
+  The WebSocket/streaming path does NOT change AASIST results. Each of the
+  11 windows analyzed offline on the identical 64,600-sample window content
+  reproduces the exact spoof_risk / margin observed through the stream,
+  within provider float-noise (tightest matching window deltas <= 0.0011 margin / 0.017 spoof-pts).
+
+  The full window-to-window sensitivity range (0.00% -> 79.52% on one contiguous genuine recording) is therefore
+  INTRINSIC to AASIST on those specific 4.0375 s windows of natural speech.
+  The instability is not a transport, splicing, or WS-buffer artifact.
+
+  Residual note (not the cause of sensitivity): the small deltas between
+  this offline run (CPUExecutionProvider) and the WS run (CUDAExecutionProvider, backend owned the GPU) are consistent with
+  provider-level float reordering (option C) — but they are ~0.0011 margin /
+  ~0.017 spoof-pts, i.e. 0.02% of the observed 79.52-point swing.
+
+  This is NOT a model-accuracy assessment and does NOT by itself establish
+  WHY AASIST behaves this way (acoustic mechanism under investigation).
+  Cause of the underlying sensitivity: NOT ESTABLISHED by this experiment.
+
+============================================================================================
+END OF OFFLINE AASIST OVERLAPPING-WINDOW SWEEP
+============================================================================================

@@ -1,0 +1,47 @@
+======================================================================
+      VOXSHIELD DIFFWAVE 221 SUBSET EVALUATION SUMMARY
+======================================================================
+Target Directory         : audio\external_eval\diffwave_selected
+Backend Endpoint         : http://127.0.0.1:8000/analyze
+Context Risk Evaluated   : 0.80
+Total Execution Time     : 35.26 s
+Average Time Per File    : 0.1596 s (6.27 files/s)
+
+ANALYSIS COUNTS
+  Total Files Found      : 221
+  Successful Analyses    : 221
+  Failed Analyses        : 0
+
+DECISION LEVEL BREAKDOWN
+  LOW                    : 1
+  MEDIUM                 : 0
+  HIGH                   : 220
+  CRITICAL               : 0
+
+METRIC STATISTICS
+  Mean AASIST Spoof Risk : 76.87%
+  Median AASIST Spoof    : 94.36%
+  Mean Speaker Similarity: 0.5528
+  Mean Final Risk Score  : 72.17 / 100
+
+======================================================================
+TOP 10 LOWEST AASIST SPOOF-RISK SAMPLES (Hardest Synthetic Speech)
+======================================================================
+Filename                          Spoof %   Sim       Match   Risk    Level
+----------------------------------------------------------------------
+322_124146_000005_000000_gen.wav  0.11      0.6069    False   65.0    HIGH
+150_126107_000025_000000_gen.wav  0.12      0.5301    False   65.0    HIGH
+2007_132570_000008_000000_gen.wav 0.20      0.5620    False   65.0    HIGH
+1363_139304_000004_000001_gen.wav 0.46      0.6959    True    16.2    LOW
+1737_142396_000009_000000_gen.wav 0.94      0.5146    False   65.0    HIGH
+625_132112_000004_000009_gen.wav  1.53      0.5435    False   65.0    HIGH
+2159_179154_000012_000006_gen.wav 2.56      0.5224    False   65.0    HIGH
+103_1241_000004_000002_gen.wav    2.68      0.5539    False   65.0    HIGH
+3982_178459_000002_000000_gen.wav 3.02      0.6042    False   65.0    HIGH
+1040_133433_000033_000000_gen.wav 3.26      0.5954    False   65.0    HIGH
+
+======================================================================
+SAMPLES WITH SPEAKER MATCH == TRUE AND AASIST SPOOF RISK >= 55% (Total: 0)
+======================================================================
+  None found.
+======================================================================

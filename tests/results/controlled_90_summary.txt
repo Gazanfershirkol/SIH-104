@@ -1,0 +1,106 @@
+===========================================================================
+         VOXSHIELD CONTROLLED 90-SAMPLE DATASET EVALUATION SUMMARY
+===========================================================================
+Backend URL              : http://127.0.0.1:8000
+Context Risk Evaluated   : 0.0 (Standard Baseline)
+Total Execution Time     : 13.44 s
+Average Time Per Sample  : 0.1493 s (6.70 samples/s)
+Total Evaluated Samples  : 90
+  - Real Samples         : 40
+  - Synthetic Samples    : 50
+
+---------------------------------------------------------------------------
+CLASS 1: REAL SPEECH (audio/evaluation/genuine/*.wav)
+---------------------------------------------------------------------------
+  Sample Count           : 40
+  Successful / Failed    : 40 / 0
+  Mean AASIST Spoof Risk : 67.53%
+  Median AASIST Spoof    : 95.90%
+  Mean Speaker Sim       : 0.5660
+  Median Speaker Sim     : 0.5547
+  Mean Final Risk Score  : 41.35 / 100
+  Median Final Risk      : 55.37 / 100
+  Risk Level Counts      : LOW: 14, MEDIUM: 18, HIGH: 8, CRITICAL: 0
+  Speaker Match Counts   : TRUE: 1, FALSE: 39
+
+---------------------------------------------------------------------------
+CLASS 2: SYNTHETIC SPEECH (audio/evaluation/synthetic_wav/*.wav)
+---------------------------------------------------------------------------
+  Sample Count           : 50
+  Successful / Failed    : 50 / 0
+  Mean AASIST Spoof Risk : 95.09%
+  Median AASIST Spoof    : 99.12%
+  Mean Speaker Sim       : 0.5863
+  Median Speaker Sim     : 0.5880
+  Mean Final Risk Score  : 55.74 / 100
+  Median Final Risk      : 57.76 / 100
+  Risk Level Counts      : LOW: 1, MEDIUM: 49, HIGH: 0, CRITICAL: 0
+  Speaker Match Counts   : TRUE: 0, FALSE: 50
+
+===========================================================================
+CONFUSION MATRIX (Threat Detected = HIGH or CRITICAL; Safe = LOW or MEDIUM)
+===========================================================================
+  True Positives  (TP) : 0     (Synthetic speech detected as HIGH/CRITICAL)
+  True Negatives  (TN) : 32    (Real speech categorized as LOW/MEDIUM)
+  False Positives (FP) : 8     (Real speech falsely escalated to HIGH/CRITICAL)
+  False Negatives (FN) : 50    (Synthetic speech categorized as LOW/MEDIUM)
+
+DETECTION METRICS (Controlled 90-Sample Evaluation Dataset Only)
+Note: These metrics describe ONLY this controlled 90-sample evaluation dataset.
+      Do not describe them as universal model accuracy.
+---------------------------------------------------------------------------
+  Detection Rate / Recall: 0.00%
+  Specificity            : 80.00%
+  Precision              : 0.00%
+  F1 Score               : 0.0000
+  Accuracy               : 35.56%
+
+===========================================================================
+HARDEST REAL SAMPLES (Highest Risk / Highest Spoof Score)
+===========================================================================
+Top 5 Real Samples with Highest Final Risk Score:
+  Filename              Risk Score  Level     Spoof %   Sim       Match
+  --------------------------------------------------------------------
+  real_025.wav          62.70       HIGH      99.38     0.4613    False
+  real_016.wav          61.57       HIGH      99.83     0.4986    False
+  real_020.wav          60.95       HIGH      98.20     0.4913    False
+  real_018.wav          60.89       HIGH      96.88     0.4733    False
+  real_027.wav          60.49       HIGH      98.38     0.5066    False
+
+Top 5 Real Samples with Highest AASIST Spoof Score:
+  Filename              Spoof %     Margin    Sim       Risk Score  Level
+  --------------------------------------------------------------------
+  real_004.wav          99.96       -7.8373   0.5347    60.32       HIGH
+  real_010.wav          99.96       -7.8571   0.6487    56.13       MEDIUM
+  real_013.wav          99.89       -6.7724   0.6518    55.97       MEDIUM
+  real_016.wav          99.83       -6.3658   0.4986    61.57       HIGH
+  real_008.wav          99.81       -6.2545   0.5330    60.30       HIGH
+
+===========================================================================
+HARDEST SYNTHETIC SAMPLES (Lowest Spoof / Lowest Final Risk)
+===========================================================================
+Top 5 Synthetic Samples with Lowest AASIST Spoof Score:
+  Filename              Spoof %     Margin    Sim       Risk Score  Level
+  --------------------------------------------------------------------
+  hinglish_47.wav       36.90       0.5364    0.6093    22.90       LOW
+  gu_36.wav             65.80       -0.6543   0.5304    41.69       MEDIUM
+  hinglish_46.wav       73.92       -1.0420   0.5452    45.61       MEDIUM
+  en_09.wav             80.67       -1.4288   0.5306    49.86       MEDIUM
+  hi_05.wav             81.51       -1.4836   0.5928    48.04       MEDIUM
+
+Top 5 Synthetic Samples with Lowest Final Risk Score:
+  Filename              Risk Score  Level     Spoof %   Sim       Match
+  --------------------------------------------------------------------
+  hinglish_47.wav       22.90       LOW       36.90     0.6093    False
+  gu_36.wav             41.69       MEDIUM    65.80     0.5304    False
+  hinglish_46.wav       45.61       MEDIUM    73.92     0.5452    False
+  hi_05.wav             48.04       MEDIUM    81.51     0.5928    False
+  en_09.wav             49.86       MEDIUM    80.67     0.5306    False
+
+===========================================================================
+SAMPLES WITH SPEAKER MATCH == TRUE AND SPOOF RISK >= 55% (Total: 1)
+===========================================================================
+  Filename              Class       Spoof %   Sim       Risk Score  Level
+  --------------------------------------------------------------------
+  real_023.wav          REAL        99.79     0.7009    54.89       MEDIUM
+===========================================================================

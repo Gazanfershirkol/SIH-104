@@ -1,0 +1,58 @@
+===========================================================================
+        VOXSHIELD SYNTHETIC CONTEXT COMPARISON SUMMARY
+===========================================================================
+Evaluated Samples        : 50
+Total Execution Time     : 11.55 s
+identity_clone_02 in set : False (Verified NOT part of this set)
+
+---------------------------------------------------------------------------
+1. RISK LEVEL BREAKDOWN
+---------------------------------------------------------------------------
+Context 0.0 -> LOW: 1, MEDIUM: 49, HIGH: 0, CRITICAL: 0
+Context 0.8 -> LOW: 0, MEDIUM: 0, HIGH: 50, CRITICAL: 0
+
+Number of samples whose risk tier increased : 50 / 50 (100.0%)
+Number reaching HIGH/CRITICAL at context 0.8 : 50 / 50 (100.0%)
+
+---------------------------------------------------------------------------
+2. SAFETY RULE TRIGGERING (at Context 0.8)
+---------------------------------------------------------------------------
+  Safety Rule 1 (Mismatch + Context >= 0.5 -> floor 65.0)   : 50 samples
+  Safety Rule 2 (Clone: Spoof + Match + Context -> floor 81): 0 samples
+  Safety Rule 3 (Strong Spoof >= 70% + Context -> floor 75) : 48 samples
+
+---------------------------------------------------------------------------
+3. FINAL RISK SCORE COMPARISON
+---------------------------------------------------------------------------
+  Context 0.0 Mean Risk   : 55.74 / 100
+  Context 0.0 Median Risk : 57.76 / 100
+  Context 0.8 Mean Risk   : 74.62 / 100
+  Context 0.8 Median Risk : 75.00 / 100
+  Average Risk Delta      : +18.88 points
+
+---------------------------------------------------------------------------
+4. TOP 5 HARDEST SYNTHETIC SAMPLES AT CONTEXT 0.8
+---------------------------------------------------------------------------
+Lowest Final Risk at Context 0.8:
+  Filename              Score 0.8   Level 0.8   Spoof %   Sim       Match
+  ------------------------------------------------------------------
+  gu_36.wav             65.00       HIGH        65.80     0.5304    False
+  hinglish_47.wav       65.00       HIGH        36.90     0.6093    False
+  bn_21.wav             75.00       HIGH        97.31     0.5872    False
+  bn_22.wav             75.00       HIGH        95.99     0.5793    False
+  bn_23.wav             75.00       HIGH        99.45     0.5888    False
+
+Lowest AASIST Spoof Risk:
+  Filename              Spoof %     Score 0.0   Score 0.8   Level 0.8 Sim
+  ------------------------------------------------------------------
+  hinglish_47.wav       36.90       22.90       65.00       HIGH      0.6093    
+  gu_36.wav             65.80       41.69       65.00       HIGH      0.5304    
+  hinglish_46.wav       73.92       45.61       75.00       HIGH      0.5452    
+  en_09.wav             80.67       49.86       75.00       HIGH      0.5306    
+  hi_05.wav             81.51       48.04       75.00       HIGH      0.5928    
+
+---------------------------------------------------------------------------
+5. ANOMALY CHECK: SAMPLES REMAINING LOW/MEDIUM WITH SPOOF RISK >= 70%
+---------------------------------------------------------------------------
+  None. Zero samples remained LOW/MEDIUM when spoof_risk >= 70% (all escalated by Safety Rule 3 / Rule 1).
+===========================================================================

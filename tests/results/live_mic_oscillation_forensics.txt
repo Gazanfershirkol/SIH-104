@@ -1,0 +1,121 @@
+VOXSHIELD LIVE-MIC AASIST SPOOF-RISK OSCILLATION - FORENSIC REPORT
+==================================================================
+
+Date: 2026-09-10
+Status: READ-ONLY INVESTIGATION. No production code changed.
+
+SCOPE
+-----
+Investigate why consecutive WS 'analysis' windows alternate between
+~0.07% and ~99.99% AASIST spoof_risk while a real human speaks, using
+only read-only inspection of the existing code and confidence in the
+verified pixel-level transport path.
+
+HARD CONSTRAINTS (all respected)
+--------------------------------
+- Backend, frontend, audio, models: NOT modified.
+- ML logic / thresholds / fusion formula / safety rules: NOT changed.
+- Window size (64600), step (16000), backend preprocessing: NOT changed.
+- No temporal smoothing, majority voting, or hysteresis added.
+- Backend not restarted; no new server started.
+- Only edit made this phase: tests/live_microphone_ws_demo.py
+  (opt-in --diagnostics + deterministic Ctrl+C cleanup).
+
+1) EVIDENCE
+-----------
+A. Transport is bit-exact:
+   - WS 'to client' messages are JSON only; 'to server' messages are raw
+     little-endian float32 PCM bytes.
+   - Client: sounddevice InputStream(16000 Hz, mono, float32, blocksize
+     1600) -> np.ascontiguousarray(indata, dtype=float32).reshape(-1)
+     .tobytes()  (tests/live_microphone_ws_demo.py:261-270).
+   - Server: np.frombuffer(bytes, dtype=np.float32).copy() then the same
+     analysis_service.analyze_audio used for file POST /analyze.
+   - Same host, native endianness -> the backend receives the identical
+     numerical representation sent by the client.
+
+B. The pipeline IS discriminative for clean corpus files:
+   - audio/genuine_dev_01.wav  -> spoof 0.00%  (file /analyze, verified)
+   - spoof/identity_clone_02.wav -> spoof 99.84% (file /analyze, verified)
+   So AASIST + speaker + engine is not broken for clean recordings.
+
+C. Live sessions oscillate on overlapping windows:
+   - Session A consecutive risks: 0.07, 18.97, 95.25, 98.78, 99.76, ...
+   - Session B: 97.24, 100.00, 99.80... then later 3.24, 2.67, 1.09, 0.07.
+   - Windows are 4.0375 s long, advanced 1 s, sharing 75.25% of samples.
+   Adjacent windows differ by only 1 s of audio yet flip to the extremes.
+
+D. AASIST preprocessing (backend/app/services/aasist_detector.py):
+   prepare_audio = float32, mono-mean, pad/truncate to 64600 only.
+   No resample, no normalization, no pre-emphasis. A 64600-sample window
+   is passed through byte-for-byte. (Speaker path additionally uses
+   resemblyzer preprocess_wav - speaker only.)
+
+E. Window/buffer mechanics (backend/app/services/streaming_service.py):
+   WINDOW_SAMPLES=64600, STEP_SAMPLES=16000, MAX_BUFFER_SAMPLES=160000,
+   SPEECH_RMS_THRESHOLD=0.01; buffer trimmed only if it exceeds the cap.
+
+2) ROOT CAUSE
+-------------
+NOT ESTABLISHED. This report deliberately does not claim a cause.
+
+3) REMAINING HYPOTHESES (ranked)
+--------------------------------
+H4 (most likely): AASIST domain shift on unseen live-mic/room audio.
+   AASIST is trained on clean speech databases; live-mic room acoustics,
+   gain shaping and noise are out of distribution. Small 1 s content
+   changes between overlapping windows push raw-window scores to either
+   extreme (0.07% <-> 99.99%). Clean corpus files never exercise this.
+
+H3: Rolling-window / buffer-cap contamination.
+   If analysis cadence ever falls behind real time (AASIST+speaker on
+   CPU), the buffer hits 160000 and the oldest samples are silently
+   trimmed mid-analysis, splicing disparate audio into one window and
+   producing spurious extreme scores. Mechanism is plausible; needs a
+   short diagnostic run to confirm no drops/lag.
+
+H5: Microphone device/routing/gain.
+   Wrong device, saturation at +/-1.0, AGC jumps. Probe only via the new
+   client --diagnostics; it never alters the payload.
+
+4) EXACT CODE LOCATIONS
+-----------------------
+- Client capture/callback/cleanup/diagnostics:
+  tests/live_microphone_ws_demo.py:261-279 (callback), 79-124 (diag),
+  308-341 (Ctrl+C cleanup).
+- Backend WS ingest loop: backend/app/main.py (WS /ws/stream handler:
+  np.frombuffer float32, session.add_audio_chunk, analyze_if_ready_async,
+  send_json).
+- Window/buffer constants: backend/app/services/streaming_service.py
+  (StreamSession constants; _extract_window).
+- AASIST preproc: backend/app/services/aasist_detector.py prepare_audio.
+- Shared analysis path (file == streaming):
+  backend/app/services/analysis_service.py analyze_audio.
+- Fusion/thresholds (UNCHANGED): backend/app/services/voxshield_engine.py
+  (0.55/0.25/0.20, speaker_match_threshold 0.68, high_risk_spoof 0.55,
+  levels 30/60/80).
+
+5) MINIMAL NEXT EXPERIMENT (not run yet - awaiting approval)
+-------------------------------------------------------------
+1. Short diagnostic mic session (client-only):
+   py tests/live_microphone_ws_demo.py --diagnostics --diag-every 50
+   ~30 s. Checks saturation (min/max ~ +/-1.0), mean/RMS stability,
+   [mic] status flags, dropped chunks. Does not change the payload.
+2. WS file-player replay (fidelity probe): stream the known corpus files
+   through ws://127.0.0.1:8000/ws/stream using the
+   tests/test_websocket_stream.py pattern; compare per-window spoof_risk
+   with the file /analyze scores. Stable matching scores -> transport +
+   windowing is fine and live-mic audio is the differentiator.
+3. Offline overlapping-window sweep: new standalone script
+   tests/forensic_window_sweep.py (backend untouched, AASIST loaded once)
+   to slide 64600-sample windows with 16000 step over a WAV and print
+   spoof_risk per window. Confirms whether content-window scoring itself
+   oscillates on clean vs recorded audio.
+
+6) CONFIRMATION: PRODUCTION ML BEHAVIOR UNCHANGED
+--------------------------------------------------
+- No backend/server/frontend/audio/models files modified.
+- No thresholds, fusion weights, safety rules, or window/step changed.
+- No smoothing/voting/hysteresis added anywhere.
+- Only tests/live_microphone_ws_demo.py was edited (diagnostics + Ctrl+C).
+- Backend health check re-verified >= request time (see /health).

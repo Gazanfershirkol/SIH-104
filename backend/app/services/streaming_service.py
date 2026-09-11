@@ -1,0 +1,381 @@
+import asyncio
+from collections import deque
+from datetime import datetime, timezone
+from pathlib import Path
+import threading
+import time
+from typing import Any, Deque, Dict, Optional, Tuple
+import uuid
+
+import numpy as np
+
+from .analysis_service import AnalysisService, get_analysis_service
+
+
+class StreamSession:
+    """
+    Per-call streaming session state.
+    Maintains an isolated rolling audio buffer and temporal history.
+    """
+
+    SAMPLE_RATE: int = 16000
+    WINDOW_SAMPLES: int = 64600  # ~4.0375s at 16kHz
+    STEP_SAMPLES: int = 16000    # ~1.0s at 16kHz
+    MAX_BUFFER_SAMPLES: int = 160000  # ~10s safety limit
+
+    # Speech-presence gate: minimum RMS energy to attempt ML inference.
+    #
+    # Calibration evidence (Phase 3G.1 diagnostic):
+    #   Pure silence (all zeros):    RMS = 0.00e+00  (~-240 dBFS)
+    #   Mic noise floor simulation:  RMS = 1.00e-03  (~-60  dBFS)
+    #   Genuine speech window:       RMS = 1.33e-01  (~-17  dBFS)
+    #   AI clone window:             RMS = 2.10e-01  (~-14  dBFS)
+    #
+    # Threshold of 0.01 (-40 dBFS) comfortably covers pure silence and
+    # typical mic noise floor while remaining well below real speech.
+    # Whispered speech is typically >= -30 dBFS (RMS ~0.032).
+    SPEECH_RMS_THRESHOLD: float = 0.01
+
+    def __init__(
+        self,
+        session_id: str,
+        context_risk: float = 0.0,
+        analysis_service: Optional[AnalysisService] = None,
+    ):
+        self.session_id: str = session_id
+        self.context_risk: float = float(context_risk)
+        self.analysis_service: AnalysisService = analysis_service or get_analysis_service()
+
+        self.created_at: str = datetime.now(timezone.utc).isoformat()
+        self.is_closed: bool = False
+
+        # Threading lock protecting buffer and session state
+        self.lock: threading.Lock = threading.Lock()
+
+        # Rolling buffer state
+        self.buffer: np.ndarray = np.empty(0, dtype=np.float32)
+        self.total_samples_received: int = 0
+        self.sequence: int = 0
+        self.window_cursor: int = 0
+
+        # Temporal analysis history (last 50 results)
+        self.latest_result: Optional[Dict[str, Any]] = None
+        self.history: Deque[Dict[str, Any]] = deque(maxlen=50)
+
+    def add_chunk(self, chunk: np.ndarray) -> None:
+        """
+        Append a validated mono float32 chunk to the rolling buffer under lock.
+        Trims oldest samples if exceeding MAX_BUFFER_SAMPLES.
+        """
+        with self.lock:
+            if self.is_closed:
+                raise RuntimeError(f"Cannot add audio to closed session {self.session_id}")
+
+            self.buffer = np.concatenate((self.buffer, chunk))
+            self.total_samples_received += len(chunk)
+
+            # Memory safety cap
+            if len(self.buffer) > self.MAX_BUFFER_SAMPLES:
+                self.buffer = self.buffer[-self.MAX_BUFFER_SAMPLES:]
+
+    def _extract_window(self) -> Optional[Tuple[np.ndarray, int, int, int, float]]:
+        """
+        Under lock:
+        Checks if buffer >= WINDOW_SAMPLES.
+        If ready, copies window and advances buffer by STEP_SAMPLES.
+        Returns: (window_copy, sequence, start_sample, end_sample, total_duration)
+        """
+        with self.lock:
+            if self.is_closed or len(self.buffer) < self.WINDOW_SAMPLES:
+                return None
+
+            window = self.buffer[:self.WINDOW_SAMPLES].copy()
+            # Advance rolling buffer by STEP_SAMPLES
+            self.buffer = self.buffer[self.STEP_SAMPLES:]
+
+            seq = self.sequence + 1
+            start_sample = self.window_cursor
+            end_sample = start_sample + self.WINDOW_SAMPLES
+            self.window_cursor += self.STEP_SAMPLES
+
+            total_duration = round(self.total_samples_received / self.SAMPLE_RATE, 2)
+            return window, seq, start_sample, end_sample, total_duration
+
+    @staticmethod
+    def _compute_rms(window: np.ndarray) -> float:
+        """Compute RMS energy of an audio window."""
+        return float(np.sqrt(np.mean(window.astype(np.float64) ** 2)))
+
+    def analyze_if_ready(self) -> Optional[Dict[str, Any]]:
+        """
+        Perform analysis on the next rolling window if enough samples exist.
+        Locking pattern:
+        1. Acquire lock -> check threshold & copy window & advance buffer -> release lock.
+        2. Speech-presence gate: skip ML inference if RMS < SPEECH_RMS_THRESHOLD.
+        3. Perform heavy ML inference outside lock.
+        4. Acquire lock -> store result & history -> release lock.
+        """
+        extraction = self._extract_window()
+        if extraction is None:
+            return None
+
+        window, seq, start_sample, end_sample, total_duration = extraction
+
+        # ── Speech-presence gate ────────────────────────────────────────────
+        # Compute RMS energy of the window before any ML inference.
+        # Windows with insufficient energy (silence, mic noise floor) are
+        # returned as a 'no_speech' result WITHOUT invoking AASIST or the
+        # Speaker Verifier.  This prevents noise embeddings from triggering
+        # speaker-mismatch rules and context-risk floor bumps.
+        rms_energy = self._compute_rms(window)
+        peak_amplitude = float(np.max(np.abs(window)))
+        import math
+        rms_db = round(20.0 * math.log10(rms_energy + 1e-12), 1)
+
+        # DIAGNOSTIC: Log every window's RMS for browser calibration
+        gate_passed = rms_energy >= self.SPEECH_RMS_THRESHOLD
+        print(
+            f"[VOXSHIELD_DIAG] seq={seq} "
+            f"rms={rms_energy:.6f} ({rms_db}dBFS) "
+            f"peak={peak_amplitude:.6f} "
+            f"dur={total_duration}s "
+            f"gate={'PASS' if gate_passed else 'BLOCK'} "
+            f"threshold={self.SPEECH_RMS_THRESHOLD}",
+            flush=True,
+        )
+
+        if not gate_passed:
+            no_speech_result: Dict[str, Any] = {
+                "session_id": self.session_id,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "sequence": seq,
+                "window_start_sample": start_sample,
+                "window_end_sample": end_sample,
+                "window_duration": round(self.WINDOW_SAMPLES / self.SAMPLE_RATE, 4),
+                "audio_duration": total_duration,
+                "type": "no_speech",
+                "rms_energy": round(rms_energy, 8),
+                "speech_threshold": self.SPEECH_RMS_THRESHOLD,
+            }
+            # Advance sequence counter so history is consistent
+            with self.lock:
+                if not self.is_closed:
+                    self.sequence = seq
+            return no_speech_result
+        # ── End speech-presence gate ────────────────────────────────────────
+
+        # Heavy ML inference is executed OUTSIDE the lock
+        t_start = time.perf_counter()
+        analysis = self.analysis_service.analyze_audio(
+            audio=window,
+            context_risk=self.context_risk,
+        )
+
+        streaming_result: Dict[str, Any] = {
+            "type": "analysis",
+            "session_id": self.session_id,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "sequence": seq,
+            "context_risk": self.context_risk,
+            "window_start_sample": start_sample,
+            "window_end_sample": end_sample,
+            "window_duration": round(self.WINDOW_SAMPLES / self.SAMPLE_RATE, 4),
+            "audio_duration": total_duration,
+            "aasist": {
+                "spoof_risk": analysis["aasist"]["spoof_risk"],
+                "margin": analysis["aasist"]["margin"],
+            },
+            "speaker": {
+                "similarity": analysis["speaker"]["similarity"],
+                "match": analysis["speaker"]["match"],
+            },
+            "risk": {
+                "score": analysis["risk"]["score"],
+                "level": analysis["risk"]["level"],
+                "reasons": analysis["risk"]["reasons"],
+                "recommended_action": analysis["risk"]["recommended_action"],
+            },
+        }
+
+        # DIAGNOSTIC: Log ML result for browser calibration
+        print(
+            f"[VOXSHIELD_DIAG] ML seq={seq} "
+            f"aasist={analysis['aasist']['spoof_risk']:.1f}% "
+            f"speaker_sim={analysis['speaker']['similarity']:.4f} "
+            f"match={analysis['speaker']['match']} "
+            f"risk={analysis['risk']['score']:.1f}/{analysis['risk']['level']}",
+            flush=True,
+        )
+
+        t_end = time.perf_counter()
+        backend_latency_ms = round((t_end - t_start) * 1000.0, 2)
+        streaming_result["timing"] = {
+            "backend_inference_ms": backend_latency_ms,
+            **(analysis.get("timing") or {}),
+        }
+
+        # Re-acquire lock to store the result in session state
+        with self.lock:
+            if not self.is_closed:
+                self.sequence = seq
+                self.latest_result = streaming_result
+                self.history.append(streaming_result)
+
+        return streaming_result
+
+    def close(self) -> None:
+        """Release session resources and clear buffers."""
+        with self.lock:
+            self.is_closed = True
+            self.buffer = np.empty(0, dtype=np.float32)
+            self.history.clear()
+
+
+class StreamingService:
+    """
+    Session manager orchestrating concurrent streaming sessions.
+    Shares the global AnalysisService models across isolated sessions.
+    """
+
+    SAMPLE_RATE: int = 16000
+    MAX_CHUNK_SAMPLES: int = 160000  # Max 10s chunk
+
+    def __init__(self, analysis_service: Optional[AnalysisService] = None):
+        self.analysis_service: AnalysisService = analysis_service or get_analysis_service()
+        self._sessions: Dict[str, StreamSession] = {}
+        self._lock: threading.Lock = threading.Lock()
+
+    def validate_audio_chunk(
+        self,
+        chunk: Any,
+        sample_rate: Optional[int] = None,
+    ) -> np.ndarray:
+        """
+        Validate incoming audio chunk against strict format requirements:
+        - Sample rate must match 16,000 Hz if provided
+        - Must be a numpy float array (float32 or float64)
+        - Must be mono (1D or squeezable 2D)
+        - Must not be empty
+        - Must not exceed MAX_CHUNK_SAMPLES
+        """
+        if sample_rate is not None and sample_rate != self.SAMPLE_RATE:
+            raise ValueError(
+                f"Invalid sample rate: {sample_rate} Hz. Expected {self.SAMPLE_RATE} Hz."
+            )
+
+        if not isinstance(chunk, np.ndarray):
+            try:
+                chunk = np.asarray(chunk)
+            except Exception as err:
+                raise ValueError(f"Could not convert audio chunk to numpy array: {err}")
+
+        # Check empty
+        if chunk.size == 0:
+            raise ValueError("Audio chunk is empty (0 samples).")
+
+        # Check float type
+        if not np.issubdtype(chunk.dtype, np.floating):
+            raise ValueError(
+                f"Non-float audio rejected. Expected floating-point audio, got {chunk.dtype}."
+            )
+
+        # Dimension / channel check
+        if chunk.ndim == 1:
+            pass
+        elif chunk.ndim == 2:
+            if chunk.shape[1] == 1:
+                chunk = chunk.squeeze(axis=1)
+            elif chunk.shape[0] == 1:
+                chunk = chunk.squeeze(axis=0)
+            else:
+                raise ValueError(
+                    f"Invalid channel shape {chunk.shape}. Expected mono 1D audio."
+                )
+        else:
+            raise ValueError(
+                f"Invalid audio dimensions: {chunk.ndim}D. Expected mono 1D audio."
+            )
+
+        if len(chunk) > self.MAX_CHUNK_SAMPLES:
+            raise ValueError(
+                f"Chunk too large ({len(chunk)} samples). Max allowed is {self.MAX_CHUNK_SAMPLES}."
+            )
+
+        return chunk.astype(np.float32)
+
+    def create_session(
+        self,
+        session_id: Optional[str] = None,
+        context_risk: float = 0.0,
+    ) -> StreamSession:
+        """Create and register a new isolated streaming session."""
+        sid = session_id or uuid.uuid4().hex
+        with self._lock:
+            if sid in self._sessions:
+                raise ValueError(f"Session '{sid}' already exists.")
+
+            session = StreamSession(
+                session_id=sid,
+                context_risk=context_risk,
+                analysis_service=self.analysis_service,
+            )
+            self._sessions[sid] = session
+            return session
+
+    def get_session(self, session_id: str) -> Optional[StreamSession]:
+        """Get an active streaming session by ID."""
+        with self._lock:
+            return self._sessions.get(session_id)
+
+    def add_audio_chunk(
+        self,
+        session_id: str,
+        chunk: Any,
+        sample_rate: Optional[int] = None,
+    ) -> None:
+        """Validate and append audio chunk to a session's rolling buffer."""
+        session = self.get_session(session_id)
+        if session is None:
+            raise KeyError(f"Session '{session_id}' not found.")
+
+        validated_chunk = self.validate_audio_chunk(chunk, sample_rate=sample_rate)
+        session.add_chunk(validated_chunk)
+
+    def analyze_if_ready(self, session_id: str) -> Optional[Dict[str, Any]]:
+        """
+        Trigger analysis on the next ready rolling window for a session.
+        Returns at most one analysis result per invocation.
+        """
+        session = self.get_session(session_id)
+        if session is None:
+            raise KeyError(f"Session '{session_id}' not found.")
+
+        return session.analyze_if_ready()
+
+    async def analyze_if_ready_async(self, session_id: str) -> Optional[Dict[str, Any]]:
+        """
+        Async wrapper offloading heavy ML inference to a threadpool worker.
+        Prevents blocking the async WebSocket event loop.
+        """
+        return await asyncio.to_thread(self.analyze_if_ready, session_id)
+
+    def close_session(self, session_id: str) -> bool:
+        """Close an active session and release its resources."""
+        with self._lock:
+            session = self._sessions.pop(session_id, None)
+            if session is not None:
+                session.close()
+                return True
+            return False
+
+
+# Global singleton instance holder for StreamingService
+_streaming_service_instance: Optional[StreamingService] = None
+
+
+def get_streaming_service() -> StreamingService:
+    """Get or initialize application-level StreamingService singleton."""
+    global _streaming_service_instance
+    if _streaming_service_instance is None:
+        _streaming_service_instance = StreamingService()
+    return _streaming_service_instance

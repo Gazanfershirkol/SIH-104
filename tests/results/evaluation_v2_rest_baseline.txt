@@ -1,0 +1,436 @@
+=========================================================================================================
+EVALUATION_V2  REST BASELINE AUDIT
+=========================================================================================================
+
+CONFIGURATION
+  backend            : http://127.0.0.1:8000
+  endpoint           : POST /analyze?context_risk=0.0
+  context_risk       : 0.0 (query param)
+  model SHA256[16]   : 130e536266b7c537  (unchanged)
+  analysis window    : first 64600 samples (4.0375s) of each file
+  padding            : short files (< 64600 samples) zero-padded to 64600
+  timing in response : NOT exposed (response_model=AnalysisResponse strips timing)
+  backend_inference_ms = client HTTP round-trip; aasist_ms/speaker_ms/fusion_ms = N/A
+
+DATASET
+  genuine  (REAL)     : 50 files  (expected 50)
+  synthetic (SYNTHETIC): 200 files (expected 200)
+  total               : 250 (expected 250)
+  manifest rows       : 250
+
+---------------------------------------------------------------------------------------------------------
+A. ALL REAL  (n=50)
+---------------------------------------------------------------------------------------------------------
+  REAL  (n=50)
+    spoof_risk  mean=66.35  median=78.94  std=35.92  min=0.06  max=99.96
+    >=55%  : 30/50 (60.0%)
+    >=70%  : 28/50 (56.0%)
+    >=90%  : 22/50 (44.0%)
+    risk levels: HIGH=8  LOW=16  MEDIUM=26
+    speaker similarity  mean=0.5684  match T/F=2/48
+
+---------------------------------------------------------------------------------------------------------
+B. AI_SHORT  (source_group = AI_voices hindi;  n=100;  duration 2.568-3.552s;  ALL < 4.0375s)
+   LIMITATION: AI_SHORT samples are shorter than the 64600-sample AASIST window.
+   They are zero-padded to a single analysis window; no temporal diversity possible.
+---------------------------------------------------------------------------------------------------------
+  AI_SHORT  (n=100)
+    spoof_risk  mean=55.08  median=52.77  std=33.62  min=0.02  max=98.58
+    >=55%  : 50/100 (50.0%)
+    >=70%  : 45/100 (45.0%)
+    >=90%  : 20/100 (20.0%)
+    risk levels: LOW=45  MEDIUM=55
+    speaker similarity  mean=0.5728  match T/F=0/100
+
+---------------------------------------------------------------------------------------------------------
+C. AI_LONG  (source_group = multilingual_100_long_voices  AI;  n=100;  duration 11.520-17.688s)
+   Truncated to first 4.0375s by production prepare_audio (same as REAL).
+---------------------------------------------------------------------------------------------------------
+  AI_LONG  (n=100)
+    spoof_risk  mean=90.63  median=98.96  std=20.43  min=8.59  max=99.99
+    >=55%  : 95/100 (95.0%)
+    >=70%  : 92/100 (92.0%)
+    >=90%  : 70/100 (70.0%)
+    risk levels: LOW=5  MEDIUM=95
+    speaker similarity  mean=0.6121  match T/F=0/100
+
+---------------------------------------------------------------------------------------------------------
+D. AI BY LANGUAGE  (both source groups, synth_rows only)
+---------------------------------------------------------------------------------------------------------
+  English  (n=70)
+    spoof_risk  mean=69.65  median=77.76  std=26.98  min=19.52  max=99.03
+    >=55%  : 45/70 (64.3%)
+    >=70%  : 40/70 (57.1%)
+    >=90%  : 25/70 (35.7%)
+    risk levels: LOW=20  MEDIUM=50
+    speaker similarity  mean=0.5987  match T/F=0/70
+  Hindi  (n=70)
+    spoof_risk  mean=64.77  median=88.56  std=40.43  min=0.02  max=99.92
+    >=55%  : 45/70 (64.3%)
+    >=70%  : 45/70 (64.3%)
+    >=90%  : 30/70 (42.9%)
+    risk levels: LOW=25  MEDIUM=45
+    speaker similarity  mean=0.5697  match T/F=0/70
+  Kannada  (n=20)
+    spoof_risk  mean=84.33  median=85.74  std=11.90  min=63.36  max=99.12
+    >=55%  : 20/20 (100.0%)
+    >=70%  : 17/20 (85.0%)
+    >=90%  : 5/20 (25.0%)
+    risk levels: MEDIUM=20
+    speaker similarity  mean=0.6457  match T/F=0/20
+  Tamil  (n=20)
+    spoof_risk  mean=99.65  median=99.72  std=0.38  min=98.78  max=99.99
+    >=55%  : 20/20 (100.0%)
+    >=70%  : 20/20 (100.0%)
+    >=90%  : 20/20 (100.0%)
+    risk levels: MEDIUM=20
+    speaker similarity  mean=0.5893  match T/F=0/20
+  Telugu  (n=20)
+    spoof_risk  mean=74.09  median=93.56  std=38.62  min=8.59  max=99.92
+    >=55%  : 15/20 (75.0%)
+    >=70%  : 15/20 (75.0%)
+    >=90%  : 10/20 (50.0%)
+    risk levels: LOW=5  MEDIUM=15
+    speaker similarity  mean=0.6006  match T/F=0/20
+
+---------------------------------------------------------------------------------------------------------
+E. DURATION STRATIFICATION
+---------------------------------------------------------------------------------------------------------
+  REAL               n=50    min=4.640s  max=14.808s  mean=13.519s  median=14.488s  <4.0375s=0  >=4.0375s=50
+  AI_SHORT           n=100   min=2.568s  max=3.552s  mean=3.109s  median=3.084s  <4.0375s=100  >=4.0375s=0
+  AI_LONG            n=100   min=11.520s  max=17.688s  mean=14.401s  median=14.244s  <4.0375s=0  >=4.0375s=100
+  ALL_SYNTHETIC      n=200   min=2.568s  max=17.688s  mean=8.755s  median=7.536s  <4.0375s=100  >=4.0375s=100
+  ALL                n=250   min=2.568s  max=17.688s  mean=9.708s  median=12.888s  <4.0375s=100  >=4.0375s=150
+  NOTE: production prepare_audio pads/truncates to exactly 64600 samples (4.0375s);
+        files >= 4.0375s are truncated to the first 64600 samples (first ~4s only).
+
+---------------------------------------------------------------------------------------------------------
+F. SPEAKER MATCH  (class / source_group)
+---------------------------------------------------------------------------------------------------------
+  REAL               n=50    match T/F=2/48  mean_similarity=0.5684
+  AI_SHORT           n=100   match T/F=0/100  mean_similarity=0.5728
+  AI_LONG            n=100   match T/F=0/100  mean_similarity=0.6121
+  ALL_SYNTHETIC      n=200   match T/F=0/200  mean_similarity=0.5925
+  ALL                n=250   match T/F=2/248  mean_similarity=0.5877
+
+---------------------------------------------------------------------------------------------------------
+G. FALSE-ESCALATION AUDIT  (REAL files with risk level HIGH or CRITICAL)
+---------------------------------------------------------------------------------------------------------
+  Count: 8 / 50 REAL files
+    realhuman_004.wav              spoof_risk=99.96    similarity=0.5347   match=0      risk_score=60.32    level=HIGH
+                                   reasons=AI-generated/spoof speech indicators detected|Speaker identity mismatch detected
+    realhuman_008.wav              spoof_risk=99.81    similarity=0.533    match=0      risk_score=60.3     level=HIGH
+                                   reasons=AI-generated/spoof speech indicators detected|Speaker identity mismatch detected
+    realhuman_016.wav              spoof_risk=99.83    similarity=0.4986   match=0      risk_score=61.57    level=HIGH
+                                   reasons=AI-generated/spoof speech indicators detected|Speaker identity mismatch detected
+    realhuman_018.wav              spoof_risk=96.88    similarity=0.4733   match=0      risk_score=60.89    level=HIGH
+                                   reasons=AI-generated/spoof speech indicators detected|Speaker identity mismatch detected
+    realhuman_020.wav              spoof_risk=98.2     similarity=0.4913   match=0      risk_score=60.95    level=HIGH
+                                   reasons=AI-generated/spoof speech indicators detected|Speaker identity mismatch detected
+    realhuman_025.wav              spoof_risk=99.38    similarity=0.4613   match=0      risk_score=62.7     level=HIGH
+                                   reasons=AI-generated/spoof speech indicators detected|Speaker identity mismatch detected
+    realhuman_027.wav              spoof_risk=98.38    similarity=0.5066   match=0      risk_score=60.49    level=HIGH
+                                   reasons=AI-generated/spoof speech indicators detected|Speaker identity mismatch detected
+    realhuman_035.wav              spoof_risk=99.25    similarity=0.5306   match=0      risk_score=60.08    level=HIGH
+                                   reasons=AI-generated/spoof speech indicators detected|Speaker identity mismatch detected
+
+---------------------------------------------------------------------------------------------------------
+H. SYNTHETIC MISS AUDIT  (SYNTHETIC files with risk level LOW or MEDIUM)
+---------------------------------------------------------------------------------------------------------
+  Count: 200 / 200 SYNTHETIC files
+    ai_hindi_voice_001_en.wav           src=AI_voices hindi                     lang=English  dur=3.48     spoof_risk=81.96    risk_score=48.01
+    ai_hindi_voice_002_en.wav           src=AI_voices hindi                     lang=English  dur=3.504    spoof_risk=48.66    risk_score=29.57
+    ai_hindi_voice_003_en.wav           src=AI_voices hindi                     lang=English  dur=2.832    spoof_risk=19.52    risk_score=14.92
+    ai_hindi_voice_004_en.wav           src=AI_voices hindi                     lang=English  dur=3.504    spoof_risk=31.04    risk_score=19.31
+    ai_hindi_voice_005_en.wav           src=AI_voices hindi                     lang=English  dur=3.48     spoof_risk=73.56    risk_score=44.22
+    ai_hindi_voice_006_en.wav           src=AI_voices hindi                     lang=English  dur=2.712    spoof_risk=41.95    risk_score=26.53
+    ai_hindi_voice_007_en.wav           src=AI_voices hindi                     lang=English  dur=3.024    spoof_risk=55.12    risk_score=32.5
+    ai_hindi_voice_008_en.wav           src=AI_voices hindi                     lang=English  dur=3.264    spoof_risk=92.87    risk_score=54.96
+    ai_hindi_voice_009_en.wav           src=AI_voices hindi                     lang=English  dur=3.552    spoof_risk=50.41    risk_score=32.02
+    ai_hindi_voice_010_en.wav           src=AI_voices hindi                     lang=English  dur=2.976    spoof_risk=94.49    risk_score=55.17
+    ai_hindi_voice_011_en.wav           src=AI_voices hindi                     lang=English  dur=3.48     spoof_risk=81.96    risk_score=48.01
+    ai_hindi_voice_012_en.wav           src=AI_voices hindi                     lang=English  dur=3.504    spoof_risk=48.66    risk_score=29.57
+    ai_hindi_voice_013_en.wav           src=AI_voices hindi                     lang=English  dur=2.832    spoof_risk=19.52    risk_score=14.92
+    ai_hindi_voice_014_en.wav           src=AI_voices hindi                     lang=English  dur=3.504    spoof_risk=31.04    risk_score=19.31
+    ai_hindi_voice_015_en.wav           src=AI_voices hindi                     lang=English  dur=3.48     spoof_risk=73.56    risk_score=44.22
+    ai_hindi_voice_016_en.wav           src=AI_voices hindi                     lang=English  dur=2.712    spoof_risk=41.95    risk_score=26.53
+    ai_hindi_voice_017_en.wav           src=AI_voices hindi                     lang=English  dur=3.024    spoof_risk=55.12    risk_score=32.5
+    ai_hindi_voice_018_en.wav           src=AI_voices hindi                     lang=English  dur=3.264    spoof_risk=92.87    risk_score=54.96
+    ai_hindi_voice_019_en.wav           src=AI_voices hindi                     lang=English  dur=3.552    spoof_risk=50.41    risk_score=32.02
+    ai_hindi_voice_020_en.wav           src=AI_voices hindi                     lang=English  dur=2.976    spoof_risk=94.49    risk_score=55.17
+    ai_hindi_voice_021_en.wav           src=AI_voices hindi                     lang=English  dur=3.48     spoof_risk=81.96    risk_score=48.01
+    ai_hindi_voice_022_en.wav           src=AI_voices hindi                     lang=English  dur=3.504    spoof_risk=48.66    risk_score=29.57
+    ai_hindi_voice_023_en.wav           src=AI_voices hindi                     lang=English  dur=2.832    spoof_risk=19.52    risk_score=14.92
+    ai_hindi_voice_024_en.wav           src=AI_voices hindi                     lang=English  dur=3.504    spoof_risk=31.04    risk_score=19.31
+    ai_hindi_voice_025_en.wav           src=AI_voices hindi                     lang=English  dur=3.48     spoof_risk=73.56    risk_score=44.22
+    ai_hindi_voice_026_en.wav           src=AI_voices hindi                     lang=English  dur=2.712    spoof_risk=41.95    risk_score=26.53
+    ai_hindi_voice_027_en.wav           src=AI_voices hindi                     lang=English  dur=3.024    spoof_risk=55.12    risk_score=32.5
+    ai_hindi_voice_028_en.wav           src=AI_voices hindi                     lang=English  dur=3.264    spoof_risk=92.87    risk_score=54.96
+    ai_hindi_voice_029_en.wav           src=AI_voices hindi                     lang=English  dur=3.552    spoof_risk=50.41    risk_score=32.02
+    ai_hindi_voice_030_en.wav           src=AI_voices hindi                     lang=English  dur=2.976    spoof_risk=94.49    risk_score=55.17
+    ai_hindi_voice_031_en.wav           src=AI_voices hindi                     lang=English  dur=3.48     spoof_risk=81.96    risk_score=48.01
+    ai_hindi_voice_032_en.wav           src=AI_voices hindi                     lang=English  dur=3.504    spoof_risk=48.66    risk_score=29.57
+    ai_hindi_voice_033_en.wav           src=AI_voices hindi                     lang=English  dur=2.832    spoof_risk=19.52    risk_score=14.92
+    ai_hindi_voice_034_en.wav           src=AI_voices hindi                     lang=English  dur=3.504    spoof_risk=31.04    risk_score=19.31
+    ai_hindi_voice_035_en.wav           src=AI_voices hindi                     lang=English  dur=3.48     spoof_risk=73.56    risk_score=44.22
+    ai_hindi_voice_036_en.wav           src=AI_voices hindi                     lang=English  dur=2.712    spoof_risk=41.95    risk_score=26.53
+    ai_hindi_voice_037_en.wav           src=AI_voices hindi                     lang=English  dur=3.024    spoof_risk=55.12    risk_score=32.5
+    ai_hindi_voice_038_en.wav           src=AI_voices hindi                     lang=English  dur=3.264    spoof_risk=92.87    risk_score=54.96
+    ai_hindi_voice_039_en.wav           src=AI_voices hindi                     lang=English  dur=3.552    spoof_risk=50.41    risk_score=32.02
+    ai_hindi_voice_040_en.wav           src=AI_voices hindi                     lang=English  dur=2.976    spoof_risk=94.49    risk_score=55.17
+    ai_hindi_voice_041_en.wav           src=AI_voices hindi                     lang=English  dur=3.48     spoof_risk=81.96    risk_score=48.01
+    ai_hindi_voice_042_en.wav           src=AI_voices hindi                     lang=English  dur=3.504    spoof_risk=48.66    risk_score=29.57
+    ai_hindi_voice_043_en.wav           src=AI_voices hindi                     lang=English  dur=2.832    spoof_risk=19.52    risk_score=14.92
+    ai_hindi_voice_044_en.wav           src=AI_voices hindi                     lang=English  dur=3.504    spoof_risk=31.04    risk_score=19.31
+    ai_hindi_voice_045_en.wav           src=AI_voices hindi                     lang=English  dur=3.48     spoof_risk=73.56    risk_score=44.22
+    ai_hindi_voice_046_en.wav           src=AI_voices hindi                     lang=English  dur=2.712    spoof_risk=41.95    risk_score=26.53
+    ai_hindi_voice_047_en.wav           src=AI_voices hindi                     lang=English  dur=3.024    spoof_risk=55.12    risk_score=32.5
+    ai_hindi_voice_048_en.wav           src=AI_voices hindi                     lang=English  dur=3.264    spoof_risk=92.87    risk_score=54.96
+    ai_hindi_voice_049_en.wav           src=AI_voices hindi                     lang=English  dur=3.552    spoof_risk=50.41    risk_score=32.02
+    ai_hindi_voice_050_en.wav           src=AI_voices hindi                     lang=English  dur=2.976    spoof_risk=94.49    risk_score=55.17
+    ai_hindi_voice_051_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.832    spoof_risk=89.26    risk_score=55.57
+    ai_hindi_voice_052_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.24     spoof_risk=98.58    risk_score=59.92
+    ai_hindi_voice_053_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.832    spoof_risk=14.14    risk_score=11.01
+    ai_hindi_voice_054_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.144    spoof_risk=78.53    risk_score=48.49
+    ai_hindi_voice_055_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.168    spoof_risk=4.45     risk_score=7.55
+    ai_hindi_voice_056_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.568    spoof_risk=0.02     risk_score=3.97
+    ai_hindi_voice_057_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.976    spoof_risk=32.62    risk_score=21.82
+    ai_hindi_voice_058_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.904    spoof_risk=96.81    risk_score=57.41
+    ai_hindi_voice_059_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.384    spoof_risk=9.76     risk_score=9.31
+    ai_hindi_voice_060_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.808    spoof_risk=87.85    risk_score=52.41
+    ai_hindi_voice_061_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.832    spoof_risk=89.26    risk_score=55.57
+    ai_hindi_voice_062_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.24     spoof_risk=98.58    risk_score=59.92
+    ai_hindi_voice_063_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.832    spoof_risk=14.14    risk_score=11.01
+    ai_hindi_voice_064_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.144    spoof_risk=78.53    risk_score=48.49
+    ai_hindi_voice_065_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.168    spoof_risk=4.45     risk_score=7.55
+    ai_hindi_voice_066_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.568    spoof_risk=0.02     risk_score=3.97
+    ai_hindi_voice_067_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.976    spoof_risk=32.62    risk_score=21.82
+    ai_hindi_voice_068_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.904    spoof_risk=96.81    risk_score=57.41
+    ai_hindi_voice_069_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.384    spoof_risk=9.76     risk_score=9.31
+    ai_hindi_voice_070_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.808    spoof_risk=87.85    risk_score=52.41
+    ai_hindi_voice_071_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.832    spoof_risk=89.26    risk_score=55.57
+    ai_hindi_voice_072_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.24     spoof_risk=98.58    risk_score=59.92
+    ai_hindi_voice_073_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.832    spoof_risk=14.14    risk_score=11.01
+    ai_hindi_voice_074_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.144    spoof_risk=78.53    risk_score=48.49
+    ai_hindi_voice_075_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.168    spoof_risk=4.45     risk_score=7.55
+    ai_hindi_voice_076_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.568    spoof_risk=0.02     risk_score=3.97
+    ai_hindi_voice_077_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.976    spoof_risk=32.62    risk_score=21.82
+    ai_hindi_voice_078_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.904    spoof_risk=96.81    risk_score=57.41
+    ai_hindi_voice_079_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.384    spoof_risk=9.76     risk_score=9.31
+    ai_hindi_voice_080_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.808    spoof_risk=87.85    risk_score=52.41
+    ai_hindi_voice_081_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.832    spoof_risk=89.26    risk_score=55.57
+    ai_hindi_voice_082_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.24     spoof_risk=98.58    risk_score=59.92
+    ai_hindi_voice_083_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.832    spoof_risk=14.14    risk_score=11.01
+    ai_hindi_voice_084_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.144    spoof_risk=78.53    risk_score=48.49
+    ai_hindi_voice_085_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.168    spoof_risk=4.45     risk_score=7.55
+    ai_hindi_voice_086_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.568    spoof_risk=0.02     risk_score=3.97
+    ai_hindi_voice_087_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.976    spoof_risk=32.62    risk_score=21.82
+    ai_hindi_voice_088_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.904    spoof_risk=96.81    risk_score=57.41
+    ai_hindi_voice_089_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.384    spoof_risk=9.76     risk_score=9.31
+    ai_hindi_voice_090_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.808    spoof_risk=87.85    risk_score=52.41
+    ai_hindi_voice_091_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.832    spoof_risk=89.26    risk_score=55.57
+    ai_hindi_voice_092_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.24     spoof_risk=98.58    risk_score=59.92
+    ai_hindi_voice_093_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.832    spoof_risk=14.14    risk_score=11.01
+    ai_hindi_voice_094_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.144    spoof_risk=78.53    risk_score=48.49
+    ai_hindi_voice_095_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.168    spoof_risk=4.45     risk_score=7.55
+    ai_hindi_voice_096_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.568    spoof_risk=0.02     risk_score=3.97
+    ai_hindi_voice_097_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.976    spoof_risk=32.62    risk_score=21.82
+    ai_hindi_voice_098_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.904    spoof_risk=96.81    risk_score=57.41
+    ai_hindi_voice_099_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=3.384    spoof_risk=9.76     risk_score=9.31
+    ai_hindi_voice_100_hi.wav           src=AI_voices hindi                     lang=Hindi    dur=2.808    spoof_risk=87.85    risk_score=52.41
+    ai_multi_voice_301_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=14.16    spoof_risk=89.99    risk_score=51.26
+    ai_multi_voice_302_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=13.176   spoof_risk=99.03    risk_score=56.35
+    ai_multi_voice_303_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=13.464   spoof_risk=98.96    risk_score=57.4
+    ai_multi_voice_304_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=12.264   spoof_risk=99.01    risk_score=56.59
+    ai_multi_voice_305_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=14.16    spoof_risk=89.41    risk_score=50.95
+    ai_multi_voice_306_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=13.176   spoof_risk=99.01    risk_score=56.32
+    ai_multi_voice_307_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=13.464   spoof_risk=98.95    risk_score=57.37
+    ai_multi_voice_308_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=12.264   spoof_risk=97.63    risk_score=56.27
+    ai_multi_voice_309_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=14.16    spoof_risk=86.8     risk_score=49.52
+    ai_multi_voice_310_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=13.176   spoof_risk=99.01    risk_score=56.31
+    ai_multi_voice_311_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=13.464   spoof_risk=98.96    risk_score=57.4
+    ai_multi_voice_312_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=12.264   spoof_risk=97.63    risk_score=56.24
+    ai_multi_voice_313_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=14.16    spoof_risk=89.41    risk_score=50.95
+    ai_multi_voice_314_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=13.176   spoof_risk=99.03    risk_score=56.35
+    ai_multi_voice_315_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=13.464   spoof_risk=98.95    risk_score=57.37
+    ai_multi_voice_316_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=12.264   spoof_risk=99.01    risk_score=56.59
+    ai_multi_voice_317_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=14.16    spoof_risk=89.99    risk_score=51.26
+    ai_multi_voice_318_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=13.176   spoof_risk=99.01    risk_score=56.31
+    ai_multi_voice_319_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=13.464   spoof_risk=98.95    risk_score=57.37
+    ai_multi_voice_320_en.wav           src=multilingual_100_long_voices  AI    lang=English  dur=12.264   spoof_risk=99.01    risk_score=56.59
+    ai_multi_voice_321_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=15.36    spoof_risk=99.57    risk_score=58.43
+    ai_multi_voice_322_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=14.328   spoof_risk=99.89    risk_score=57.61
+    ai_multi_voice_323_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=13.872   spoof_risk=99.78    risk_score=56.68
+    ai_multi_voice_324_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=12.792   spoof_risk=95.44    risk_score=55.37
+    ai_multi_voice_325_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=15.36    spoof_risk=99.6     risk_score=58.25
+    ai_multi_voice_326_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=14.328   spoof_risk=99.89    risk_score=57.59
+    ai_multi_voice_327_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=13.872   spoof_risk=99.78    risk_score=56.68
+    ai_multi_voice_328_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=12.792   spoof_risk=95.44    risk_score=55.38
+    ai_multi_voice_329_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=15.36    spoof_risk=99.57    risk_score=58.39
+    ai_multi_voice_330_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=14.328   spoof_risk=99.92    risk_score=57.64
+    ai_multi_voice_331_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=13.872   spoof_risk=99.78    risk_score=56.68
+    ai_multi_voice_332_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=12.792   spoof_risk=95.44    risk_score=55.37
+    ai_multi_voice_333_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=15.36    spoof_risk=99.57    risk_score=58.39
+    ai_multi_voice_334_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=14.328   spoof_risk=99.89    risk_score=57.61
+    ai_multi_voice_335_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=13.872   spoof_risk=99.78    risk_score=56.68
+    ai_multi_voice_336_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=12.792   spoof_risk=95.44    risk_score=55.38
+    ai_multi_voice_337_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=15.36    spoof_risk=99.6     risk_score=58.28
+    ai_multi_voice_338_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=14.328   spoof_risk=99.92    risk_score=57.64
+    ai_multi_voice_339_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=13.872   spoof_risk=99.78    risk_score=56.68
+    ai_multi_voice_340_hi.wav           src=multilingual_100_long_voices  AI    lang=Hindi    dur=12.792   spoof_risk=95.44    risk_score=55.38
+    ai_multi_voice_341_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=17.688   spoof_risk=89.71    risk_score=50.97
+    ai_multi_voice_342_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=16.584   spoof_risk=77.54    risk_score=44.21
+    ai_multi_voice_343_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=15.384   spoof_risk=78.19    risk_score=43.83
+    ai_multi_voice_344_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=15.696   spoof_risk=98.66    risk_score=55.24
+    ai_multi_voice_345_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=17.688   spoof_risk=87.0     risk_score=49.47
+    ai_multi_voice_346_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=16.584   spoof_risk=63.36    risk_score=36.33
+    ai_multi_voice_347_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=15.384   spoof_risk=78.19    risk_score=43.83
+    ai_multi_voice_348_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=15.696   spoof_risk=99.12    risk_score=55.73
+    ai_multi_voice_349_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=17.688   spoof_risk=89.71    risk_score=51.01
+    ai_multi_voice_350_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=16.584   spoof_risk=63.36    risk_score=36.34
+    ai_multi_voice_351_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=15.384   spoof_risk=84.48    risk_score=47.29
+    ai_multi_voice_352_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=15.696   spoof_risk=99.12    risk_score=55.51
+    ai_multi_voice_353_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=17.688   spoof_risk=89.71    risk_score=51.01
+    ai_multi_voice_354_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=16.584   spoof_risk=77.54    risk_score=44.15
+    ai_multi_voice_355_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=15.384   spoof_risk=78.19    risk_score=43.83
+    ai_multi_voice_356_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=15.696   spoof_risk=99.12    risk_score=55.72
+    ai_multi_voice_357_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=17.688   spoof_risk=87.0     risk_score=49.47
+    ai_multi_voice_358_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=16.584   spoof_risk=63.36    risk_score=36.34
+    ai_multi_voice_359_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=15.384   spoof_risk=84.48    risk_score=47.29
+    ai_multi_voice_360_kn.wav           src=multilingual_100_long_voices  AI    lang=Kannada  dur=15.696   spoof_risk=98.66    risk_score=55.25
+    ai_multi_voice_361_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=16.488   spoof_risk=99.52    risk_score=58.44
+    ai_multi_voice_362_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=15.864   spoof_risk=99.99    risk_score=57.95
+    ai_multi_voice_363_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=12.888   spoof_risk=99.93    risk_score=58.42
+    ai_multi_voice_364_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=14.592   spoof_risk=98.78    risk_score=57.58
+    ai_multi_voice_365_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=16.488   spoof_risk=99.52    risk_score=58.44
+    ai_multi_voice_366_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=15.864   spoof_risk=99.99    risk_score=57.92
+    ai_multi_voice_367_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=12.888   spoof_risk=99.93    risk_score=58.42
+    ai_multi_voice_368_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=14.592   spoof_risk=98.78    risk_score=57.57
+    ai_multi_voice_369_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=16.488   spoof_risk=99.52    risk_score=58.44
+    ai_multi_voice_370_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=15.864   spoof_risk=99.99    risk_score=57.92
+    ai_multi_voice_371_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=12.888   spoof_risk=99.93    risk_score=58.44
+    ai_multi_voice_372_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=14.592   spoof_risk=99.4     risk_score=57.9
+    ai_multi_voice_373_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=16.488   spoof_risk=99.52    risk_score=58.44
+    ai_multi_voice_374_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=15.864   spoof_risk=99.99    risk_score=57.92
+    ai_multi_voice_375_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=12.888   spoof_risk=99.93    risk_score=58.44
+    ai_multi_voice_376_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=14.592   spoof_risk=99.4     risk_score=57.91
+    ai_multi_voice_377_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=16.488   spoof_risk=99.52    risk_score=58.44
+    ai_multi_voice_378_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=15.864   spoof_risk=99.99    risk_score=57.93
+    ai_multi_voice_379_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=12.888   spoof_risk=99.93    risk_score=58.43
+    ai_multi_voice_380_ta.wav           src=multilingual_100_long_voices  AI    lang=Tamil    dur=14.592   spoof_risk=99.4     risk_score=57.9
+    ai_multi_voice_381_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=15.024   spoof_risk=9.44     risk_score=8.1
+    ai_multi_voice_382_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=13.608   spoof_risk=99.92    risk_score=57.27
+    ai_multi_voice_383_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=11.52    spoof_risk=89.27    risk_score=51.22
+    ai_multi_voice_384_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=13.272   spoof_risk=97.84    risk_score=58.12
+    ai_multi_voice_385_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=15.024   spoof_risk=9.44     risk_score=8.11
+    ai_multi_voice_386_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=13.608   spoof_risk=99.92    risk_score=57.27
+    ai_multi_voice_387_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=11.52    spoof_risk=89.27    risk_score=51.22
+    ai_multi_voice_388_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=13.272   spoof_risk=97.84    risk_score=58.12
+    ai_multi_voice_389_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=15.024   spoof_risk=8.59     risk_score=7.64
+    ai_multi_voice_390_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=13.608   spoof_risk=99.9     risk_score=57.29
+    ai_multi_voice_391_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=11.52    spoof_risk=89.27    risk_score=51.22
+    ai_multi_voice_392_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=13.272   spoof_risk=97.84    risk_score=58.13
+    ai_multi_voice_393_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=15.024   spoof_risk=9.44     risk_score=8.11
+    ai_multi_voice_394_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=13.608   spoof_risk=99.92    risk_score=57.27
+    ai_multi_voice_395_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=11.52    spoof_risk=89.27    risk_score=51.28
+    ai_multi_voice_396_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=13.272   spoof_risk=98.0     risk_score=58.23
+    ai_multi_voice_397_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=15.024   spoof_risk=9.44     risk_score=8.07
+    ai_multi_voice_398_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=13.608   spoof_risk=99.92    risk_score=57.27
+    ai_multi_voice_399_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=11.52    spoof_risk=89.27    risk_score=51.22
+    ai_multi_voice_400_te.wav           src=multilingual_100_long_voices  AI    lang=Telugu   dur=13.272   spoof_risk=98.0     risk_score=58.23
+
+---------------------------------------------------------------------------------------------------------
+I. CONTEXT  (context_risk = 0.0 for all files; no 0.8 run)
+---------------------------------------------------------------------------------------------------------
+  All 250 successful requests used context_risk = 0.0
+
+---------------------------------------------------------------------------------------------------------
+J. PERFORMANCE
+---------------------------------------------------------------------------------------------------------
+  total elapsed        : 51.4s
+  files processed      : 250
+  successful           : 250
+  failed               : 0
+  backend_inference_ms (client HTTP round-trip):
+    mean    : 203.7 ms
+    median  : 212.3 ms
+    min     : 109.5 ms
+    max     : 523.0 ms
+    std     : 50.9 ms
+  throughput (successful files / total elapsed) : 4.87 files/s
+  NOTE: aasist_ms / speaker_ms / fusion_ms NOT available (stripped by response_model)
+
+---------------------------------------------------------------------------------------------------------
+EXPLORATORY FILE-LEVEL ROC-AUC  (REAL=negative, SYNTHETIC=positive; one obs per file)
+---------------------------------------------------------------------------------------------------------
+  AUC(spoof_risk)   : 0.4726
+  AUC(risk_score)   : 0.4928
+  NOTE: exploratory dataset-level metric ONLY. NOT production accuracy.
+  Labels are dataset DIRECTORY_LABELs with unknown provenance.
+
+---------------------------------------------------------------------------------------------------------
+CROSS-STRATUM CONFUSION  (at spoof_risk >= 55 threshold)
+---------------------------------------------------------------------------------------------------------
+  REAL vs AI_SHORT
+    n_pos(REAL)=50  n_neg(AI)=100
+    FP (real >=55, flagged)  : 30    (60.0%)
+    FN (synth <55, missed)   : 50    (50.0%)
+    TP (synth >=55, caught)  : 50
+    TN (real <55, passed)    : 20
+    global confusion rate    : 0.5333
+  REAL vs AI_LONG
+    n_pos(REAL)=50  n_neg(AI)=100
+    FP (real >=55, flagged)  : 30    (60.0%)
+    FN (synth <55, missed)   : 5     (5.0%)
+    TP (synth >=55, caught)  : 95
+    TN (real <55, passed)    : 20
+    global confusion rate    : 0.2333
+  REAL vs ALL AI
+    n_pos(REAL)=50  n_neg(AI)=200
+    FP (real >=55, flagged)  : 30    (60.0%)
+    FN (synth <55, missed)   : 55    (27.5%)
+    TP (synth >=55, caught)  : 145
+    TN (real <55, passed)    : 20
+    global confusion rate    : 0.3400
+
+---------------------------------------------------------------------------------------------------------
+EVIDENCE CLASSIFICATION
+---------------------------------------------------------------------------------------------------------
+  Global confusion rate (at spoof_risk 55): 0.3400
+  Bands: <0.15=A strong, <0.40=B moderate, <0.60=C weak, >=0.60=D no useful
+  OVERALL  : B. Moderate separation with overlap
+
+  REAL vs AI_SHORT       confusion=0.5333  →  C
+  REAL vs AI_LONG        confusion=0.2333  →  B
+  REAL vs ALL AI         confusion=0.3400  →  B
+
+  LIMITATIONS:
+  - AI_SHORT (AI_voices hindi) are ALL shorter than 64600 samples and are zero-padded;
+    their analysis window is a structurally different (fully-padded) single window
+    compared to REAL/AI_LONG (first-64600 truncation of longer audio).
+  - Analysis covers ONLY the first ~4.0375s of each file (truncation of long files).
+  - Speaker match compares against a fixed trusted centroid profile;
+    REAL files represent diverse speakers; many naturally will not match.
+  - Labels are dataset DIRECTORY_LABELs, not independently verified ground truth.
+  - No temporal context used (context_risk = 0.0).
+
+---------------------------------------------------------------------------------------------------------
+POST-RUN CONFIRMATIONS
+---------------------------------------------------------------------------------------------------------
+  files evaluated       : 250 (expected 250)
+  successful            : 250 (expected 250, 0 failures)
+  unique filenames      : 250 (no duplicates)
+  manifest mapping      : 250/250
+  source_manifest SHA256: before=232c456a88602703  after=232c456a88602703  UNCHANGED
+  legacy dirs unchanged : 
+    evaluation           files=140  OK
+    genuine              files=40  OK
+    synthetic            files=50  OK
+    synthetic_wav        files=50  OK
+  model SHA256[16]      : 130e536266b7c537  (unchanged)
+  backend server code   : unchanged (read-only audit)
+  thresholds/fusion     : unchanged (read-only audit)
+
+=========================================================================================================
+END OF EVALUATION_V2 REST BASELINE AUDIT
+=========================================================================================================

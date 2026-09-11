@@ -1,0 +1,239 @@
+====================================================================================================
+600-FILE MULTILINGUAL REAL AASIST EVALUATION  (evaluation only; NOT IMPLEMENTED)
+====================================================================================================
+
+MODEL / INFERENCE
+----------------------------------------------------------------------------------------------------
+  model path        : E:\Voice detection SIH\models\aasist\aasist.onnx
+  model SHA256      : 130e536266b7c537f9a13029e1612a9f392fd1cc827783683b6d1c062a3db5e1
+  SHA256[16]        : 130e536266b7c537  (reference 130e536266b7c537, OK)
+  execution provider: CPUExecutionProvider
+  input name        : wav
+  input shape       : ['batch', 64600]
+  input dtype       : tensor(float)
+  output name       : logits
+
+AUDIO PREPARATION (production-equivalent)
+----------------------------------------------------------------------------------------------------
+  float32 -> mono mean -> 16 kHz -> first-64600 pad/truncate -> [1,64600]f32 -> ONNX
+  spoof risk = sigmoid(bona_logit - spoof_logit) * 100  (NOT calibrated)
+  WINDOW=64600  STEP=16000  (natural windows only; no splice/loop/concatenate)
+  files shorter than 64600 samples -> PADDED_SINGLE_WINDOW (production zero-pad, once)
+
+DATASET COUNTS
+----------------------------------------------------------------------------------------------------
+  manifest rows       : 600
+  CLEAN=300  NOISY=300   languages=12  cells=24  files/cell=25  speakers/cell=5  recordings/speaker=5
+  resume: 600 rows already in multilingual_real_600_aasist.csv will be skipped
+
+PERFORMANCE / RELIABILITY
+----------------------------------------------------------------------------------------------------
+  files in manifest    : 600
+  attempted            : 0   (resumed 600)
+  successful           : 600
+  failed               : 0
+    decode failures    : 0
+    inference failures : 0
+  elapsed              : 1.9s
+  files/sec            : 318.73
+  avg inference time   : 0.0 ms/window (0 windows)
+
+3. CLEAN RESULTS
+----------------------------------------------------------------------------------------------------
+  n_files=300  n_speakers=60
+  first-window file-level spoof: mean=72.5  median=97.6  p90=100.0  min=0.1  max=100.0
+  files >=55 71.0%  >=70 68.3%  >=90 60.3%   (first-window, file-level)
+  recordings with ANY window >=90: 228 (76.0%)
+  windows: total=1151  mean/file=3.8  single-window files (padded or natural)=46
+
+4. NOISY RESULTS
+----------------------------------------------------------------------------------------------------
+  n_files=300  n_speakers=60
+  first-window file-level spoof: mean=65.8  median=93.4  p90=99.9  min=0.0  max=100.0
+  files >=55 66.7%  >=70 61.7%  >=90 53.0%   (first-window, file-level)
+  recordings with ANY window >=90: 206 (68.7%)
+  windows: total=1295  mean/file=4.3  single-window files (padded or natural)=47
+
+5. 12-LANGUAGE BREAKDOWN (file-level first-window score; counts always shown)
+----------------------------------------------------------------------------------------------------
+  language   cond   files  spk   mean  median    p90   >=55   >=70   >=90
+  -----------------------------------------------------------------------------------------------
+  bengali    CLEAN     25    5   88.2    99.9  100.0   88.0   88.0   88.0
+  bengali    NOISY     25    5   77.5    99.1   99.9   80.0   76.0   72.0
+  gujarati   CLEAN     25    5   84.9    99.9  100.0   80.0   80.0   80.0
+  gujarati   NOISY     25    5   79.5    98.2   99.9   80.0   76.0   68.0
+  hindi      CLEAN     25    5   81.5    97.4   99.9   80.0   76.0   64.0
+  hindi      NOISY     25    5   72.2    92.6   99.8   76.0   68.0   56.0
+  kannada    CLEAN     25    5   67.1    96.8  100.0   64.0   64.0   56.0
+  kannada    NOISY     25    5   67.1    86.8   99.9   68.0   64.0   48.0
+  malayalam  CLEAN     25    5   51.7    45.3  100.0   48.0   44.0   36.0
+  malayalam  NOISY     25    5   78.8    99.4  100.0   80.0   80.0   72.0
+  marathi    CLEAN     25    5   54.1    61.5   99.8   56.0   44.0   36.0
+  marathi    NOISY     25    5   59.9    76.8   99.8   64.0   56.0   44.0
+  odia       CLEAN     25    5   74.2    97.9  100.0   72.0   68.0   60.0
+  odia       NOISY     25    5   48.7    13.4  100.0   48.0   48.0   48.0
+  punjabi    CLEAN     25    5   92.1    98.3   99.9   96.0   92.0   76.0
+  punjabi    NOISY     25    5   80.1    94.7   99.9   84.0   68.0   60.0
+  sanskrit   CLEAN     25    5   59.6    85.0   99.8   56.0   56.0   44.0
+  sanskrit   NOISY     25    5   51.8    64.1  100.0   52.0   48.0   36.0
+  tamil      CLEAN     25    5   92.5    99.7  100.0   92.0   92.0   88.0
+  tamil      NOISY     25    5   72.8    92.1   99.9   68.0   64.0   56.0
+  telugu     CLEAN     25    5   49.3    34.1  100.0   44.0   44.0   40.0
+  telugu     NOISY     25    5   56.3    70.1   99.9   56.0   52.0   44.0
+  urdu       CLEAN     25    5   75.0    97.0  100.0   76.0   72.0   56.0
+  urdu       NOISY     25    5   45.5    23.2   99.1   44.0   40.0   32.0
+
+6. SPEAKER-LEVEL VARIATION (per-speaker aggregates of file-level first-window score)
+----------------------------------------------------------------------------------------------------
+  speakers               : 120  (between-speaker std of mean=34.8)
+  speaker mean range     : 85.1 median, 100.0..0.2
+  speakers with mean>=55 : 85/120 ; mean>=90 : 55/120
+  top-5 speakers by mean contribute 25/434 extreme recordings (any-window>=90)
+  total recordings       : 600
+  top 10 speakers by mean file score:
+    spk       n    mean  median     max   >=90%
+    673       5   100.0   100.0   100.0   100.0
+    308       5   100.0   100.0   100.0   100.0
+    67        5   100.0   100.0   100.0   100.0
+    1000      5   100.0   100.0   100.0   100.0
+    550       5   100.0   100.0   100.0   100.0
+    179       5    99.9   100.0   100.0   100.0
+    265       5    99.9   100.0   100.0   100.0
+    960       5    99.9    99.9   100.0   100.0
+    940       5    99.9   100.0   100.0   100.0
+    1161      5    99.9    99.9   100.0   100.0
+  Note: speaker labels are STRUCTURAL (filename-derived); identities are not scientifically verified.
+
+7. DURATION / PADDING BREAKDOWN  (window = 4.0375 s = 64600 samples)
+----------------------------------------------------------------------------------------------------
+  PADDED (<4.0375 s)     n=  30  mean=  70.9 median=  96.2 p90= 100.0  >=55  70.0%  >=70  63.3%  >=90  60.0%  any-win>=90  60.0%
+  NATURAL (>=4.0375 s)   n= 570  mean=  69.1 median=  95.9 p90= 100.0  >=55  68.8%  >=70  65.1%  >=90  56.5%  any-win>=90  73.0%
+  files with first-window >=90: 340 total; 18 are padded (60.0% of padded vs 56.5% of natural)
+
+8. WINDOW INSTABILITY (natural multi-window recordings only)
+----------------------------------------------------------------------------------------------------
+  natural multi-window recordings : 507
+  range>20 pts : 186 (36.7%)   range>50 pts : 107 (21.1%)
+  files with >=50% windows >=90   : 314 (61.9%)
+  top 20 most unstable (file | cond/lang | n_win | min | max | range):
+    844424931085083-15-m.m4a                  CLEAN/urdu        7  min=   0.0 max=  99.5  range=  99.4
+    844424931257810-263-f.m4a                 NOISY/malayalam   7  min=   0.5 max=  99.9  range=  99.4
+    844424933340284-1150-m.m4a                NOISY/telugu      5  min=   0.3 max=  99.6  range=  99.3
+    844424930373685-1132-m.m4a                CLEAN/malayalam   7  min=   0.0 max=  99.4  range=  99.3
+    844424932381965-44-m.m4a                  NOISY/sanskrit   10  min=   0.2 max=  99.4  range=  99.3
+    844424932686223-419-f.m4a                 CLEAN/sanskrit   14  min=   0.6 max=  99.7  range=  99.2
+    844424932820466-19-f.m4a                  CLEAN/sanskrit   12  min=   0.4 max=  99.3  range=  98.8
+    844424932686238-419-f.m4a                 CLEAN/sanskrit   15  min=   0.8 max=  99.2  range=  98.4
+    844424933632809-1122-m.m4a                NOISY/punjabi     5  min=   1.5 max=  99.8  range=  98.3
+    844424930925329-562-f.m4a                 NOISY/gujarati    9  min=   1.8 max= 100.0  range=  98.2
+    844424932686207-419-f.m4a                 CLEAN/sanskrit    7  min=   1.6 max=  99.6  range=  98.0
+    844424930346392-863-f.m4a                 NOISY/kannada     9  min=   0.7 max=  98.6  range=  97.9
+    844424932679905-665-f.m4a                 NOISY/sanskrit    5  min=   0.0 max=  97.9  range=  97.9
+    844424932820484-19-f.m4a                  CLEAN/sanskrit    6  min=   2.1 max=  99.9  range=  97.7
+    844424933071372-1153-f.m4a                NOISY/kannada     5  min=   0.2 max=  97.8  range=  97.7
+    844424932686232-419-f.m4a                 CLEAN/sanskrit    6  min=   1.6 max=  98.8  range=  97.3
+    844424933071369-1153-f.m4a                NOISY/kannada     8  min=   2.9 max=  99.9  range=  97.0
+    844424932820490-19-f.m4a                  CLEAN/sanskrit    4  min=   2.5 max=  99.3  range=  96.8
+    844424930760528-113-f.m4a                 CLEAN/marathi     8  min=   0.5 max=  96.8  range=  96.3
+    844424930928028-663-m.m4a                 NOISY/malayalam   7  min=   2.0 max=  98.1  range=  96.0
+
+9. CLEAN vs NOISY (per-language first-window file-level mean; delta = NOISY - CLEAN)
+----------------------------------------------------------------------------------------------------
+  Correlation is not causation: compare means and report conditions as recorded.
+  No leakage-prone paired metric is computed.
+  Paired speakers (same speaker in both CLEAN and NOISY) in this subset: NONE (shared speakers 346/532 were excluded at subset build time).
+  lang          CLEAN   NOISY   delta
+  ------------------------------------------
+  bengali        88.2    77.5   -10.7
+  gujarati       84.9    79.5    -5.4
+  hindi          81.5    72.2    -9.2
+  kannada        67.1    67.1    -0.0
+  malayalam      51.7    78.8   +27.1
+  marathi        54.1    59.9    +5.8
+  odia           74.2    48.7   -25.5
+  punjabi        92.1    80.1   -12.0
+  sanskrit       59.6    51.8    -7.9
+  tamil          92.5    72.8   -19.7
+  telugu         49.3    56.3    +6.9
+  urdu           75.0    45.5   -29.5
+  overall means: CLEAN=72.5  NOISY=65.8  delta=-6.7
+
+10. COMPARISON WITH EXISTING 50-FILE REAL BASELINE (evaluation_v2; kept separate)
+----------------------------------------------------------------------------------------------------
+  baseline files      : 50  (from call_level_aggregation_audit.csv; files checked)
+  population               n    mean  median     p90    >=55    >=70    >=90
+  eval_v2 REAL (50)       50    66.4    78.9    99.8    60.0    56.0    44.0
+  600-file REAL          600    69.2    96.1   100.0    68.8    65.0    56.7
+  eval_v2 REAL: files with any window >=90 = 38/50 (76.0%); mean windows/file=9.9
+  eval_v2 REAL per-file mean-spoof distribution: mean=63.0
+  => does the multilingual corpus reproduce the high-spoof behavior? see section 11 evidence vs Q7.
+
+11. TARGETED CLONE CASE STUDY (identity_clone_02.wav; NOT in 600-file metrics)
+----------------------------------------------------------------------------------------------------
+  clone duration_s=6.317 mode=NATURAL_WINDOWS n_windows=3
+  first_window=99.84  mean=99.76  min=99.58  max=99.86  range=0.28
+  clone file-level 99.8 sits at percentile 77.0 of the 600-file REAL first-window distribution (mean 69.2, median 96.1, p90 100.0, max 100.0)
+  Qualitative: clone is fully characterized separately; no score was mixed into 600-file/language/condition metrics.
+
+12. LIMITATIONS
+----------------------------------------------------------------------------------------------------
+  - Corpus provenance is EXTERNAL_UNVERIFIED; NOT certified ground truth. No accuracy claim,
+    no AUC/FPR/FNR against humans is made. Language/speaker/sex are STRUCTURAL metadata.
+  - Each recording is ONE observation; overlapping windows are never counted as independent.
+  - Clean/noisy labels come from the source folder structure, not from measured noise floors.
+  - AASIST score is an uncalibrated monotone transform; 50% is not a probability.
+  - Only first-window (production-style) and natural-window diagnostics are reported.
+
+====================================================================================================
+INTEGRITY CHECK (before vs after)
+====================================================================================================
+  AASIST model sha256                    UNCHANGED
+  speaker model sha16                    UNCHANGED
+  clone sha16                            UNCHANGED
+  backend .py                            UNCHANGED
+  frontend                               UNCHANGED
+  evaluation_v2 files                    UNCHANGED
+  source subset files                    UNCHANGED
+  thresholds 0.68/0.55                   UNCHANGED
+  fusion 0.55/0.25/0.20                  UNCHANGED
+  safety floors 0.65/0.81/0.75           UNCHANGED
+  600 files NOT added to eval_v2         UNCHANGED
+  implementation status : NOT IMPLEMENTED (diagnosis only; nothing changed)
+  ALL INTEGRITY CHECKS CLEAN
+
+KEY QUESTIONS
+----------------------------------------------------------------------------------------------------
+  Q1 high spoof on multilingual REAL?   YES/partial: all-file mean=69.2 median=96.1 p90=100.0; files first-win>=55 68.8%, >=90 56.7%
+  Q2 both CLEAN and NOISY?             CLEAN >=55 71.0% / >=90 60.3% ; NOISY >=55 66.7% / >=90 53.0%
+  Q3 concentrated in languages?        >=90 incidence per language (both conds): bengali=80%  gujarati=74%  hindi=60%  kannada=52%  malayalam=54%  marathi=40%  odia=54%  punjabi=68%  sanskrit=40%  tamil=72%  telugu=42%  urdu=44%
+      languages with >=90 incidence>=20%: ['bengali', 'gujarati', 'hindi', 'kannada', 'malayalam', 'marathi', 'odia', 'punjabi', 'sanskrit', 'tamil', 'telugu', 'urdu']
+  Q4 concentrated in short/padded?     padded >=90 60.0% vs natural >=90 56.5%
+  Q5 concentrated in speakers?         55 speakers have mean>=90 (see section 6 concentration figures)
+  Q6 unstable across windows?          natural files range>20 = 186/507; range>50 = 107/507
+  Q7 generalizes beyond original 50?   see verdict/next below; 600-file >=90 incidence 56.7% (first-window) with both conditions covered
+
+13. CONCLUSION
+----------------------------------------------------------------------------------------------------
+  OBSERVED   : AASIST spoof_risk on this 600-file EXTERNAL_REAL corpus spans the full range; file-level (first-window) mean/median/p90 and threshold incidence are reported above;
+  OBSERVED   : a substantial fraction of files cross the 90% spoof-risk threshold in both CLEAN and NOISY conditions.
+  SUPPORTED  : the pattern generalizes/de-generalizes as quantified by CLEAN/NOISY, language, duration/padding, speaker, and window-stability tables.
+  NOT PROVEN : this corpus is not certified ground truth; no accuracy/verification claim;
+               no causal attribution of any condition/noise effect; no speaker identities.
+               Window instability is measured but its acoustic mechanism is not identified.
+  NEXT       : see section 14.
+
+14. RECOMMENDED NEXT EXPERIMENT
+----------------------------------------------------------------------------------------------------
+  a) Same 600-file sweep through the production REST path (VAD-gated call aggregation)
+     to confirm the offline/CPU scores match the production/CUDA path at file level.
+  b) Controlled gain/level + format ablation on a sample of 600 files that cross 90,
+     mirroring the earlier trusted-set ablations, to test amplitude/format sensitivity.
+  c) Paired-condition sampling (NOISY/CLEAN same speaker) using non-excluded controlled
+     speakers would enable a clean within-speaker noise-effect estimate.
+  d) A verified-human TRUE-OOD corpus (with signed provenance) remains the blocking
+     evidence gap for any accuracy-level claim.
+
+FINAL VERDICT
+----------------------------------------------------------------------------------------------------
+  B. Multilingual REAL corpus confirms substantial AASIST false positives
+  (600-file: n=600 first-win mean=69.2 median=96.1 p90=100.0 >=55 68.8% >=70 65.0% >=90 56.7% | CLEAN>=90 60.3% | NOISY>=90 53.0%)

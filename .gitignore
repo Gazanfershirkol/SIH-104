@@ -1,0 +1,39 @@
+﻿# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Large datasets
+data/
+
+# Large model/runtime artifacts
+models/xtts_v2/
+models/aasist/.cache/
+models/aasist/.eval_results/
+
+# Large model weights
+models/**/*.pth
+models/**/*.pt
+models/**/*.ckpt
+models/**/*.safetensors
+
+# Large/raw audio datasets
+audio/**/*.m4a
+audio/**/*.mp3
+
+# Temporary/runtime files
+backend/uploads/
+*.log
+*.tmp
+.cache/
+
+# OS/editor
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,277 @@
+====================================================================================================
+TRUSTED-SPEAKER GENUINE EVIDENCE AUDIT  (evaluation only; NOT IMPLEMENTED)
+====================================================================================================
+Candidate D simulated only: spoof>=0.90 AND similarity>=0.68 -> risk>=75 HIGH. Nothing enforced.
+
+====================================================================================================
+STEP 1 - TRUSTED PROFILE INVENTORY
+====================================================================================================
+  profile dir      : E:\Voice detection SIH\audio\genuine_dev
+  enrollment files : 20
+  profile method   : SpeakerVerifier(profile_dir=audio/genuine_dev): for each .wav ->
+                     resemblyzer preprocess_wav -> VoiceEncoder.embed_utterance (256-d, L2-normed)
+                     -> mean of 20 embeddings -> L2-normalize -> trusted centroid.
+  recordings used  : 20 (ALL .wav in profile dir, sorted)
+  speaker model    : resemblyzer pretrained.pt (bundled, SHA256[16]=39373b86598fa3da)
+  match threshold  : 0.68
+
+  file                sha256[16]              sr ch   dur_s       fmt/sub
+  ----------------------------------------------------------------------------
+  genuine_dev_01.wav  aa91f8f5b5b377fb     16000  1   6.000    WAV/PCM_16
+  genuine_dev_02.wav  678b8f9d4d7bb6d2     16000  1   6.000    WAV/PCM_16
+  genuine_dev_03.wav  46bfbcd3b8165820     16000  1   6.000    WAV/PCM_16
+  genuine_dev_04.wav  141c00b64a9843af     16000  1   6.000    WAV/PCM_16
+  genuine_dev_05.wav  c6ed00fbdd1d48e6     16000  1   6.000    WAV/PCM_16
+  genuine_dev_06.wav  29ed7f8def952b11     16000  1   6.000    WAV/PCM_16
+  genuine_dev_07.wav  78a852f3602f06c6     16000  1   6.000    WAV/PCM_16
+  genuine_dev_08.wav  ff817e0e2b7cbdc8     16000  1   6.000    WAV/PCM_16
+  genuine_dev_09.wav  b7b98eb3402f6fc9     16000  1   6.000    WAV/PCM_16
+  genuine_dev_10.wav  0096d00b1a3232ff     16000  1   6.000    WAV/PCM_16
+  genuine_dev_11.wav  37331be98c2ad024     16000  1   6.000    WAV/PCM_16
+  genuine_dev_12.wav  0a33256e2ac84859     16000  1   6.000    WAV/PCM_16
+  genuine_dev_13.wav  9907290badde43c9     16000  1   6.000    WAV/PCM_16
+  genuine_dev_14.wav  4f343d998704654b     16000  1   6.000    WAV/PCM_16
+  genuine_dev_15.wav  fafad5ff96f01353     16000  1   6.000    WAV/PCM_16
+  genuine_dev_16.wav  d731f487e202e7fd     16000  1   6.000    WAV/PCM_16
+  genuine_dev_17.wav  8b9af6dfafe934fb     16000  1   6.000    WAV/PCM_16
+  genuine_dev_18.wav  f02644f74daa5bb6     16000  1   6.000    WAV/PCM_16
+  genuine_dev_19.wav  35025a2e56092f50     16000  1   6.000    WAV/PCM_16
+  genuine_dev_20.wav  b38c015d1d1a80ec     16000  1   6.000    WAV/PCM_16
+  files with >= 64600 samples (window-eligible): 20/20
+
+====================================================================================================
+STEP 2 - PROVENANCE (PER ENROLLMENT FILE)
+====================================================================================================
+  Available evidence (only what exists; nothing invented):
+    E1 capture procedure : tests/record_genuine_dev.py  (20 prompts; fixed 6.0s, 16000 Hz,
+        mono, sounddevice->soundfile PCM_16; output names genuine_dev_01..20.wav exactly).
+    E2 file characteristics : all 20 files are 192044 B (44-byte canonical RIFF + 96000 PCM
+        samples), 6.0s, 16 kHz mono PCM_16 - exactly the script's fixed parameters.
+    E3 filesystem timestamps : clustered 2026-09-08 22:30:53 .. 22:35:07, sequential,
+        ~11-13 s spacing (0.5 s sleep + ENTER prompt) - consistent with interactive run.
+    E4 embedded metadata : NONE (canonical 44-byte header; no LIST/INFO/ID3 tags).
+    E5 absence           : NO signed capture manifest, per-file capture log, device/source ID,
+        mic telemetry, or operator attestation anywhere in the repo; no run log of the session.
+
+  Application: filename similarity and speaker-model similarity are NOT provenance evidence.
+  E1-E3 support that these 20 WAVs were produced by the documented mic-capture procedure.
+  E5 means the capture is not independently verifiable (no signature/manifest/log).
+  => PARTIALLY_VERIFIED for all 20 files (same evidentiary basis). None are VERIFIED.
+  (Do not read PARTIALLY_VERIFIED as proof the audio is human; it reflects the quality of
+   the available capture documentation, not a biometric ground-truth.)
+
+====================================================================================================
+STEP 3 - PRODUCTION BASELINE  (live POST /analyze, existing backend)
+====================================================================================================
+  REST calls: 60  (20 files x 3 contexts)
+  engine-replica mismatches (|live-replica|>=0.011): 0
+
+  file                  spoof%   margin    sim match score@0    level
+  ----------------------------------------------------------------------
+  genuine_dev_01.wav      0.00  10.7511 0.9202  True    0.00      LOW
+  genuine_dev_02.wav      6.12   2.7313 0.9431  True    3.36      LOW
+  genuine_dev_03.wav     85.03  -1.7366 0.9182  True   46.76   MEDIUM
+  genuine_dev_04.wav      1.47   4.2028 0.9494  True    0.81      LOW
+  genuine_dev_05.wav      0.01   9.7249 0.9548  True    0.00      LOW
+  genuine_dev_06.wav     76.79  -1.1965 0.9518  True   42.23   MEDIUM
+  genuine_dev_07.wav     97.84  -3.8141 0.9552  True   53.81   MEDIUM
+  genuine_dev_08.wav     89.08  -2.0986 0.9675  True   48.99   MEDIUM
+  genuine_dev_09.wav      0.11   6.7832 0.9555  True    0.06      LOW
+  genuine_dev_10.wav      0.00  10.0391 0.9623  True    0.00      LOW
+  genuine_dev_11.wav      0.00  11.3266 0.9580  True    0.00      LOW
+  genuine_dev_12.wav     21.97   1.2675 0.9517  True   12.08      LOW
+  genuine_dev_13.wav     13.33   1.8719 0.9607  True    7.33      LOW
+  genuine_dev_14.wav      0.02   8.8026 0.9606  True    0.01      LOW
+  genuine_dev_15.wav      0.01   8.8829 0.9525  True    0.01      LOW
+  genuine_dev_16.wav      1.93   3.9289 0.9611  True    1.06      LOW
+  genuine_dev_17.wav     98.75  -4.3731 0.9443  True   54.31   MEDIUM
+  genuine_dev_18.wav     29.43   0.8744 0.9346  True   16.19      LOW
+  genuine_dev_19.wav      0.18   6.2982 0.9355  True    0.10      LOW
+  genuine_dev_20.wav      1.07   4.5247 0.9528  True    0.59      LOW
+
+====================================================================================================
+STEP 4 - JOINT OPERATING POINT  (file level, context=0)
+====================================================================================================
+  files with spoof>=90            : 2/20  (10.0%)
+  files with similarity>=0.68     : 20/20  (100.0%)
+  files with BOTH (joint)         : 2/20  (10.0%)
+  (similarity is measured against the centroid that INCLUDES each enrollment file: a self-
+   consistency diagnostic, not an independent verification; leave-one-out is NOT applied.)
+
+====================================================================================================
+STEP 5 - NATURAL WINDOW ANALYSIS  (WINDOW=64600 STEP=16000, offline CPU, no padding)
+====================================================================================================
+  speaker verifier: trusted centroid from 20 recordings, threshold=0.68
+  file                 nwin    smin    smax   smean    smed pct>=55 pct>=70 pct>=90 joint_w  jnt%
+  ------------------------------------------------------------------------------------------
+  genuine_dev_01.wav      2    0.00    0.30    0.15    0.15      0%      0%      0%       0    0%
+  genuine_dev_02.wav      2    6.12   93.17   49.65   49.65     50%     50%     50%       1   50%
+  genuine_dev_03.wav      2   85.01   99.93   92.47   92.47    100%    100%     50%       1   50%
+  genuine_dev_04.wav      2    1.47   34.03   17.75   17.75      0%      0%      0%       0    0%
+  genuine_dev_05.wav      2    0.01    0.73    0.37    0.37      0%      0%      0%       0    0%
+  genuine_dev_06.wav      2   76.75   99.79   88.27   88.27    100%    100%     50%       1   50%
+  genuine_dev_07.wav      2   97.83   99.96   98.90   98.90    100%    100%    100%       2  100%
+  genuine_dev_08.wav      2   89.08  100.00   94.54   94.54    100%    100%     50%       1   50%
+  genuine_dev_09.wav      2    0.11   58.25   29.18   29.18     50%      0%      0%       0    0%
+  genuine_dev_10.wav      2    0.00   67.71   33.86   33.86     50%      0%      0%       0    0%
+  genuine_dev_11.wav      2    0.00    0.40    0.20    0.20      0%      0%      0%       0    0%
+  genuine_dev_12.wav      2   21.88   54.09   37.99   37.99      0%      0%      0%       0    0%
+  genuine_dev_13.wav      2   13.32   99.67   56.50   56.50     50%     50%     50%       1   50%
+  genuine_dev_14.wav      2    0.02   99.73   49.87   49.87     50%     50%     50%       1   50%
+  genuine_dev_15.wav      2    0.01   50.24   25.13   25.13      0%      0%      0%       0    0%
+  genuine_dev_16.wav      2    1.93   99.94   50.93   50.93     50%     50%     50%       1   50%
+  genuine_dev_17.wav      2   98.76   99.99   99.37   99.37    100%    100%    100%       2  100%
+  genuine_dev_18.wav      2   29.46   99.43   64.44   64.44     50%     50%     50%       1   50%
+  genuine_dev_19.wav      2    0.18   99.83   50.01   50.01     50%     50%     50%       1   50%
+  genuine_dev_20.wav      2    1.07   99.69   50.38   50.38     50%     50%     50%       1   50%
+
+====================================================================================================
+STEP 6 - JOINT CONDITION CLASSIFICATION  (PERSISTENT = >=50% valid windows satisfy)
+====================================================================================================
+  genuine_dev_01.wav   joint windows=0/2  pct=0.0%  status=NOT_OBSERVED
+  genuine_dev_02.wav   joint windows=1/2  pct=50.0%  status=PERSISTENT
+  genuine_dev_03.wav   joint windows=1/2  pct=50.0%  status=PERSISTENT
+  genuine_dev_04.wav   joint windows=0/2  pct=0.0%  status=NOT_OBSERVED
+  genuine_dev_05.wav   joint windows=0/2  pct=0.0%  status=NOT_OBSERVED
+  genuine_dev_06.wav   joint windows=1/2  pct=50.0%  status=PERSISTENT
+  genuine_dev_07.wav   joint windows=2/2  pct=100.0%  status=PERSISTENT
+  genuine_dev_08.wav   joint windows=1/2  pct=50.0%  status=PERSISTENT
+  genuine_dev_09.wav   joint windows=0/2  pct=0.0%  status=NOT_OBSERVED
+  genuine_dev_10.wav   joint windows=0/2  pct=0.0%  status=NOT_OBSERVED
+  genuine_dev_11.wav   joint windows=0/2  pct=0.0%  status=NOT_OBSERVED
+  genuine_dev_12.wav   joint windows=0/2  pct=0.0%  status=NOT_OBSERVED
+  genuine_dev_13.wav   joint windows=1/2  pct=50.0%  status=PERSISTENT
+  genuine_dev_14.wav   joint windows=1/2  pct=50.0%  status=PERSISTENT
+  genuine_dev_15.wav   joint windows=0/2  pct=0.0%  status=NOT_OBSERVED
+  genuine_dev_16.wav   joint windows=1/2  pct=50.0%  status=PERSISTENT
+  genuine_dev_17.wav   joint windows=2/2  pct=100.0%  status=PERSISTENT
+  genuine_dev_18.wav   joint windows=1/2  pct=50.0%  status=PERSISTENT
+  genuine_dev_19.wav   joint windows=1/2  pct=50.0%  status=PERSISTENT
+  genuine_dev_20.wav   joint windows=1/2  pct=50.0%  status=PERSISTENT
+
+====================================================================================================
+STEP 7 - COMPARISON OF THREE SEPARATE POPULATIONS
+====================================================================================================
+  A. trusted-speaker enrollment (n=20 files x 2 windows = 40 natural windows):
+      joint-satisfying windows: 14/40
+      per-file joint statuses: [0, 1, 1, 0, 0, 1, 2, 1, 0, 0, 0, 0, 1, 1, 0, 1, 2, 1, 1, 1]
+      window spoof min-max across files: 0.00-98.76%
+
+  B. realhuman_023.wav (REAL-labeled benchmark boundary case, SEPARATE):
+      file spoof=99.79  sim=0.7009 match=True  | windows=11 spoof min=99.78 mean=99.93 | joint=7/11 (64%)
+
+  C. identity_clone_02.wav (targeted clone of trusted speaker; XTTS-v2 from genuine_dev_01):
+      file spoof=99.84  sim=0.7582 match=True  | windows=3 spoof min=99.58 mean=99.76 | joint=3/3 (100%)
+
+  Three populations kept separate. These comparisons do NOT claim the same speaker, and do
+  NOT claim realhuman_023 is AI. Purpose: test whether current model evidence can separate
+  (A) genuine trusted recordings, (B) a REAL-labeled boundary case, (C) a known clone.
+  Observed: enrollment satisfies the joint condition on 14/40 windows;
+  realhuman_023 on 7/11; the clone on 3/3.
+  => MODEL EVIDENCE ALONE DOES NOT CLEANLY SEPARATE genuine trusted windows from the clone/reference:
+     several trusted recordings reach high AASIST spoof risk in natural windows.
+
+====================================================================================================
+STEP 8 - SECURITY POLICY GATE  (Candidate D re-evaluation)
+====================================================================================================
+  gate condition 1: credible genuine trusted-speaker evidence does NOT repeatedly satisfy
+      joint (spoof>=90 & sim>=0.68): joint windows = 14/40 on
+      enrollment; any file PERSISTENT = True
+      -> DOES NOT HOLD
+  gate condition 2: targeted clone satisfies joint persistently: 3/3 windows (100%) -> HOLDS
+
+  Provenance weighting: the enrollment capture is documented in-repo (tests/record_genuine_dev.py) with
+  consistent filesystem timestamps and format; it is PARTIALLY_VERIFIED (no signed manifest).
+  Within the evidentiary framework of this audit the enrollment set IS the operational
+  definition of trusted-speaker audio the production verifier uses. The joint condition is
+  measured at 14/40 windows on that population.
+
+  FINAL VERDICT: B. Candidate D gate FAILED (trusted-speaker genuine evidence satisfies the joint condition)
+
+    - Measured: enrollments satisfy spoof>=90 AND sim>=0.68 on 14/40 natural windows; 12/20 files are
+      PERSISTENT (>=50% of valid windows joint). At file level, 2/20 files already
+      qualify, and at ctx=0 the Candidate D floor would raise those two (07, 17) from
+      MEDIUM to HIGH 75.
+    - The clone satisfies the joint condition persistently (100% of windows), so a
+      spoof>=90 AND sim>=0.68 rule is NOT a clean clone discriminator.
+    - realhuman_023 satisfies it on 7/11 windows (also not clean).
+    - Under the stated gate rule, credible genuine trusted-speaker recordings DO
+      satisfy the joint condition, therefore Candidate D must NOT be approved.
+    - The enrollment captures are PARTIALLY_VERIFIED (Step 2). Re-run the audit if
+      stronger capture provenance or a longer conversation-length body is supplied.
+
+====================================================================================================
+STEP 9 - CANDIDATE D SIMULATED IMPACT ON TRUSTED-SPEAKER RECORDINGS  (@ context=0)
+====================================================================================================
+  Simulation only (floor=max(current, 0.75) when spoof>=90 AND sim>=0.68):
+  genuine_dev_01.wav   current=0.00/LOW  D-applies=False  -> simulated=0.00/LOW
+  genuine_dev_02.wav   current=3.36/LOW  D-applies=False  -> simulated=3.36/LOW
+  genuine_dev_03.wav   current=46.76/MEDIUM  D-applies=False  -> simulated=46.76/MEDIUM
+  genuine_dev_04.wav   current=0.81/LOW  D-applies=False  -> simulated=0.81/LOW
+  genuine_dev_05.wav   current=0.00/LOW  D-applies=False  -> simulated=0.00/LOW
+  genuine_dev_06.wav   current=42.23/MEDIUM  D-applies=False  -> simulated=42.23/MEDIUM
+  genuine_dev_07.wav   current=53.81/MEDIUM  D-applies=True  -> simulated=75.00/HIGH
+  genuine_dev_08.wav   current=48.99/MEDIUM  D-applies=False  -> simulated=48.99/MEDIUM
+  genuine_dev_09.wav   current=0.06/LOW  D-applies=False  -> simulated=0.06/LOW
+  genuine_dev_10.wav   current=0.00/LOW  D-applies=False  -> simulated=0.00/LOW
+  genuine_dev_11.wav   current=0.00/LOW  D-applies=False  -> simulated=0.00/LOW
+  genuine_dev_12.wav   current=12.08/LOW  D-applies=False  -> simulated=12.08/LOW
+  genuine_dev_13.wav   current=7.33/LOW  D-applies=False  -> simulated=7.33/LOW
+  genuine_dev_14.wav   current=0.01/LOW  D-applies=False  -> simulated=0.01/LOW
+  genuine_dev_15.wav   current=0.01/LOW  D-applies=False  -> simulated=0.01/LOW
+  genuine_dev_16.wav   current=1.06/LOW  D-applies=False  -> simulated=1.06/LOW
+  genuine_dev_17.wav   current=54.31/MEDIUM  D-applies=True  -> simulated=75.00/HIGH
+  genuine_dev_18.wav   current=16.19/LOW  D-applies=False  -> simulated=16.19/LOW
+  genuine_dev_19.wav   current=0.10/LOW  D-applies=False  -> simulated=0.10/LOW
+  genuine_dev_20.wav   current=0.59/LOW  D-applies=False  -> simulated=0.59/LOW
+  newly HIGH (75)      : 2  (over enrollment: 2/20)
+  newly CRITICAL (81+) : 0
+  false-escalation candidates : 2  (files 07, 17 on the enrollment set)
+
+====================================================================================================
+REPORT REQUIREMENTS (recap) / LIMITATIONS / INTEGRITY
+====================================================================================================
+1. Trusted profile construction: 20 recordings (audio/genuine_dev), Resemblyzer mean-embedding
+   centroid, L2-normalized; threshold 0.68; speaker model resemblyzer pretrained.pt.
+2. Provenance: all 20 PARTIALLY_VERIFIED (capture script + timestamps; no signed manifest).
+3. File-level results: 60 live /analyze calls (3 contexts); see tables above.
+4. Window-level results: 40 natural windows (2 per file), offline AASIST CPU + per-window sim.
+5. Joint operating point: file-level 2/20 (spoof&sim); window-level 14/40 (pct=35.0%).
+6. Comparison with realhuman_023: satisfies joint on 7/11 windows; enrollment 14/40.
+7. Comparison with identity_clone_02: clone satisfies joint on 3/3 windows; enrollment 14/40.
+8. Candidate D simulated impact: 2 newly HIGH, 0 newly CRITICAL on the enrollment set (ctx=0); would-escalate files = 07, 17 (0.90<=spoof, sim>=0.68).
+9. Security-policy gate: B. Candidate D gate FAILED (trusted-speaker genuine evidence satisfies the joint condition) (conditions in Step 8).
+10. Limitations:
+    - Enrollment capture is PARTIALLY_VERIFIED; no signed manifest/device telemetry.
+    - Per-window similarity uses a profile that INCLUDES the file itself (self-inclusion);
+       leave-one-out not applied. Diagnostic, not ground-truth identity.
+    - Enrollment files are 6.0 s captures; window condition is a 2-window diagnostic, not a
+       full conversation-length study.
+    - These results do NOT claim: verified human provenance, model accuracy, universal
+       generalization, or real-world performance. They report measured model/speaker evidence
+       at the Candidate D operating point on this specific enrollment population.
+    - 'Genuine trusted speaker' is operational: it means the recordings the production verifier
+       is enrolled on, not a certified human identity.
+
+DISTINCTIONS (as required)
+  MODEL EVIDENCE   : file-level spoof_risk 0.00-98.75% and window-level 0.00-99.99% on the
+                     enrollment set (AASIST is NOT silent on genuine recordings at window scale);
+                     clone 99.58-99.90%, realhuman_023 99.78-100.00%.
+  SPEAKER EVIDENCE : Resemblyzer similarity vs trusted centroid: enrollment files 0.9182-0.9675
+                     (self-inclusion), realhuman_023 0.7009, clone 0.7582 (all match=True).
+  FUSION RESULT    : 0.55*spoof + 0.25*speaker_risk + 0.20*context (+ safety floors); reproduced
+                     on every live call (replica mismatches = 0).
+  SECURITY POLICY  : bands LOW/MEDIUM/HIGH/CRITICAL + recommended action; Candidate D simulated
+                     floor of 75 HIGH on the joint condition - SIMULATED ONLY, NOT IMPLEMENTED.
+
+INTEGRITY CHECK
+  AASIST model               UNCHANGED  [sha16=130e536266b7c537]
+  speaker model (resemblyzer) UNCHANGED  [sha16=39373b86598fa3da]
+  clone file                 UNCHANGED  [sha16=b84534e3a3fa47ae]
+  backend .py                UNCHANGED
+  frontend                   UNCHANGED
+  thresholds (0.68/0.55) and fusion weights (0.55/0.25/0.20) and safety floors (0.65/0.81/0.75):
+    read from unchanged backend/app/services/voxshield_engine.py - UNCHANGED.
+  benchmark audio: NOT touched by this run (reads only).
+  IMPLEMENTATION STATUS = NOT IMPLEMENTED  (Candidate D remains a simulation only)
+  ALL INTEGRITY CHECKS CLEAN
