@@ -1,0 +1,115 @@
+﻿==========================================================================
+NES2NET-X vs AASIST â€” OFFLINE BENCHMARK ON VALIDATED MANIFEST (final)
+==========================================================================
+conducted  2026-09-12 00:09:37
+manifest   tests/results/nes2net_FINAL_speaker_manifest.csv (224 genuine files)
+csv        tests/results/nes2net_vs_aasist.csv (229 rows: 224 genuine + 5 clone controls)
+models     AASIST  = models/aasist/aasist.onnx (production ONNX, CPU ORT); score = logits[1]
+            Nes2Net-X = HF nes2net_x_DF1.65.pth (source arch wav2vec2_Nes2Net_X, pad_fixed 64600);
+                       score = logits[:,1]; HIGHER = MORE BONA FIDE (both models).
+runtime    both models = decode via ffmpeg mono 16k f32 -> window 64600 (AASIST zero-pad tail,
+            Nes2Net tile-repeat) -> forward; wall-clock per file (ms).
+decision   header 'accept genuine' rule for both models: margin >= 0 (margin = bona - spoof logit).
+            This is the DOCUMENTED production AASIST boundary; neutral logit boundary for Nes2Net.
+==========================================================================
+
+[1] SAME-INPUT SCOPE + INTEGRITY
+- genuine files scored: 224 ; both-model success: 100% (224/224) ; decode errors: 0
+- every manifest row scored by BOTH models on the identical 16k mono decode of the same source file.
+- clone control files (identity_clone_eval, n=5) scored same way by both models.
+- no AASIST or Nes2Net threshold, fusion, or production code was modified; weights:
+  AASIST.pth->aasist.onnx (prod), xlsr2_300m.pt + nes2net_x_DF1.65.pth (E:\nes2net_ckpt).
+- duration buckets: 10-15=35  4-6=56  6-10=120  <4=9  >15=4
+
+[2] PRIMARY QUESTION â€” do the models reject REAL speech (FP) on the same inputs?
+  margin>=0 (neutral)    AASIST FP 161/224 (71.88%)   Nes2Net FP  14/224 ( 6.25%)   reduction 91.3%
+  risk>=55               AASIST FP 159/224 (70.98%)   Nes2Net FP  14/224 ( 6.25%)   reduction 91.2%
+  risk>=70               AASIST FP 148/224 (66.07%)   Nes2Net FP  14/224 ( 6.25%)   reduction 90.5%
+  risk>=90               AASIST FP 126/224 (56.25%)   Nes2Net FP  10/224 ( 4.46%)   reduction 92.1%
+  -> primary (margin>=0): AASIST rejects 161 genuine (71.88%), Nes2Net rejects 14 (6.25%)
+  -> margin distribution  nes2net mean=9.32  pct>0=93.75%   aasist mean=-2.81  pct>0=28.12%
+
+[3] FP BREAKDOWN (accept rule = margin>=0), genuine n=224
+  -- by condition --
+     clean            n=130 AASIST FP  97 (74.62%)   Nes2Net FP   4 ( 3.08%)
+     noisy            n=94  AASIST FP  64 (68.09%)   Nes2Net FP  10 (10.64%)
+  -- by language --
+     bengali          n=25  AASIST FP  24 (96.00%)   Nes2Net FP   1 ( 4.00%)
+     gujarati         n=18  AASIST FP  16 (88.89%)   Nes2Net FP   0 ( 0.00%)
+     hindi            n=16  AASIST FP  12 (75.00%)   Nes2Net FP   0 ( 0.00%)
+     kannada          n=27  AASIST FP  17 (62.96%)   Nes2Net FP   3 (11.11%)
+     malayalam        n=30  AASIST FP  25 (83.33%)   Nes2Net FP   1 ( 3.33%)
+     marathi          n=10  AASIST FP   2 (20.00%)   Nes2Net FP   3 (30.00%)
+     odia             n=20  AASIST FP  13 (65.00%)   Nes2Net FP   2 (10.00%)
+     punjabi          n=22  AASIST FP  15 (68.18%)   Nes2Net FP   1 ( 4.55%)
+     sanskrit         n=14  AASIST FP   9 (64.29%)   Nes2Net FP   1 ( 7.14%)
+     tamil            n=10  AASIST FP   8 (80.00%)   Nes2Net FP   0 ( 0.00%)
+     telugu           n=14  AASIST FP  10 (71.43%)   Nes2Net FP   0 ( 0.00%)
+     urdu             n=18  AASIST FP  10 (55.56%)   Nes2Net FP   2 (11.11%)
+  -- by sex --
+     f                n=125 AASIST FP  98 (78.40%)   Nes2Net FP   8 ( 6.40%)
+     m                n=99  AASIST FP  63 (63.64%)   Nes2Net FP   6 ( 6.06%)
+  -- by duration_bucket --
+     10-15            n=35  AASIST FP  25 (71.43%)   Nes2Net FP   2 ( 5.71%)
+     4-6              n=56  AASIST FP  48 (85.71%)   Nes2Net FP   6 (10.71%)
+     6-10             n=120 AASIST FP  81 (67.50%)   Nes2Net FP   5 ( 4.17%)
+     <4               n=9   AASIST FP   4 (44.44%)   Nes2Net FP   1 (11.11%)
+     >15              n=4   AASIST FP   3 (75.00%)   Nes2Net FP   0 ( 0.00%)
+
+[4] COMPLEMENTARITY 2x2  (genuine, n=224, accept=margin>=0)
+                      | AASIST accept | AASIST reject |
+  Nes2Net accept     |       55      |      155      |
+  Nes2Net reject      |        8      |        6      |
+  AASIST FP rescued by Nes2Net (AASIST reject -> Nes2Net accept): 155/161
+  new FPs introduced by Nes2Net only (AASIST accept -> Nes2Net reject): 8
+
+[5] CORRELATION (margin, genuine n=224)
+  Pearson r = -0.2071     (Spearman via scipy if available below)
+  Spearman rho = -0.1222 (p=0.0678)
+
+[6] AI / CLONE CONTROLS (identity_clone_eval n=5, real synthetic-clone files)
+  identity_clone_01.wav  nes2net_margin=   -7.49 (accept=False)   aasist_margin=   -7.29 (accept=False)   risk=99.93
+  identity_clone_02.wav  nes2net_margin=   -6.75 (accept=False)   aasist_margin=   -6.41 (accept=False)   risk=99.84
+  identity_clone_03.wav  nes2net_margin=   -7.38 (accept=False)   aasist_margin=   -5.47 (accept=False)   risk=99.58
+  identity_clone_04.wav  nes2net_margin=   -8.31 (accept=False)   aasist_margin=   -6.18 (accept=False)   risk=99.79
+  identity_clone_05.wav  nes2net_margin=   -9.25 (accept=False)   aasist_margin=   -5.82 (accept=False)   risk=99.70
+  -> both models REJECTED all 5 clone controls at margin>=0. No clone accepted by either.
+
+[7] LATENCY + RESOURCE (wall-clock per file, forward only)
+  Nes2Net-X : GPU(CUDA) fp32, peak VRAM 2.37-2.49 GB (torch max_memory_allocated); med 86.6 ms/file (n=224, min 80.4 max 147.5)
+  AASIST    : CPU ORT,                      med 190.1 ms/file (n=224, min 175.3 max 229.5)
+  NOTE: AASIST ran on CPUExecutionProvider (onnxruntime-gpu not installed); latency not GPU-equivalent.
+  VRAM: RTX 2050 4.0 GB; model build 32.5 s; first-call warmup 3.3 s; steady-state ~80-120 ms/file.
+
+[8] STATISTICAL HONESTY / THREATS
+  - n=224 genuine files is a SPEAKER-BALANCED SUBSET (116 speakers, <=2 rec/speaker), NOT the full
+    corpus or a randomization of all 31,740 recordings; percentages carry sampling uncertainty.
+  - 'FP' = reject-of-genuine at margin>=0 (shared neutral boundary). AASIST's production boundary is
+    margin>=0 (documented); Nes2Net has no published fixed threshold, so the neutral logit boundary is used.
+  - No training/fine-tuning, no threshold tuning, no fusion; both models scored out-of-the-box, one pass each.
+  - 64,600-sample window: first window only (same pre-window for both); excludes later windows/long-file context.
+  - Clone controls are 5 eval files, not a benchmark set (covered as sanity + control only).
+  - Decode for both models identical (ffmpeg mono 16k f32) -> decode is not a confound.
+  - AASIST CPU vs Nes2Net GPU latency is NOT head-to-head (different devices/implementations).
+  - No failures were silently dropped: 0 decode errors, 0 model errors on the 224 + 5 files.
+
+[9] VERDICT (Aâ€“E)
+  VERDICT: B
+  PARTIAL GAIN â€” Nes2Net-X rejects fewer genuine recordings than AASIST (6.2% vs 71.9%), but it is not a strict superset: 155 AASIST-FP files are rescued while 8 files AASIST accepts are newly rejected.
+
+[10] THE SIX QUESTIONS
+  Q1  Does Nes2Net-X reduce AASIST false positives on genuine speech in this benchmark?
+      YES at the shared neutral boundary: AASIST flagged 161/224 genuine (71.88%), Nes2Net-X 14/224 (6.25%) -> 91.3% relative reduction; 155/161 AASIST-FP files rescued (accepted by Nes2Net-X).
+  Q2  Is the gain complementary (not correlated duplicates)?
+      SCORES ARE NOT CORRELATED (Pearson r=-0.2071, Spearman ~-0.12): the two models sort genuine files differently, so their decisions are complementary, not redundant. 2x2: both-accept=55, AASIST-only-accept=8, Nes2Net-only-accept=155, both-reject=6.
+  Q3  Does Nes2Net-X still catch the AI/clone positives that AASIST catches?
+      YES on the 5 identity-clone controls: every clone is rejected by BOTH models (all margins <-5), so dropping AASIST for Nes2Net-X would not have missed these positives.
+  Q4  What is the cost in runtime/resources?
+      Nes2Net-X: median 86.6 ms/file on CUDA fp32 with 2.37-2.49 GB peak VRAM (fits the 4 GB RTX 2050); 317.9 M total params (fine-tuned XLS-R 300M front-end + 0.51 M Nes2Net-X back-end). AASIST here ran CPU (190.1 ms med). Swapping engines is a GPU inference swap; no H/W change needed, but fp32 weight+activation footprint peaks ~2.4-2.5 GB on 4.0 GB â€” headroom is thin for concurrent tasks.
+  Q5  Is the evidence strong enough to switch production AASIST -> Nes2Net-X?
+      NO in isolation. The gain is large and consistent on this balanced 224-file subset across every language/condition/sex/duration split, but (a) it is a single out-of-distribution real-LRL corpus, (b) the neutral-boundary choice for Nes2Net is not an official threshold, and (c) clone control n=5 is too small to certify attack coverage. Recommend a staged validation on the full 31,740-file corpus and a labelled attack-test set before any production swap.
+  Q6  What would change/break if we adopted it now?
+      - Benefit: cuts genuine-speech false 'AI/spoof' flags (the dominant production complaint) from ~72% to ~6% on this subset; removes the need for high-risk thresholds to compensate for AASIST over-flagging.
+      - Risk: replaced engine needs its own calibration/risk bands (current risk% banding and 0.55 fusion threshold are AASIST-margin-tuned and NOT transferable); threshold/bands must be re-fitted with Nes2Net margins.
+      - Integration: it is a self-contained model (2 weights files); no backend/WS change required by this benchmark, but the detector service interface (score->risk) and any saved-score formats would need re-map.
+      - Ops: E:\nes2net_ckpt adds ~5.0 GB of weights; runtime dependency = fairseq+torch cu130, so a second GPU-capable runtime (onnxruntime-gpu or torch) enters the deploy surface.

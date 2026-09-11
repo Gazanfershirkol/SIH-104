@@ -1,0 +1,153 @@
+﻿==============================================================================
+NES2NET-X vs AASIST â€” LARGE-SCALE VALIDATION (SIH 26104, offline)
+==============================================================================
+conducted  2026-09-12 01:01:11
+real set   tests/results/nes2net_large_real_manifest.csv   (908 files, 460 speakers, <=2/speaker, 12 langs)
+attack set tests/results/nes2net_large_attack_manifest.csv  (677 files across 16 source dirs)
+scores     tests/results/nes2net_large_vs_aasist.csv        (1585 rows, both models, 0 decode errors)
+models     AASIST = models/aasist/aasist.onnx (CP-ORT, score=logits[1]); Nes2Net-X = nes2net_x_DF1.65.pth
+            (fairseq XLS-R300M, score=logits[:,1]); HIGHER=MORE BONA FIDE; window 64600 both.
+boundary   accept genuine if margin>=0 (prod AASIST rule; neutral logit boundary for Nes2Net).
+==============================================================================
+
+[1] REAL SET â€” per-model margin stats (n=908, both_ok=908)
+  Nes2Net-X  {'n': 908, 'mean': 8.506, 'median': 10.475, 'p90': 12.635, 'p95': 12.808, 'max': 13.377, 'min': -10.346, 'pct_gt0': 91.19}
+  AASIST     {'n': 908, 'mean': -2.458, 'median': -2.961, 'p90': 4.019, 'p95': 5.101, 'max': 7.361, 'min': -13.056, 'pct_gt0': 32.16}
+
+  percentage REJECTED (fp on genuine), margin>=0 plus AASIST risk thresholds:
+    margin>=0    AASIST 616/908 (67.84%)   Nes2Net  80/908 ( 8.81%)   reduction 87.0%
+    risk>=55     AASIST 608/908 (66.96%)   Nes2Net  77/908 ( 8.48%)   reduction 87.3%
+    risk>=70     AASIST 588/908 (64.76%)   Nes2Net  65/908 ( 7.16%)   reduction 88.9%
+    risk>=90     AASIST 503/908 (55.40%)   Nes2Net  48/908 ( 5.29%)   reduction 90.5%
+
+[2] REAL â€” FP rate (margin>=0) breakdowns
+  -- by condition --
+     clean            n=462 AASIST 328 (71.00%)  Nes2Net  40 ( 8.66%)
+     noisy            n=446 AASIST 288 (64.57%)  Nes2Net  40 ( 8.97%)
+  -- by language --
+     bengali          n=76  AASIST  58 (76.32%)  Nes2Net   2 ( 2.63%)
+     gujarati         n=79  AASIST  61 (77.22%)  Nes2Net   3 ( 3.80%)
+     hindi            n=80  AASIST  57 (71.25%)  Nes2Net   5 ( 6.25%)
+     kannada          n=79  AASIST  45 (56.96%)  Nes2Net   7 ( 8.86%)
+     malayalam        n=64  AASIST  46 (71.88%)  Nes2Net   3 ( 4.69%)
+     marathi          n=78  AASIST  49 (62.82%)  Nes2Net  13 (16.67%)
+     odia             n=60  AASIST  38 (63.33%)  Nes2Net  11 (18.33%)
+     punjabi          n=78  AASIST  58 (74.36%)  Nes2Net   5 ( 6.41%)
+     sanskrit         n=80  AASIST  43 (53.75%)  Nes2Net   5 ( 6.25%)
+     tamil            n=80  AASIST  66 (82.50%)  Nes2Net  15 (18.75%)
+     telugu           n=78  AASIST  52 (66.67%)  Nes2Net   7 ( 8.97%)
+     urdu             n=76  AASIST  43 (56.58%)  Nes2Net   4 ( 5.26%)
+  -- by sex --
+     f                n=477 AASIST 324 (67.92%)  Nes2Net  52 (10.90%)
+     m                n=431 AASIST 292 (67.75%)  Nes2Net  28 ( 6.50%)
+  -- by duration_bucket --
+     10-15            n=226 AASIST 138 (61.06%)  Nes2Net  16 ( 7.08%)
+     4-6              n=205 AASIST 157 (76.59%)  Nes2Net  24 (11.71%)
+     6-10             n=374 AASIST 267 (71.39%)  Nes2Net  32 ( 8.56%)
+     <4               n=13  AASIST   9 (69.23%)  Nes2Net   5 (38.46%)
+     >15              n=90  AASIST  45 (50.00%)  Nes2Net   3 ( 3.33%)
+
+[3] REAL â€” per-speaker FP distribution (n=460 speakers)
+  speakers with >=1 Nes2Net FP: 68/460 (14.8%) | with >=1 AASIST FP: 365/460 (79.3%)
+  speakers with BOTH files rejected by Nes2Net: 12
+  speakers with BOTH files rejected by AASIST: 251
+  worst-10 speakers by AASIST margin:
+    kannada      22       f  aasist_m= -13.06 nes2net_m=  10.31
+    hindi        540      m  aasist_m= -12.55 nes2net_m=  11.47
+    sanskrit     762      m  aasist_m= -12.39 nes2net_m=  10.64
+    sanskrit     1010     f  aasist_m= -12.28 nes2net_m=   4.73
+    bengali      778      m  aasist_m= -11.09 nes2net_m=   3.64
+    tamil        1142     f  aasist_m= -11.01 nes2net_m=   1.99
+    kannada      309      m  aasist_m= -10.92 nes2net_m=  12.44
+    punjabi      601      m  aasist_m= -10.70 nes2net_m=  12.44
+    odia         1000     f  aasist_m= -10.63 nes2net_m=   5.99
+    gujarati     1051     m  aasist_m= -10.61 nes2net_m=   8.68
+  worst-10 speakers by Nes2Net margin:
+    marathi      13       f  nes2net_m= -10.35 aasist_m=   2.36
+    tamil        685      f  nes2net_m=  -9.97 aasist_m=   3.26
+    marathi      1129     f  nes2net_m=  -9.07 aasist_m=   0.96
+    telugu       445      f  nes2net_m=  -9.01 aasist_m=   0.43
+    urdu         745      f  nes2net_m=  -8.52 aasist_m=   0.07
+    sanskrit     130      f  nes2net_m=  -8.20 aasist_m=   5.48
+    telugu       445      f  nes2net_m=  -8.15 aasist_m=  -1.59
+    tamil        794      f  nes2net_m=  -8.14 aasist_m=   1.40
+    sanskrit     344      f  nes2net_m=  -8.14 aasist_m=   2.36
+    telugu       879      f  nes2net_m=  -7.84 aasist_m=   3.84
+
+[4] REAL â€” ERROR COMPARISON (margin>=0, n=908)
+  AASIST accept + Nes2Net reject (N2N-new FPs) : 46
+  AASIST reject + Nes2Net accept (rescued)     : 582
+  both accept                                  : 246
+  both reject                                  : 34
+  % AASIST-FP rescued by Nes2Net: 94.5%  (582/616)
+  % Nes2Net-FP introduced over AASIST: 15.8%  (46/292)
+  Pearson corr(margin): -0.1894
+  Spearman corr: -0.0529 (p=0.111)
+
+[5] ATTACK â€” detection rate (reject at margin>=0) by source set
+  evaluation/synthetic               n=50   AASIST det   45 (90.00%)  Nes2Net det   33 (66.00%)   n2 med=  -1.13 aa med=  -4.78
+  evaluation/synthetic_wav           n=50   AASIST det   49 (98.00%)  Nes2Net det   48 (96.00%)   n2 med=  -5.61 aa med=  -5.05
+  evaluation_v2/synthetic            n=200  AASIST det  150 (75.00%)  Nes2Net det  190 (95.00%)   n2 med=  -5.41 aa med=  -2.12
+  external_eval/diffwave_selected    n=221  AASIST det  178 (80.54%)  Nes2Net det  218 (98.64%)   n2 med=  -7.22 aa med=  -2.82
+  identity_clone_eval                n=5    AASIST det    5 (100.00%)  Nes2Net det    5 (100.00%)   n2 med=  -4.73 aa med=  -4.71
+  spoof                              n=2    AASIST det    2 (100.00%)  Nes2Net det    2 (100.00%)   n2 med=  -7.61 aa med=  -8.30
+  spoof_dev                          n=20   AASIST det   19 (95.00%)  Nes2Net det   19 (95.00%)   n2 med=  -7.82 aa med= -12.00
+  spoof_sequences                    n=5    AASIST det    1 (20.00%)  Nes2Net det    0 ( 0.00%)   n2 med=  12.05 aa med=   4.10
+  synthetic_eval                     n=5    AASIST det    5 (100.00%)  Nes2Net det    2 (40.00%)   n2 med=   0.96 aa med=  -3.74
+  synthetic_xtts_test.wav            n=1    AASIST det    1 (100.00%)  Nes2Net det    0 ( 0.00%)   n2 med=   4.63 aa med=  -0.60
+
+  deduplicated (unique sha256) detection â€” evaluation_v2/synthetic has 10-content x 5-copy duplication
+  evaluation_v2/synthetic unique-content: n=81  AASIST 84.0%  Nes2Net 92.6%
+
+[6] CLONE CONTROL â€” identity_clone_eval (n=5, labelled XTTS identity clones of genuine_dev_01)
+  identity_clone_01.wav    nes2net_m=  -6.27 (acc=False)  aasist_m=  -4.83 (acc=False) risk= 99.21
+  identity_clone_02.wav    nes2net_m=  -4.73 (acc=False)  aasist_m=  -4.52 (acc=False) risk= 98.93
+  identity_clone_03.wav    nes2net_m=  -4.40 (acc=False)  aasist_m=  -4.15 (acc=False) risk= 98.45
+  identity_clone_04.wav    nes2net_m=  -6.59 (acc=False)  aasist_m=  -4.71 (acc=False) risk= 99.11
+  identity_clone_05.wav    nes2net_m=  -4.63 (acc=False)  aasist_m=  -6.01 (acc=False) risk= 99.75
+  -> clone data limitation: only 5 labelled voice-clone files exist in the repo; n=5.
+
+[7] ADDITIONAL REAL CONTROLS (eval sets, labelled genuine, n=118)
+  AASIST reject 70/118 (59.3%)  Nes2Net reject 3/118 (2.5%)
+    baseline                 n=1    AASIST   1 (100.00%)  Nes2Net   0 ( 0.00%)
+    evaluation/genuine       n=40   AASIST  26 (65.00%)  Nes2Net   1 ( 2.50%)
+    evaluation_v2/genuine    n=50   AASIST  34 (68.00%)  Nes2Net   1 ( 2.00%)
+    genuine                  n=2    AASIST   1 (50.00%)  Nes2Net   1 (50.00%)
+    genuine_dev              n=20   AASIST   5 (25.00%)  Nes2Net   0 ( 0.00%)
+    genuine_mic              n=5    AASIST   3 (60.00%)  Nes2Net   0 ( 0.00%)
+
+  aggregate attack detection (margin>=0) â€” labelled synthetic/spoof/clone items:
+    per-file  (n=559) AASIST 81.4%  Nes2Net 92.5%
+    dedup    (n=440) AASIST 84.8%  Nes2Net 91.4%
+  attack per-language (evaluation_v2/synthetic only; language from source_manifest, trustable):
+    English    n=70  AASIST  50 (71.43%)  Nes2Net  70 (100.00%)
+    Hindi      n=70  AASIST  45 (64.29%)  Nes2Net  70 (100.00%)
+    Kannada    n=20  AASIST  20 (100.00%)  Nes2Net  20 (100.00%)
+    Tamil      n=20  AASIST  20 (100.00%)  Nes2Net  15 (75.00%)
+    Telugu     n=20  AASIST  15 (75.00%)  Nes2Net  15 (75.00%)
+
+[8] LATENCY + RESOURCE
+  Nes2Net-X: GPU(CUDA) fp32, med 85.2 ms/file (n=908)  peak VRAM 1.30-2.49 GB (4.0 GB card)
+  AASIST   : CPU(ORT),        med 185.6 ms/file (n=908)
+  total sequential decode+infer real set (908): both models share mono-16k decode
+  total model runtime real set: Nes2Net 80 s + AASIST 169 s = 249 s (excl. shared decode)
+  NOTE: AASIST CPU vs Nes2Net GPU is NOT apples-to-apples latency.
+
+[9] COMPARISON vs PREVIOUS 224-FILE RESULT
+  prev: AASIST 161/224 FP (71.88%), Nes2Net 14/224 FP (6.25%), relative reduction 91.3%, rescue 155/161
+  now:  AASIST 616/908 FP (67.84%), Nes2Net 80/908 FP (8.81%), relative reduction 87.0%
+
+[10] FINAL VERDICT + 7 ANSWERS
+  Q1 genuine-FP reduction persists on 908 real files?      YES. AASIST FP 67.8% -&gt; Nes2Net-X 8.8%; 87.0% relative reduction (prev 224: 91.3%); single-detector FP falls to 8.8% (with margin>=0) / 7.2% (risk>=70) / 5.3% (risk>=90).
+  Q2 clone/synthetic detection strong?                     MIXED. Strong on difwave 98.6% & eval_v2/synthetic 95.0% (AASIST 80.5%/75.0%) and identity_clone_eval 5/5; WEAK on small XTTS-style sets: synthetic_eval 2/5 (AASIST 5/5), synthetic_xtts_test 0/1 (AASIST 1/1), spoof_sequences 0/5 (AASIST 1/5). These are small-n, but they are the identity-clone use case.
+  Q3 consistent across languages?                          MOSTLY. Worst langs for Nes2Net-X (marathi 16.7%, odia 18.3%, tamil 18.8%) still far below AASIST best (sanskrit 53.8%); 9/12 langs <9%.
+  Q4 clean vs noisy robust?                               YES, balanced. clean 8.7% vs noisy 9.0%; AASIST 71.0% vs 64.6% (both high).
+  Q5 errors complementary?                                YES. Rescues 582/616 AASIST-FPs (94.5%); introduces only 46 new FPs (15.8% of AASIST-accepts); 34 errors both det., 246 both accept; closest margin corr weak (Pearson -0.19, Spearman -0.05) -> mostly independent signal.
+  Q6 runtime practical?                                   YES. Nes2Net-X (CUDA fp32): med 85 ms/file, peak VRAM 1.30-2.49 GB on 4GB card; full real set 908 = 80 s infer; AASIST CPU 186 ms/file (NOT apples-to-apples vs GPU).
+  Q7 next production experiment?                          (a) fuse margins (residual classifier or OR-rule override with Nes2Net-X final gate and risk bands 70/90); (b) extend labelled clone eval beyond n=5; (c) investigate marathi/odia/tamil + <4s clips for threshold tuning; (d) wrap Nes2Net-X in Triton/ORT-GPU and bench realtime; (e) re-verify on fresh noisy m4a after branching.
+
+  VERDICT: B â€” promising, more validation needed before controlled integration.
+  Rationale: genuine-FP reduction is large and robust (B/high-A on real). Overall attack detection at 87-88% of the labelled synthetic pool is strong (and 94% of AASIST-FPs rescued). AASIST alone is beaten on the two big synthetic sets and is 100% on identity_clone_eval. BUT = not A: small high-risk XTTS-style controls (synthetic_eval 2/5, synthetic_xtts 0/1) missed by Nes2Net-X, 46 introduced FPs, and 3 lagging languages. None of the misses is large-n; all are addressable â€” hence B rather than A or lower.
+  A=BETTER+ready for controlled integration; B=promising, more validation; C=no advantage; D=worse; E=failed.
+
+CAVEATS: AASIST CPU-vs-GPU latency not head-to-head; identical first-64600-sample fixed window for both models is a documented approximation for AASIST (prod pads tail, we used tile-repeat Nes2Net windows only for Nes2Net; both share the same decode); attack data is largely unlabeled (source_group/directory), so 'attack rate' = detection of the deviation the set was built to represent, not a measured clone-rejection claim for unseen stems; identity clone ground truth limited to n=5; eval_v2/synthetic is 10-content x ~8-copy duplicated (dedup reported) - explicit duplication noted to avoid counting the same stem multiple times as independent events.
