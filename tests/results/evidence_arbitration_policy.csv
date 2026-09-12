@@ -1,0 +1,50 @@
+kind,policy,aa_evidence,n2_evidence,speaker_evidence,decision,note,n,block,block_candidate,verify,continue
+matrix,,LOW,LOW,MATCH,CONTINUE,CASE1,,,,,
+matrix,,LOW,LOW,UNCERTAIN,VERIFY,low prov.,,,,,
+matrix,,LOW,LOW,MISMATCH,VERIFY,CASE7,,,,,
+matrix,,LOW,MEDIUM,MATCH,CONTINUE,,,,,,
+matrix,,LOW,MEDIUM,UNCERTAIN,VERIFY,,,,,,
+matrix,,LOW,MEDIUM,MISMATCH,VERIFY,,,,,,
+matrix,,LOW,HIGH,MATCH,VERIFY,CASE4,,,,,
+matrix,,LOW,HIGH,UNCERTAIN,VERIFY,disagreement,,,,,
+matrix,,LOW,HIGH,MISMATCH,VERIFY,disagreement,,,,,
+matrix,,MEDIUM,LOW,MATCH,CONTINUE,,,,,,
+matrix,,MEDIUM,LOW,UNCERTAIN,VERIFY,,,,,,
+matrix,,MEDIUM,LOW,MISMATCH,VERIFY,,,,,,
+matrix,,MEDIUM,MEDIUM,MATCH,CONTINUE,,,,,,
+matrix,,MEDIUM,MEDIUM,UNCERTAIN,VERIFY,,,,,,
+matrix,,MEDIUM,MEDIUM,MISMATCH,VERIFY,,,,,,
+matrix,,MEDIUM,HIGH,MATCH,VERIFY,,,,,,
+matrix,,MEDIUM,HIGH,UNCERTAIN,VERIFY,,,,,,
+matrix,,MEDIUM,HIGH,MISMATCH,VERIFY,,,,,,
+matrix,,HIGH,LOW,MATCH,VERIFY,CASE3 (session D!),,,,,
+matrix,,HIGH,LOW,UNCERTAIN,VERIFY,disagreement,,,,,
+matrix,,HIGH,LOW,MISMATCH,VERIFY,disagreement,,,,,
+matrix,,HIGH,MEDIUM,MATCH,VERIFY,,,,,,
+matrix,,HIGH,MEDIUM,UNCERTAIN,VERIFY,,,,,,
+matrix,,HIGH,MEDIUM,MISMATCH,VERIFY,,,,,,
+matrix,,HIGH,HIGH,MATCH,BLOCK_CAND,CASE5,,,,,
+matrix,,HIGH,HIGH,UNCERTAIN,BLOCK_CAND,CASE6 escal.,,,,,
+matrix,,HIGH,HIGH,MISMATCH,BLOCK,CASE2/6,,,,,
+bench_real_diag,A,,,,,block counts under diagnostic bins,588,,,,
+bench_attack_diag,A,,,,,block counts under diagnostic bins,474,,,,
+bench_real_diag,B,,,,,block counts under diagnostic bins,49,,,,
+bench_attack_diag,B,,,,,block counts under diagnostic bins,476,,,,
+bench_real,C,,,,,,908,,,604,272
+bench_real,D_mild,,,,,,908,0,17,891,0
+bench_real,D_esc,,,,,,908,17,0,891,0
+bench_attack,C,,,,,,677,,,202,12
+bench_attack,D_mild,,,,,,677,0,349,328,0
+bench_attack,D_esc,,,,,,677,349,0,328,0
+clone_identity_clone_eval,D_mild,,,,,,5,0,5,0,0
+clone_identity_clone_eval,D_esc,,,,,,5,5,0,0,0
+clone_external_eval/diffwave_selected,D_mild,,,,,,221,0,152,69,0
+clone_external_eval/diffwave_selected,D_esc,,,,,,221,152,0,69,0
+synth_evaluation_v2/synthetic,D_esc,,,,,,200,112,0,88,0
+synth_evaluation/synthetic,D_esc,,,,,,50,20,0,30,0
+synth_evaluation/synthetic_wav,D_esc,,,,,,50,38,0,12,0
+synth_synthetic_eval,D_esc,,,,,,5,2,0,3,0
+synth_spoof_dev,D_esc,,,,,,20,17,0,3,0
+synth_spoof_sequences,D_esc,,,,,,5,0,0,5,0
+replay_human_D,D,,,,,,51,0,31,20,0
+replay_clone_B,D,,,,,,34,11,17,6,0

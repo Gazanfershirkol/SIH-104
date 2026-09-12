@@ -8,9 +8,17 @@ from typing import Any, Dict, Optional, Tuple
 import numpy as np
 import soundfile as sf
 
+from ..config import is_two_model_policy_enabled, voxshield_two_model_mode
+from . import arbitration_policy
 from .aasist_detector import AASISTDetector
+from .nes2net_client import Nes2NetClient
 from .speaker_verifier import SpeakerVerifier
 from .voxshield_engine import VoxShieldEngine
+
+
+# PHASE 2+4: arbitration output is SHADOW/CANARY ONLY. There is no "active"
+# mode; BLOCK* in canary is simulated. Even an invalid VOXSHIELD_TWO_MODEL_MODE
+# downgrades to "shadow". No real application block is ever executed.
 
 
 class AnalysisService:
@@ -24,11 +32,29 @@ class AnalysisService:
         aasist_detector: Optional[AASISTDetector] = None,
         speaker_verifier: Optional[SpeakerVerifier] = None,
         voxshield_engine: Optional[VoxShieldEngine] = None,
+        nes2net_client: Optional[Nes2NetClient] = None,
     ):
         print("Initializing AnalysisService...")
         self.aasist = aasist_detector or AASISTDetector()
         self.speaker = speaker_verifier or SpeakerVerifier()
         self.engine = voxshield_engine or VoxShieldEngine()
+
+        # Evidence-arbitration feature flag (Phase 2 shadow integration).
+        # Sidecar NEVER starts unless the flag is truthy.
+        self._shadow_enabled = bool(is_two_model_policy_enabled())
+        self.nes2net: Optional[Nes2NetClient] = None
+        if self._shadow_enabled:
+            print("[VOXSHIELD_SHADOW] two-model policy flag ON (phase 2 shadow)")
+            self.nes2net = nes2net_client if nes2net_client is not None else Nes2NetClient()
+            if self.nes2net is not None and hasattr(self.nes2net, "start"):
+                try:
+                    self.nes2net.start()
+                    print("[VOXSHIELD_SHADOW] Nes2Net-X sidecar ready")
+                except Exception as exc:  # degrade, never crash startup
+                    print(f"[VOXSHIELD_SHADOW] sidecar start failed: {exc}")
+        else:
+            self.nes2net = None
+
         print("AnalysisService initialized successfully.")
 
     @staticmethod
@@ -156,8 +182,54 @@ class AnalysisService:
         )
         t3 = time.perf_counter()
 
-        # 4. Format structured response matching API schema
-        return {
+        # 4. Phase 2/4 arbitration telemetry (additive; NEVER replaces engine output).
+        #    The existing engine remains authoritative. We append:
+        #      "nes2net": {"margin": float, "available": bool}
+        #      "arbitration": {"state": S1..S4, "decision": ..., "mode": "shadow"|"canary"}
+        #    In canary mode BLOCK* -> *_SIMULATED and the real decision is kept
+        #    under "raw_decision" (additive; used by streaming temporal telemetry).
+        shadow_nes2net: Optional[Dict[str, Any]] = None
+        shadow_arbitration: Optional[Dict[str, Any]] = None
+        if self._shadow_enabled and self.nes2net is not None:
+            mode = voxshield_two_model_mode()
+            is_canary = mode == "canary"
+            n2 = None
+            try:
+                n2 = self.nes2net.infer(audio)
+            except Exception as exc:  # never let shadow/canary break production path
+                print(f"[VOXSHIELD_SHADOW] nes2net infer error: {exc}")
+                n2 = None
+            if n2 is None or not n2.get("available"):
+                shadow_nes2net = {"available": False}
+                raw_decision = arbitration_policy.DEGRADED
+                shadow_arbitration = {
+                    "state": "",
+                    "decision": arbitration_policy.canary_decision(raw_decision) if is_canary else raw_decision,
+                    "mode": mode,
+                }
+                if is_canary:
+                    shadow_arbitration["raw_decision"] = raw_decision
+            else:
+                margin = float(n2["margin"])
+                aa = arbitration_policy.aa_level(spoof_risk)
+                nl = arbitration_policy.n2_level(margin)
+                sl = arbitration_policy.speaker_level(similarity)
+                st = arbitration_policy.state(
+                    aa_high=(aa == "HIGH"),
+                    n2_high=(nl == "HIGH"),
+                )
+                raw_decision = arbitration_policy.decide(aa, nl, sl)
+                shadow_nes2net = {"margin": round(margin, 4), "available": True}
+                shadow_arbitration = {
+                    "state": st,
+                    "decision": arbitration_policy.canary_decision(raw_decision) if is_canary else raw_decision,
+                    "mode": mode,
+                }
+                if is_canary:
+                    shadow_arbitration["raw_decision"] = raw_decision
+
+        # 5. Format structured response matching API schema
+        result = {
             "filename": filename,
             "aasist": {
                 "spoof_logit": round(aasist_result["spoof_logit"], 4),
@@ -182,6 +254,10 @@ class AnalysisService:
                 "fusion_ms": round((t3 - t2) * 1000.0, 2),
             },
         }
+        if shadow_nes2net is not None and shadow_arbitration is not None:
+            result["nes2net"] = shadow_nes2net
+            result["arbitration"] = shadow_arbitration
+        return result
 
     def analyze_file(
         self,

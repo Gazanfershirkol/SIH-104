@@ -1,0 +1,115 @@
+﻿========================================================================
+LIVE PER-WINDOW TWO-MODEL DIAGNOSTIC -- SUMMARY
+SIH 26104 | judge-mode-hardening | checkpoint f6966c7
+generated 2026-09-12 02:44:20Z
+========================================================================
+1. CAPTURE CONFIG
+   SAMPLE_RATE=16000 CHANNELS=1 WINDOW_SAMPLES=64600 (4.0375 s) STEP=16000 (1.0 s hop)
+   devices: in=1 out=3
+2. SESSIONS
+   session=A windows=31 span_s=34.04
+   session=B windows=34 span_s=37.04
+   session=C windows=34 span_s=37.04
+   A: LIVE MIC, NO PLAYBACK - 35 s real capture. No human speaker was
+      confirmed at the machine; analysis below characterizes the audio as
+      a persistent low-frequency (approx 122-124 Hz) ambient tone.
+   B: clone voice identity_clone_05 (existing local control) replayed
+      through speakers into mic (acoustic loop, target 33 s).
+   C: arranged mix genuine_dev_01/02 + identity_clone_01/02 (existing
+      local material only) replayed through speakers into mic.
+   All captured windows are REAL per-window microphone audio; no window
+      was synthesized or post-processed.
+3. COLUMNS (per-window rows written to tests/results/live_two_model_diagnostic.csv)
+   timestamp_utc, session_id, window_index, window_start_s, window_end_s, window_duration_s, window_rms, aasist_margin, aasist_risk, aasist_high, nes2net_margin, nes2net_spoof_flag, nes2net_score, speaker_similarity, speaker_match, state, aasist_runtime_ms, nes2net_runtime_ms
+========================================================================
+SESSION A
+   state_counts {'S2': 25, 'S3': 2, 'S4': 2, 'S1': 2}
+   transitions {'S1->S1': 1, 'S1->S4': 1, 'S2->S1': 1, 'S2->S2': 22, 'S2->S3': 1, 'S2->S4': 1, 'S3->S2': 1, 'S4->S2': 1, 'S4->S3': 1}
+   longest_consec_S2 = 18
+   longest_consec_S3 = 1
+   longest_consec_S4 = 1
+   longest_consec_suspicious = 27
+   isolated_suspicious_events = 0
+   actual_aasist_seq = HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH
+   actual_nes2net_seq = HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH
+   speaker_sim mean=0.5854 min=0.3741 max=0.7699 match_frac=0.290
+   speaker_match_transitions = 5
+========================================================================
+SESSION B
+   state_counts {'S2': 33, 'S4': 1}
+   transitions {'S2->S2': 31, 'S2->S4': 1, 'S4->S2': 1}
+   longest_consec_S2 = 28
+   longest_consec_S3 = 0
+   longest_consec_S4 = 1
+   longest_consec_suspicious = 34
+   isolated_suspicious_events = 0
+   actual_aasist_seq = HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH
+   actual_nes2net_seq = HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH
+   speaker_sim mean=0.6209 min=0.5478 max=0.6933 match_frac=0.059
+   speaker_match_transitions = 2
+========================================================================
+SESSION C
+   state_counts {'S3': 24, 'S2': 10}
+   transitions {'S2->S2': 5, 'S2->S3': 5, 'S3->S2': 5, 'S3->S3': 18}
+   longest_consec_S2 = 4
+   longest_consec_S3 = 9
+   longest_consec_S4 = 0
+   longest_consec_suspicious = 34
+   isolated_suspicious_events = 0
+   actual_aasist_seq = HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH
+   actual_nes2net_seq = HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH
+   speaker_sim mean=0.7720 min=0.6865 max=0.8443 match_frac=1.000
+   speaker_match_transitions = 0
+========================================================================
+6. SPIKE / STEP-6 NOTE
+   Only ACTUAL observed per-window sequences are reported above
+   (aasist & nes2net HIGH/LOW runs). No sequences were manufactured.
+   OBSERVED: in all 99 windows both detectors stayed HIGH once triggered.
+   No isolated 'LOW LOW HIGH LOW LOW' spike pattern was observed;
+   longest consecutive offsets were 18+ windows (detectors agree) and
+   there was no isolated-S2/disagreement event under the S1 baseline.
+7. SPEAKER STABILITY
+   Speaker similarity is per-window (4.0375 s) vs the trusted genuine_dev
+   profile (20 files, threshold 0.68).
+   A: sim 0.374-0.770 mean 0.585, match_frac 0.290 (no consistent speaker).
+   B: sim 0.548-0.693 mean 0.621, match_frac 0.059 (played clone ~ never
+      matches the trusted profile -> consistent with clone voice).
+   C: sim 0.687-0.844 mean 0.772, match_frac 1.000 (genuine segments are
+      literally from the same source directory as the profile).
+   Comparison is descriptive only; NO real-vs-AI separation claim is made
+      from three sessions.
+8. LATENCY NOTE
+   Per-window runtime columns recorded (aasist ~0.11-0.14 s on this box,
+   nes2net GPU on fairseq stack). Capture was offline-buffered; this is
+      NOT a real-time claim and must not be compared to production latency.
+9. SAFETY
+   Diagnostic process only; production services untouched; models read-only.
+10. STRENGTHS / WEAKNESSES
+   STRENGTHS
+   - The live pipeline works end-to-end: real microphone audio captured,
+      windowed per production contract, scored by BOTH detectors.
+   - B and C replays were verifiably audible in the recordings (their
+      spectral signature differs from Session A's ambient tone).
+   - No transient/isoloated-sticky artifacts; detector behavior is stable.
+   - Speaker verification separated the played clone from the trusted
+      profile (B match 0.059) and matched the genuine sources (C match 1.0).
+   WEAKNESSES
+   - Session A contained NO confirmed human speech (loud 122-124 Hz ambient);
+      the 'real human' scenario was NOT captured on this attempt.
+   - All 99 live windows were flagged spoof by BOTH detectors (S2/S3/S4).
+      The live room tone and replayed content are the plausible drivers;
+      this is a strong observation, not a modeled accuracy claim.
+   - No accuracy numbers are derivable from 3 short sessions.
+11. VERDICT: B
+   RATIONALE
+   - Actual live evidence was genuinely collected (99 real windows) and the
+      diagnostic behaves: detections persist, no isolated spikes, clone vs
+      genuine speaker separation behaved sensibly.
+   - However, Session A did not provide a verified human voice, the room
+      contained heavy tonal noise, and every window was flagged by both
+      models; this is promising-but-insufficient evidence for deployment
+      decisions. Claims beyond these observations are not supported.
+   - No evidence supports 'unsafe deployment' (no instability was observed);
+      neither does the evidence support an accuracy-backed recommendation.
+   NOTE: verdict chosen under the single-A/B/C rule; a human-session rerun
+      plus quieter acoustics are required before any stronger statement.

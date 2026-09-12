@@ -1,0 +1,176 @@
+================================================================================
+VOXSHIELD - PHASE 1 IMPLEMENTATION REPORT
+Pure Arbitration Policy + Feature Flag + Unit Tests
+================================================================================
+SIH 26104 | branch: judge-mode-hardening | protected checkpoint: f6966c7
+Reference design: tests/results/production_two_model_integration_plan.txt
+Date: 2026-09-12
+Verdict context: production activation = NO-GO; flag-gated prototype = GO
+
+================================================================================
+1. FILES CREATED
+================================================================================
+  backend/app/config.py
+      - Feature flag VOXSHIELD_TWO_MODEL_POLICY (default false) with env parsing.
+      - Prototype-only arbitration constants.
+
+  backend/app/services/arbitration_policy.py
+      - PURE logic policy module.
+      - Imports: stdlib only (os via config; no torch/CUDA/subprocess/network/
+        file IO/model loading).
+      - Provides aa_level(), n2_level(), speaker_level(), state(), decide(),
+        apply_persistence(), plus decision/state/label constants.
+
+  tests/test_arbitration_policy.py
+      - 77 unit tests covering the 27-combination matrix, S1-S4 mapping,
+        persistence <3 / =3 / >3, all evidence-bin boundaries, and the full
+        feature-flag parsing table.
+
+================================================================================
+2. EXACT POLICY RULES
+================================================================================
+Evidence bins (prototype constants from backend.app.config):
+
+  aa_level(risk):          HIGH   risk >= 70.0
+                           MEDIUM 50.0 <= risk < 70.0
+                           LOW    risk < 50.0
+  n2_level(margin):        HIGH   margin <= -2.0
+                           MEDIUM -2.0 < margin <= 0.0
+                           LOW    margin > 0.0
+  speaker_level(sim):      MATCH    sim >= 0.68
+                           UNCERTAIN 0.60 <= sim < 0.68
+                           MISMATCH sim < 0.60
+
+State mapping (from raw HIGH flags: AA risk>=70, N2 margin<=-2):
+  S1 = AA_LOW + N2_LOW
+  S2 = AA_HIGH + N2_HIGH
+  S3 = AA_HIGH + N2_LOW
+  S4 = AA_LOW + N2_HIGH
+
+Decision precedence in decide(aa, n2, spk):
+  Rule 1  AA_HIGH + N2_HIGH + SPEAKER_MISMATCH                     -> BLOCK
+  Rule 2  AA_HIGH + N2_HIGH + SPEAKER_MATCH                         -> BLOCK_CAND
+  Rule 3  AA_HIGH + N2_HIGH + SPEAKER_UNCERTAIN                     -> BLOCK_CAND
+  Rule 4  AA_HIGH + N2_LOW                                          -> VERIFY
+  Rule 5  AA_LOW  + N2_HIGH                                         -> VERIFY
+  Rule 6  AA_LOW  + N2_LOW  + SPEAKER_MATCH                         -> CONTINUE
+  Rule 7  AA_LOW  + N2_LOW  + SPEAKER_MISMATCH                      -> VERIFY
+  Rule 8  AA_LOW  + N2_LOW  + SPEAKER_UNCERTAIN                     -> VERIFY
+  MEDIUM evidence follows the SAME precedence (MEDIUM is never HIGH),
+  deterministic across all 27 triples.
+
+Safety invariants enforced (unit-tested):
+  - speaker MATCH NEVER auto-overrides strong spoof evidence
+    (AA_H + N2_H + MATCH/UNCERTAIN -> BLOCK_CAND, never CONTINUE).
+  - speaker MISMATCH NEVER alone proves synthetic speech
+    (no-H + MISMATCH -> VERIFY, never BLOCK).
+
+Temporal helper (no smoothing beyond this):
+  apply_persistence(states, required=3):
+    - BLOCK_CAND run length < required  -> each element becomes VERIFY
+    - BLOCK_CAND run length >= required -> stays BLOCK_CAND
+    - BLOCK / VERIFY / CONTINUE         -> unchanged
+    - required must be >= 1 (ValueError otherwise); required defaults to
+      config.PERSISTENT_S2_WINDOWS (=3).
+
+================================================================================
+3. 27/27 MATRIX STATUS  ->  ALL 27 TESTED, PASS
+================================================================================
+  aa \ n2 \ spk :  MATCH        UNCERTAIN     MISMATCH
+  --------------+---------------------------+----------------------
+  LOW  LOW      :  CONTINUE     VERIFY       VERIFY
+  LOW  MEDIUM   :  CONTINUE     VERIFY       VERIFY
+  LOW  HIGH     :  VERIFY       VERIFY       VERIFY
+  MEDIUM LOW    :  CONTINUE     VERIFY       VERIFY
+  MEDIUM MEDIUM :  CONTINUE     VERIFY       VERIFY
+  MEDIUM HIGH   :  VERIFY       VERIFY       VERIFY
+  HIGH  LOW     :  VERIFY       VERIFY       VERIFY
+  HIGH  MEDIUM  :  VERIFY       VERIFY       VERIFY
+  HIGH  HIGH    :  BLOCK_CAND   BLOCK_CAND   BLOCK
+  --------------+---------------------------+----------------------
+  Matrix = 27 rows. Expected table shipped as EXPECTED_27 in the test module
+  (identical to the matrix in tests/results/evidence_arbitration_policy.csv).
+  Coverage assertion: 27 == 3^3 verified.
+
+================================================================================
+4. BOUNDARY TEST STATUS  ->  ALL PASS (deterministic, inclusive/exclusive exact)
+================================================================================
+  AASIST [49.999 | 50.0 | 69.999 | 70.0] = LOW / MEDIUM / MEDIUM / HIGH
+  Nes2Net [-2.001 | -2.0 | -1.999 | 0.0 | 0.001] = HIGH / HIGH / MEDIUM /
+          MEDIUM / LOW
+  Speaker [0.599 | 0.600 | 0.679 | 0.680] = MISMATCH / UNCERTAIN /
+          UNCERTAIN / MATCH
+  Bin-boundary convention: HIGH bins include their edge value (>= 70 risk,
+  <= -2 margin); LOW always excludes the MEDIUM/HIGH edge.
+
+================================================================================
+5. PERSISTENCE TEST STATUS  ->  ALL PASS
+================================================================================
+  run 1, 2        -> downgraded to VERIFY (run < 3)
+  run = 3, 4, 5   -> retained as BLOCK_CAND (run >= 3)
+  mixed sequences -> only short BLOCK_CAND runs rewritten; BLOCK/VERIFY/
+                     CONTINUE and long runs preserved, at both edges
+  empty list      -> unchanged
+  required=0      -> ValueError (required must be >= 1)
+  default required (3) exercised via config.PERSISTENT_S2_WINDOWS.
+
+================================================================================
+6. FULL PYTEST STATUS  ->  109 passed, 0 failed (124s)
+================================================================================
+  Command:
+    $env:PYTHONPATH = "<system-Python311>\Lib\site-packages";  # for pytest pkg
+    .venv\Scripts\python.exe -m pytest -q
+  Environment note: project .venv (python 3.11.9) carries torch/resemblyzer
+  but no pytest; system Python 3.11.9 carries pytest but no torch. The two are
+  version-identical, so pytest was supplied via PYTHONPATH against the .venv
+  interpreter. No packages were installed or downloaded.
+  Targeted:
+    .venv\Scripts\python.exe -m pytest -q tests/test_arbitration_policy.py
+    -> 77 passed.
+  Full suite (incl. pre-existing tests): 109 passed, 0 failed,
+    7 benign warnings (resemblyzer/scipy deprecations, starlette/httpx
+    deprecation, audioread deprecations, librosa n_fft warning).
+  Registry before Phase 1: 32 passing tests. Added 77 -> 109. NO regressions.
+
+================================================================================
+7. PRODUCTION UNCHANGED  ->  CONFIRMED
+================================================================================
+  git diff -- backend/app/services/voxshield_engine.py    (empty)
+  git diff -- backend/app/services/aasist_detector.py     (empty)
+  git diff -- backend/app/services/speaker_verifier.py    (empty)
+  frontend/                                             (no changes)
+  git status --short: zero modified tracked files; only untracked NEW files
+  (2 Phase 1 source files, 1 test file, and prior-task artifacts under
+  tests/results/). No file under backend/app/services/* or tests/results/
+  baseline CSVs was touched. Nothing committed, nothing pushed.
+
+================================================================================
+8. FEATURE FLAG DEFAULT  ->  false
+================================================================================
+  Env var: VOXSHIELD_TWO_MODEL_POLICY
+  Parsed values: true/false, 1/0, yes/no (case-insensitive, whitespace-trimmed).
+  Missing / invalid / unparseable -> false (fail-safe).
+
+  Unit-tested cases (all pass):
+    missing env  -> false
+    "false"      -> false
+    "0"          -> false
+    "true"       -> true
+    "1"          -> true
+    "yes" / "no" -> true / false
+    invalid ("banana","maybe","2","-1"," enabled ","") -> false
+  Since default is false and nothing in the production inference flow reads
+  this flag yet, production behavior is byte-for-byte unchanged.
+
+================================================================================
+SCOPE LIMITS (HONORED)
+================================================================================
+  NOT built: nes2net_client.py, sidecar, shadow mode.
+  NOT modified: analysis_service.py, streaming_service.py, WebSocket protocol,
+                model weights, AASIST preprocessing, speaker threshold,
+                voxshield_engine.py fusion, frontend/**.
+  No temporal smoothing beyond the required persistence helper.
+  No training, fine-tuning, downloads, commits, or pushes.
+
+  STOP HERE. Phase 1 complete.
+================================================================================

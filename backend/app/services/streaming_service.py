@@ -10,6 +10,44 @@ import uuid
 import numpy as np
 
 from .analysis_service import AnalysisService, get_analysis_service
+from .arbitration_policy import apply_persistence, BLOCK_CAND, VERIFY, S3, S4
+
+
+def _persistent_s2_count(decisions) -> int:
+    """Length of the current trailing BLOCK_CAND run (pure)."""
+    count = 0
+    for dec in reversed(decisions):
+        if dec == BLOCK_CAND:
+            count += 1
+        else:
+            break
+    return count
+
+
+def _isolated_disagreement(decisions, states) -> bool:
+    """
+    Pure telemetry flag: the latest window is a downgraded short BLOCK_CAND
+    run, or an isolated single-window S3/S4 disagreement at the tail.
+    Telemetry only - never alters production action.
+    """
+    if not decisions:
+        return False
+    persisted = apply_persistence(decisions)
+    latest = decisions[-1]
+    downgraded = latest == BLOCK_CAND and persisted[-1] == VERIFY
+    if downgraded:
+        return True
+    if states:
+        tail = states[-1]
+        run = 0
+        for s in reversed(states):
+            if s == tail:
+                run += 1
+            else:
+                break
+        if run == 1 and tail in (S3, S4):
+            return True
+    return False
 
 
 class StreamSession:
@@ -61,6 +99,10 @@ class StreamSession:
         # Temporal analysis history (last 50 results)
         self.latest_result: Optional[Dict[str, Any]] = None
         self.history: Deque[Dict[str, Any]] = deque(maxlen=50)
+
+        # Phase 2 shadow telemetry (per-session, bounded, NEVER affects action)
+        self.arbitration_decisions: Deque[str] = deque(maxlen=256)
+        self.arbitration_states: Deque[str] = deque(maxlen=256)
 
     def add_chunk(self, chunk: np.ndarray) -> None:
         """
@@ -213,6 +255,31 @@ class StreamSession:
             "backend_inference_ms": backend_latency_ms,
             **(analysis.get("timing") or {}),
         }
+
+        # Phase 2/4: append additive nes2net/arbitration blocks with
+        # per-session temporal telemetry. The existing keys / production
+        # action are untouched. Temporal telemetry operates on the RAW
+        # arbitration label (BLOCK_CAND runs), so canary mode (which emits
+        # BLOCK_CAND_SIMULATED for display) still tracks persistence; the
+        # internal "raw_decision" hint is never emitted on the wire.
+        arbitration = analysis.get("arbitration")
+        if arbitration is not None:
+            with self.lock:
+                raw_label = (
+                    arbitration.get("raw_decision") or arbitration.get("decision", "")
+                )
+                state_s = arbitration.get("state", "")
+                self.arbitration_decisions.append(raw_label)
+                self.arbitration_states.append(state_s)
+                decisions = list(self.arbitration_decisions)
+                states = list(self.arbitration_states)
+
+            streaming_result["nes2net"] = analysis.get("nes2net")
+            arb = dict(arbitration)
+            arb.pop("raw_decision", None)
+            arb["persistent_s2"] = _persistent_s2_count(decisions) >= 3
+            arb["isolated_disagreement"] = _isolated_disagreement(decisions, states)
+            streaming_result["arbitration"] = arb
 
         # Re-acquire lock to store the result in session state
         with self.lock:

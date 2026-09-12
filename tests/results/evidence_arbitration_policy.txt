@@ -1,0 +1,150 @@
+﻿============================================================================
+VOXSHIELD - EVIDENCE ARBITRATION POLICY (OFFLINE SIMULATION)
+SIH 26104 | branch judge-mode-hardening | checkpoint f6966c7
+generated 2026-09-12 03:13:17Z
+============================================================================
+STEP 1 - SCORE SEMANTICS (verified against files)
+   AASIST:  risk = 100/(1+exp(margin)); higher risk = more spoof suspicion
+   Nes2Net: lower margin = more spoof suspicion (score~logit[1]; margin=lg[1]-lg[0])
+   Speaker: similarity>=0.68 = existing diagnostic MATCH label
+STEP 2 - EVIDENCE BINS (fixed, transparent, same for all data)
+   AASIST evidence:  LOW  risk<50 | MEDIUM 50<=risk<70 | HIGH risk>=70
+   Nes2Net evidence: HIGH margin<=-2.0 | MEDIUM -2.0<margin<=0.0 | LOW margin>0.0
+   Speaker:         MATCH sim>=0.68 | UNCERTAIN 0.60<=sim<0.68 | MISMATCH sim<0.60
+   Bins were NOT optimized per dataset; derived from existing diagnostic
+   conventions (AA_HIGH fallback gate 70, N2_HIGH -2.0, speaker 0.68).
+STEP 3 - DECISION RULES (27 evidence triples -> decision)
+   precedence: (AA_HIGH & N2_HIGH) + speaker MISMATCH -> BLOCK (CASE2/6)
+               (AA_HIGH & N2_HIGH) + MATCH/UNCERTAIN -> BLOCK_CAND(escalate) (CASE5/6)
+               exactly one of AA_HIGH / N2_HIGH     -> VERIFY (CASE3/4, agree-on-disagree)
+               otherwise (no HIGH), speaker MATCH    -> CONTINUE (CASE1)
+               otherwise (no HIGH), else            -> VERIFY (CASE7 / low-prov. uncertainty)
+   CANDIDATE meaning: escalated human review; a persistent run or file-level
+   evidence is treated as a BLOCK candidate, never auto-CONTINUE, never fake-genuine.
+   matrix:
+     LOW    LOW    MATCH     -> CONTINUE    CASE1
+     LOW    LOW    UNCERTAIN -> VERIFY      low prov.
+     LOW    LOW    MISMATCH  -> VERIFY      CASE7
+     LOW    MEDIUM MATCH     -> CONTINUE
+     LOW    MEDIUM UNCERTAIN -> VERIFY
+     LOW    MEDIUM MISMATCH  -> VERIFY
+     LOW    HIGH   MATCH     -> VERIFY      CASE4
+     LOW    HIGH   UNCERTAIN -> VERIFY      disagreement
+     LOW    HIGH   MISMATCH  -> VERIFY      disagreement
+     MEDIUM LOW    MATCH     -> CONTINUE
+     MEDIUM LOW    UNCERTAIN -> VERIFY
+     MEDIUM LOW    MISMATCH  -> VERIFY
+     MEDIUM MEDIUM MATCH     -> CONTINUE
+     MEDIUM MEDIUM UNCERTAIN -> VERIFY
+     MEDIUM MEDIUM MISMATCH  -> VERIFY
+     MEDIUM HIGH   MATCH     -> VERIFY
+     MEDIUM HIGH   UNCERTAIN -> VERIFY
+     MEDIUM HIGH   MISMATCH  -> VERIFY
+     HIGH   LOW    MATCH     -> VERIFY      CASE3 (session D!)
+     HIGH   LOW    UNCERTAIN -> VERIFY      disagreement
+     HIGH   LOW    MISMATCH  -> VERIFY      disagreement
+     HIGH   MEDIUM MATCH     -> VERIFY
+     HIGH   MEDIUM UNCERTAIN -> VERIFY
+     HIGH   MEDIUM MISMATCH  -> VERIFY
+     HIGH   HIGH   MATCH     -> BLOCK_CAND  CASE5
+     HIGH   HIGH   UNCERTAIN -> BLOCK_CAND  CASE6 escal.
+     HIGH   HIGH   MISMATCH  -> BLOCK       CASE2/6
+
+STEP 4 - SPEAKER SAFETY PRINCIPLES (measured on real live windows)
+   (i) speaker MATCH does NOT override strong spoof evidence.
+       windows (AA_HIGH & N2_HIGH & speaker_match=TRUE) found on the
+       verified-human session D: 33 windows -> all escalate (BLOCK_CAND), never
+       CONTINUE and never auto-genuine. Sample indices: ['4', '5', '6', '7', '8', '10']
+   (ii) speaker MISMATCH does NOT alone prove synthetic speech.
+       windows (AA_LOW & N2_LOW & speaker MISMATCH) -> decision VERIFY, not BLOCK.
+       session D: 0 such windows; session A (no-speech ambient): 2 such windows
+   Consequence: match sparing only reduces auto-BLOCK (real saved); it never
+       proves genuineness. Mismatch only raises scrutiny to VERIFY, never blocks
+       when the two models disagree or both lean genuine.
+STEP 5 - TEMPORAL EVIDENCE (TRUE Session D per-window data only)
+   S2 (AA_HIGH&N2_HIGH) windows      : 34/51
+   S2 run lengths                    : [5, 1, 11, 1, 1, 15]
+   S3 (AA_HIGH&N2_LOW) windows       : 17 (mapped VERIFY - disagreement)
+   decision transitions (after rule) : 5
+   isolated disagreement             : present (S3 runs), all mapped VERIFY
+   persistence rule applied          : BLOCK_CAND runs < 3 windows -> VERIFY
+   No pseudo-sequences or fabricated windows used.
+STEP 6 - SIMULATED DECISIONS
+   benchmark trunk: tests/results/nes2net_large_vs_aasist.csv
+   REAL (908) and ATTACK (677). A/B/C numbers are the EXISTING recorded metrics
+   from fallback_policy_calibration.csv / symmetric_policy_simulation.csv;
+   D applies the STEP3 table with speaker default UNCERTAIN (the benchmark has
+   NO per-file speaker column - see limitations).
+
+   policy | frame        | REAL block | verify | continue || ATTACK block | verify | continue
+   -------+--------------+------------+--------+----------++--------------+--------+----------
+   A      | AASIST only  |     67.8%  |   0    |    32.2% ||      81.4%   |   0    |    18.6%
+   B      | Nes2Net only |      8.8%  |   0    |    91.2% ||      92.5%   |   0    |     7.5%
+   C      | symmetric    |     3.52%  | 66.52% |   29.96% ||     68.34%   | 29.87% |    1.79%
+   D mild | arbitration  |     0.00%  | 98.13% |    0.00% ||      0.00%   | 48.45% |    0.00%
+   D esc  | arbitration  |     1.87%  | 98.13% |    0.00% ||     51.55%   | 48.45% |    0.00%
+   A/B note: A uses its canonical production rule (margin>=0) and B margin<0
+   pool=559 from fallback_policy_calibration.csv; D/C share the same 908/677 trunk.
+   A/B recomputed on the 908/677 trunk under diagnostic bins for transparency:
+     A (risk>=70): real block 588 (64.8%) / attack 474 (70.0%)
+     B (margin<=-2): real block 49 (5.4%) / attack 476 (70.3%)
+   D_esc treats BLOCK_CAND(escalation) as BLOCK at file level (whole-file persistent).
+   D_mild keeps them as VERIFY+escalation; both models keep the same EVIDENCE bins.
+
+   CLONE (by source set, from STEP3 table, D_esc / D_mild):
+     identity_clone_eval                  n=5    esc: block=5   verify=0   cont=0 | mild: cand=5   block=0   verify=0   cont=0
+     external_eval/diffwave_selected      n=221  esc: block=152 verify=69  cont=0 | mild: cand=152 block=0   verify=69  cont=0
+     evaluation_v2/synthetic              n=200  esc: block=112 verify=88  cont=0
+     evaluation/synthetic                 n=50   esc: block=20  verify=30  cont=0
+     evaluation/synthetic_wav             n=50   esc: block=38  verify=12  cont=0
+     synthetic_eval                       n=5    esc: block=2   verify=3   cont=0
+     spoof_dev                            n=20   esc: block=17  verify=3   cont=0
+     spoof_sequences                      n=5    esc: block=0   verify=5   cont=0
+STEP 7 - PRIMARY OBJECTIVE: MINIMIZE REAL HUMAN BLOCKS
+   Policy D(enforce) real-block = 1.9% vs C 3.52% vs B 8.8% vs A 67.8%.
+   Attack flagged (block+verify) = 100.0% under D (all attacks reach a decision).
+   TRADE-OFF (explicit): D trades maximal real-safety (fewest auto blocks) for
+   more VERIFY review traffic (high fraction of real files route to review when
+   speaker evidence is absent at benchmark scale). This is an efficiency cost,
+   not a missed-detection cost: under D everything is BLOCK or VERIFY; nothing
+   intermediate continues silently.
+   If trusted-speaker evidence is present (live per-window data, STEP8), the
+   none-HIGH+MATCH cells CONTINUE, cutting review traffic for verified users.
+STEP 8 - SESSION D REPLAY (verified human, 51 real windows, proposed policy)
+   per-window decisions BEFORE temporal rule: {'VERIFY': 17, 'BLOCK_CAND': 34}
+   AFTER temporal rule (isolated candidate < 3 -> VERIFY):
+     BLOCK = 0   VERIFY = 51   CONTINUE = 0   (BLOCK_CAND included in VERIFY count)
+     raw buckets: BLOCK_CAND=31 VERIFY=20 CONTINUE=0 BLOCK=0
+   safety property holds: AA_HIGH + N2_LOW + speaker MATCH -> VERIFY, never BLOCK.
+   Second look: AASIST HIGH is present on 51/51 D windows; it never triggers
+   auto-BLOCK in D on match (only the both-HIGH+mismatch combination does).
+STEP 9 - SESSION B REPLAY (live clone identity_clone_05, 34 windows)
+   per-window AFTER temporal rule:
+     BLOCK = 11   VERIFY = 23   CONTINUE = 0
+     raw: BLOCK_CAND=17 VERIFY=6 CONTINUE=0 BLOCK=11  (BLOCK runs [1, 1, 1, 3, 1, 1, 3])
+   Single-session observation: most B windows (both models HIGH, speaker
+   mismatch/uncertain) produce BLOCK; the trusted-match windows escalate.
+   NOT generalizable - one live clone session only.
+STEP 10 - POLICY SELECTION: B
+   Evidence-arbitration policy is PROMISING but needs more labelled live attack
+   validation. Session D/human replays show the intended sparing (0 auto-BLOCK
+   on 51 verified-human windows), benchmark shows real-block 1.9% with D vs
+   3.52% (C) / 8.8% (B) / 67.8% (A). BUT: benchmark lacks per-file speaker
+   evidence, clone/live validation is single-session, and no claim of production
+   readiness is made. Controlled prototype != production.
+STEP 11 - KNOWN LIMITATIONS + PRODUCTION CHANGES REQUIRED LATER
+   LIMITATIONS
+   - Benchmark (908 real / 677 attack) has NO per-file speaker-similarity;
+      policy D at benchmark scale assumes speaker=UNCERTAIN (never CONTINUE).
+   - A/B canonical counts come from a 559-item attack pool (fallback file) while
+      C/D run on the 677-item trunk present in nes2net_large_vs_aasist.csv.
+   - Session D/B are single-session, single-room, single-human live evidence.
+   - Speaker bands 0.60/0.68 are diagnostic conventions, not psychometrically
+      calibrated; boundary sensitivity expected near sim~0.68.
+   - N2_HIGH=-2.0 is the diagnostic threshold; production may need recalibration.
+   PRODUCTION CHANGES REQUIRED LATER (out of scope here, none made)
+   - Feed per-call/chunk speaker similarity+matching into the decision path.
+   - Convert BLOCK_CAND to an operator escalation queue with persist rules.
+   - Decide verify timeout/session-continue semantics (VERIFY here = review call).
+   - Recalibrate bins on production thresholds AFTER backend allows them.
+STOP. No production modifications. No commit. No push.
