@@ -1,0 +1,204 @@
+# VOXSHIELD — PHASE 1B.5 EVIDENCE INTEGRITY GATE REPORT
+
+Branch: research/single-detector-selection
+Protected baseline: f7bcf40 (voxshield-pre-redesign-2026-09-13)
+Date: 2026-09-14
+
+Purpose: verify the AASIST research baseline is scientifically trustworthy as the
+anchor for single-detector candidate selection. Verification only — no production
+code changed, no downloads, no training, no pool changes, no commits, no pushes.
+
+---
+
+## 1. GIT SCOPE — PASS
+
+Inspected: `git status --short`, `git diff --name-only`, `git diff -- backend/`,
+`git diff -- frontend/`, `git diff -- tests/research/`.
+
+- Zero tracked modifications in `backend/`, `frontend/`, or `tests/research/`.
+- All research artifacts are untracked files under `tests/`.
+- HEAD = f7bcf40 (protected baseline tag voxshield-pre-redesign-2026-09-13).
+- Production AASIST, Nes2Net, arbitration, thresholds, APIs, WebSocket: untouched.
+
+## 2. CSV VALIDATION — PASS
+
+Python `csv` module parse of all four baselines:
+- `voxshield_evaluation_matrix.csv`      — 17 rows x 12 fields, uniform
+- `model_selection_aasist_baseline.csv`  — 25 rows x 24 fields, uniform
+- `model_selection_aasist_scores.csv`    — 2050 rows x 22 fields, uniform
+- `model_selection_aasist_manifest.csv`  — 2185 rows x 27 fields, uniform
+
+Uniform field counts, valid headers, no duplicate header rows, no malformed quoting,
+no empty/junk rows. (Re-validated after terminology edit in section 8: still 17 x 12.)
+
+## 3. MANIFEST VALIDATION — PASS
+
+- Raw manifest rows: 2185 (genuine 1626, spoof 559).
+- Unique SHA (evaluation pool): 2050 = genuine 1610 + spoof 440.
+- SHA duplicate groups: 63, involving 198 affected rows (63 first-occurrences + 135
+  redundant copies removed; 2185 - 135 = 2050).
+  - 16 groups cross-source genuine<->genuine (multilingual_real_600 x nes2net_large_real_908).
+  - 47 groups internal to nes2net_large_attack_677.
+- Cross-label hash collisions (genuine SHA == spoof SHA): 0.
+- Pool counts reconcile exactly with `model_selection_aasist_scores.csv` and the
+  baseline report.
+
+## 4. SCORE POLARITY — PASS (CONFIRMED)
+
+Fresh adapter run; all three files are confirmed members of the scored pool:
+
+| label   | path | raw margin | spoof_score = -margin |
+|---------|------|-----------|------------------------|
+| genuine | E:\Voice detection SIH\audio\genuine_dev\genuine_dev_01.wav | +10.7511 | -10.7511 |
+| spoof   | E:\Voice detection SIH\audio\identity_clone_eval\identity_clone_01.wav | -7.3301 | +7.3301 |
+| spoof   | E:\Voice detection SIH\audio\external_eval\diffwave_selected\1034_121119_000002_000001_gen.wav | -6.4765 | +6.4765 |
+
+Ordering by spoof_score (descending): identity_clone_01 (+7.33) > diffwave_1034
+(+6.48) > genuine_dev_01 (-10.75). Both spoof samples score strictly above the genuine
+sample.
+
+**higher spoof_score = stronger spoof evidence** (confirmed).
+Definition: spoof_score = -margin; margin = bona_fide_logit - spoof_logit. Genuine
+margin positive -> spoof_score negative; spoof margin negative -> spoof_score positive.
+
+## 5. EER SANITY — PASS (ALL 5 CASES)
+
+Ran `tests/verification`/temp script against `research.metrics`:
+
+- CASE A perfect separation: EER = 0.0000%, AUC = 1.0, CM [[50 0][0 50]] — PASS
+- CASE B overlapping distributions: EER = 44.00%, AUC = 0.6152, FAR@EER = FRR@EER = 44.00% — PASS
+- CASE C reverse polarity: EER = 100.00%, AUC = 0.0 — PASS (materially different)
+- CASE D tied scores: EER = 50.00% — PASS
+- CASE E FAR ~ FRR at EER threshold: EER 14.00%, tau -0.0687, |FAR-FRR|=0.0000% — PASS
+
+Result: ALL EER SANITY CHECKS PASSED. (Case B values drift run-to-run because the
+script draws random scores without a fixed seed; assertions hold on every run.)
+
+## 6. INDEPENDENT BASELINE RECOMPUTATION — PASS (EXACT MATCH)
+
+Recomputed from `tests/results/model_selection_aasist_scores.csv` (2050 successful
+rows: genuine 1610, spoof 440) using `research.metrics`.
+
+| Metric   | Recomputed  | Baseline.txt | Delta |
+|----------|-------------|--------------|-------|
+| n        | 2050        | 2050         | 0     |
+| EER      | 46.6460%    | 46.646%      | 0.0000% |
+| ROC-AUC  | 0.556577    | 0.556577     | 0.000000 |
+| minDCF   | 0.009841    | 0.009841     | 0.000000 |
+| FAR@EER  | 46.6460%    | 46.646%      | 0.0000% |
+| FRR@EER  | 46.8182%    | 46.8182%     | 0.0000% |
+| CM (tn,fp,fn,tp) | 859,751,206,234 | 859,751,206,234 | 0,0,0,0 |
+
+Zero difference on every metric. The cached scores fully reproduce the reported
+baseline. No silent corrections were made.
+
+## 7. LATENCY DEFINITION — PASS
+
+Code-inspected `tests/research/run_baseline.py` and `tests/research/adapter.py`:
+
+- `adapter.predict(audio)`: `t0 = perf_counter()` immediately before
+  `self._det.analyze(audio)`, then `infer_ms = (perf_counter - t0) * 1000`.
+  Input docstring: "Single 16 kHz mono waveform".
+- `adapter.predict_file(path)`: `decode_ms` is timed separately around
+  `load_mono_16k(path)` (audio load/decode to 16 kHz mono). Model is loaded once at
+  adapter construction, before the batch loop.
+- `run_baseline.py`: writes `infer_ms`/`decode_ms` per row; report section header is
+  literally "[LATENCY (model infer_ms per file)]" and aggregates only `_infer_ms`.
+
+Therefore `infer_ms` = adapter/ONNX model inference on already-prepared 16 kHz mono
+audio, excluding audio decode (`decode_ms`) and model load.
+Median 87.27 ms, p95 99.08 ms, p99 104.96 ms, mean 78.95 ms. decode only: median
+154.07 ms, p95 238.70 ms; whole-file (decode+infer): median 241.70 ms, p95 330.36 ms.
+
+The reported latency is **NOT end-to-end**. It does not include audio decode, network,
+or system overhead. Per the mandate, it is not called end-to-end.
+
+## 8. CLAIM AUDIT — PASS (1 CORRECTION APPLIED)
+
+Searched all Phase 1B outputs (`voxshield_research_requirements_matrix.md`,
+`voxshield_evaluation_matrix.csv`, `model_selection_aasist_baseline.txt`) for:
+cross-domain, codec-robust, unseen, Indic, multilingual, real-time.
+
+| Term | Occurrence | Classification |
+|------|-----------|----------------|
+| cross-domain | R05 requirement; eval matrix CROSS_DOMAIN "source-disjoint by construction"; baseline EER = cross-domain measurement | SUPPORTED — wording is "source-disjoint"; NOT "formal cross-domain benchmark" |
+| codec-robust | eval matrix CODEC_MP3 note "codec-robust for this model"; baseline ROBUSTNESS "mp3 vs wav ... mean_abs_score_delta 0.074" | PARTIAL — only paired MP3/WAV stability (50 pairs) measured; no OPUS/neural codec |
+| unseen | R13 requirement; UNSEEN_ATTACK row "all attack corpora are unseen (no local training) but no held-out protocol" | SUPPORTED — honestly scoped as PARTIAL/no held-out protocol |
+| Indic | R07 requirement; INDIC row genuine-only 12 langs, spoof 0 | PARTIAL — no per-language Indic EER |
+| multilingual | R06 requirement; MULTILINGUAL row 12 gen langs + 5 spoof langs, NO_PER_LANG_PAIR | PARTIAL — honest |
+| real-time | R11/R15 requirements; RTC row "rtc_platform UNKNOWN for all rows" | PARTIAL/GAP — latency budget supported; RTC data absent |
+
+Required terminology confirmed/corrected:
+- "source-disjoint exploratory evaluation": USED (CROSS_DOMAIN row) — no "formal
+  cross-domain benchmark" wording anywhere.
+- "paired MP3/WAV stability" NOT "general codec robustness": **CORRECTION APPLIED** —
+  eval matrix CODEC_MP3 note changed from "codec-robust for this model" to "paired
+  MP3/WAV stability for this model". (Research-only CSV; production untouched.)
+- "spoof-score distribution" where one class only: USED (CROSS_GENERATOR, TTS rows).
+
+## 9. R01-R18 REQUIREMENTS AUDIT + REMAINING EVIDENCE GAPS
+
+**R01-R18 audit (PASS):** all 18 requirements present, 8 table columns each = ID,
+research finding, paper/source, threat, required evaluation, required VoxShield
+capability, priority, status. Statuses are evidence-honest: "fully satisfiable now"
+= R05 (cross-domain EER), R09 (codec pair), R15 (latency p95); "partially
+satisfiable" = R01-R04, R06-R08, R12, R13, R16-R18 (explicitly noting per-condition
+EER is generally impossible because genuine/spoof conditions do not co-occur);
+"gaps (no local data)" = R10 (neural codec), R11 (RTC), R14 (partial spoof),
+R12-reverb, R06/R07 per-language EER, R03 spoof-side speaker IDs.
+
+**Speaker-disjointness (UNVERIFIED):** spoof_speakers_with_meta = 0 (spoof
+speaker_id populated 0 / 559 rows; genuine populated 1508 / 1626). Therefore
+genuine<->spoof speaker overlap CANNOT be computed, and the pool must NOT be
+described as speaker-disjoint. "0 overlap" would be a vacuous claim. R03 remains an
+unresolved evidence gap, not a confirmed property of the pool.
+
+**Remaining evidence gaps (documented, non-blocking for anchor use):**
+1. No genuine<->spoof co-occurrence on condition metadata -> no per-condition EER.
+2. R03 speaker-disjointness UNVERIFIED (spoof speaker_id 0/559).
+3. No Indic spoof corpus (INDIC genuine-only: 12 langs, 1508 rows).
+4. Multilingual per-language EER impossible (genuine 12 langs, spoof 5 langs only).
+5. No RTC pipeline data (R11), no reverb (R12), no partial spoof (R14), no neural
+   codec / OPUS (R10).
+6. No training protocol -> "seen vs unseen" (R13) not formally defined; per-family
+   spoof-score distributions only; no held-out protocol.
+7. Generator metadata present on only 224/559 spoof rows.
+8. Codec evidence limited to a single MP3/WAV pair (50 pairs) -> R09 = paired
+   MP3/WAV stability only.
+9. Latency is model-inference-only (section 7); no end-to-end figure.
+
+## 10. GO / NO-GO — VERDICT: GO
+
+| Criterion | Result |
+|-----------|--------|
+| 1 Git scope clean (no production/baseline changes) | PASS |
+| 2 CSV structural integrity | PASS |
+| 3 Manifest/pool reconcile exactly (2050 = 1610 + 440; 0 cross-label dup) | PASS |
+| 4 Score polarity correct (higher spoof_score = more spoof evidence) | PASS |
+| 5 EER implementation mathematically sound (5/5 cases) | PASS |
+| 6 Baseline exactly reproducible from cached scores | PASS |
+| 7 Latency definition exact and honestly scoped (inference only) | PASS |
+| 8 Claim audit — no unsupported/overstated claims; terminology corrected | PASS |
+| 9 R01-R18 complete; speaker-disjointness honestly labeled UNVERIFIED | PASS |
+
+**GO.** All integrity checks pass. The AASIST baseline (pool n=2050 = 1610 genuine +
+440 spoof; EER 46.646%, ROC-AUC 0.556577, minDCF 0.009841; latency median 87.3 ms /
+p95 99.1 ms inference-only) is trustworthy and correctly interpreted as the anchor
+for single-detector candidate selection. Its near-chance EER is a genuine property
+of this source-disjoint exploratory evaluation pool, not an artifact.
+
+Mandatory scoping for all downstream claims:
+- "source-disjoint exploratory evaluation" — never "formal cross-domain benchmark".
+- "paired MP3/WAV stability" — never "general codec robustness".
+- "spoof-score distribution" when only one class exists.
+- Speaker-disjointness (R03) = UNVERIFIED.
+- Latency = model inference only, not end-to-end.
+
+**Candidate selection has NOT been started and must not begin until explicitly
+requested. STOP.**
+
+---
+
+Deliverable: this report (`tests/results/phase1b_integrity_gate.txt`).
+No production code modified. No downloads. No training. No pool changes. No commits.
+No pushes.
