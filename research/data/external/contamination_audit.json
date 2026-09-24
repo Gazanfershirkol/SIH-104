@@ -1,0 +1,226 @@
+{
+  "audit_metadata": {
+    "phase": "Phase 4A",
+    "date": "2026-09-24",
+    "auditor": "Senior AI/ML & Speech Anti-Spoofing Research Team",
+    "baseline_manifest": "research/data/calibration/manifest.csv",
+    "total_manifest_records": 4461
+  },
+  "internal_population_overlap": {
+    "final_test": {
+      "sample_count": 2050,
+      "genuine_count": 1610,
+      "spoof_count": 440,
+      "speaker_count": 458,
+      "source_datasets": [
+        "nes2net_large_attack_677",
+        "multilingual_real_600",
+        "nes2net_large_real_908"
+      ],
+      "generators": [
+        "unlabeled_generator",
+        "none",
+        "xtts",
+        "diffwave"
+      ]
+    },
+    "dev_calibration": {
+      "sample_count": 2411,
+      "genuine_count": 1211,
+      "spoof_count": 1200,
+      "speaker_count": 77,
+      "source_datasets": [
+        "Kathbath_noisy_kannada",
+        "Kathbath_clean_telugu",
+        "Kathbath_noisy_sanskrit",
+        "Kathbath_noisy_urdu",
+        "Kathbath_noisy_telugu",
+        "Kathbath_clean_gujarati",
+        "Kathbath_clean_malayalam",
+        "Kathbath_noisy_malayalam",
+        "Kathbath_noisy_odia",
+        "Kathbath_noisy_gujarati",
+        "Kathbath_clean_marathi",
+        "LibriSeVoc_wavegrad",
+        "LibriSeVoc_parallel_wave_gan",
+        "Kathbath_noisy_tamil",
+        "Kathbath_clean_tamil",
+        "Kathbath_noisy_bengali",
+        "LibriSeVoc_melgan",
+        "Kathbath_clean_urdu",
+        "Kathbath_clean_bengali",
+        "Kathbath_clean_hindi",
+        "LibriSeVoc_diffwave",
+        "LibriSeVoc_wavernn",
+        "Kathbath_clean_sanskrit",
+        "LibriSeVoc_gt",
+        "Kathbath_noisy_marathi",
+        "audio_voices_kannada",
+        "Kathbath_noisy_punjabi",
+        "Kathbath_noisy_hindi",
+        "Kathbath_clean_punjabi",
+        "Kathbath_clean_odia",
+        "LibriSeVoc_wavenet",
+        "Realhuman_voices_50",
+        "Kathbath_clean_kannada"
+      ],
+      "generators": [
+        "none",
+        "wavenet",
+        "wavernn",
+        "diffwave",
+        "wavegrad",
+        "parallel_wave_gan",
+        "melgan"
+      ]
+    },
+    "forensic_overlap_metrics": {
+      "exact_sha256_collisions": 0,
+      "speaker_overlap_count": 56,
+      "speaker_overlap_list": [
+        "1000",
+        "1037",
+        "1096",
+        "1116",
+        "1123",
+        "1139",
+        "1144",
+        "1161",
+        "1177",
+        "1183",
+        "148",
+        "149",
+        "166",
+        "216",
+        "217",
+        "218",
+        "22",
+        "229",
+        "253",
+        "284",
+        "291",
+        "3",
+        "326",
+        "332",
+        "34",
+        "413",
+        "497",
+        "536",
+        "552",
+        "594",
+        "60",
+        "608",
+        "618",
+        "621",
+        "651",
+        "663",
+        "702",
+        "711",
+        "72",
+        "729",
+        "734",
+        "781",
+        "791",
+        "814",
+        "831",
+        "840",
+        "863",
+        "865",
+        "877",
+        "888",
+        "891",
+        "924",
+        "929",
+        "973",
+        "985",
+        "99"
+      ],
+      "speaker_overlap_percentage_of_dev": 72.73,
+      "shared_generators": [
+        "diffwave"
+      ],
+      "source_dataset_cross_contamination": "High: Kathbath and LibriSpeech-family present in both"
+    }
+  },
+  "external_candidate_contamination_matrix": {
+    "Kathbath": {
+      "hf_repo": "ai4bharat/Kathbath",
+      "speaker_collision_risk": "CRITICAL",
+      "blacklisted_speaker_count": 120,
+      "blacklisted_speaker_sample": [
+        "1",
+        "1000",
+        "1007",
+        "1009",
+        "1013",
+        "102",
+        "108",
+        "1122",
+        "113",
+        "1132",
+        "114",
+        "1145",
+        "1150",
+        "1153",
+        "1161"
+      ],
+      "audio_duplicate_risk": "HIGH (1,492 Kathbath samples already in locked FINAL_TEST)",
+      "mitigation_protocol": "Automated speaker ID filter (reject any ID in blacklist); SHA-256 deduplication against FINAL_TEST",
+      "contamination_status_candidate": "CONTAMINATION_STATUS=PRELIMINARY_SOURCE_AUDITED (Gated, speaker blacklist active, LICENSE_STATUS=CONFLICTING_METADATA)"
+    },
+    "LRLspoof": {
+      "hf_repo": "lab260/LRLspoof",
+      "speaker_collision_risk": "LOW (synthetic voices)",
+      "audio_duplicate_risk": "NONE (purely synthetic corpus)",
+      "distribution_hazard": "CRITICAL (100% spoof, 0% bona fide; cannot be standalone calibration)",
+      "lexical_leakage_risk": "MODERATE (IndicCorp text prompt overlap with Kathbath)",
+      "contamination_status_candidate": "CONTAMINATION_STATUS=PRELIMINARY_SOURCE_AUDITED (Spoof-only probe for EXTERNAL_VALIDATION)"
+    },
+    "RTCFake": {
+      "hf_repo": "JunXueTech/RTCFake",
+      "speaker_collision_risk": "NONE (Mandarin/English conferencing cohort)",
+      "audio_duplicate_risk": "NONE",
+      "channel_overlap": "Real RTC conferencing channels (Zoom, Teams)",
+      "contamination_status_candidate": "CONTAMINATION_STATUS=PRELIMINARY_SOURCE_AUDITED (ACCESS_STATUS=PENDING, CC-BY-NC-4.0 for STRESS_TEST)"
+    },
+    "In-The-Wild": {
+      "hf_repo": "mueller91/In-The-Wild",
+      "speaker_collision_risk": "NONE (58 public figures/celebrities disjoint from Indic/LibriSpeech)",
+      "audio_duplicate_risk": "NONE",
+      "generator_overlap": "Unconstrained commercial/open-source voice clones",
+      "contamination_status_candidate": "CONTAMINATION_STATUS=PRELIMINARY_SOURCE_AUDITED (Disjoint media for EXTERNAL_VALIDATION)"
+    },
+    "ASVspoof5": {
+      "hf_repo": "jungjee/asvspoof5",
+      "speaker_collision_risk": "MODERATE (MLS LibriVox domain overlaps LibriSpeech readers in DEV_CALIBRATION)",
+      "audio_duplicate_risk": "NONE with FINAL_TEST (English vs Indic)",
+      "eval_leakage_risk": "CRITICAL: ASVspoof5 Eval split strictly locked against any access or tuning",
+      "contamination_status_candidate": "Dev Track 1 A09-A16: PRELIMINARY_SOURCE_AUDITED for EXTERNAL_VALIDATION; Eval Track: FORBIDDEN"
+    }
+  },
+  "contamination_verdict": {
+    "FINAL_TEST_INTEGRITY": "UNCOMPROMISED (LOCKED)",
+    "DEV_CALIBRATION_INTEGRITY": "COMPROMISED (56/77 speaker overlap with FINAL_TEST)",
+    "PROPOSED_EXTERNAL_CALIBRATION_ACTION": "Must build independent CALIBRATION cohort with 0% speaker overlap with FINAL_TEST",
+    "CONTAMINATION_RULE": "Any sample where speaker ID or hash cannot be forensically proven disjoint from FINAL_TEST must be marked CONTAMINATION_STATUS=UNKNOWN"
+  },
+  "post_download_contamination_protocol": {
+    "mandatory_computations": [
+      "sha256",
+      "audio_duration_s",
+      "sample_rate_hz",
+      "speaker_id",
+      "source_dataset",
+      "source_split",
+      "codec",
+      "generator"
+    ],
+    "mandatory_checks": [
+      "exact_sha256_comparison_vs_final_test",
+      "speaker_id_overlap_check_vs_final_test_blacklist",
+      "metadata_and_filename_duplicate_checks",
+      "near_duplicate_audio_checks_where_practical"
+    ],
+    "status_assignment_rule": "Only after all checks execute cleanly on materialized files may a subset receive CONTAMINATION_STATUS=CLEAN; otherwise CONTAMINATION_STATUS=UNKNOWN"
+  }
+}

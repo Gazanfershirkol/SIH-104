@@ -1,0 +1,488 @@
+{
+  "in_the_wild": {
+    "paired_comparison": {
+      "delta_eer_percent_ci95": [
+        1.0,
+        11.0
+      ],
+      "delta_auc_ci95": [
+        -0.126,
+        -0.0392
+      ],
+      "delta_dcf_ci95": [
+        -0.0235,
+        0.06
+      ],
+      "zero_in_eer_ci": false,
+      "zero_in_auc_ci": false
+    },
+    "speaker_cluster_bootstrap": {
+      "aasist": {
+        "speaker_count": {
+          "genuine_speakers": 25,
+          "spoof_speakers": 25,
+          "total_unique": 34
+        },
+        "eer_ci95_percent": [
+          36.8417,
+          51.137
+        ],
+        "auc_ci95": [
+          0.5047,
+          0.6746
+        ],
+        "min_dcf_ci95": [
+          0.9327,
+          0.9909
+        ]
+      },
+      "rawgat_st": {
+        "speaker_count": {
+          "genuine_speakers": 25,
+          "spoof_speakers": 25,
+          "total_unique": 34
+        },
+        "eer_ci95_percent": [
+          42.378,
+          57.8134
+        ],
+        "auc_ci95": [
+          0.4076,
+          0.6022
+        ],
+        "min_dcf_ci95": [
+          0.9462,
+          0.997
+        ]
+      }
+    }
+  },
+  "asvspoof5": {
+    "paired_comparison": {
+      "delta_eer_percent_ci95": [
+        -6.0,
+        5.0
+      ],
+      "delta_auc_ci95": [
+        -0.0254,
+        0.07
+      ],
+      "delta_dcf_ci95": [
+        -0.16,
+        0.0835
+      ],
+      "zero_in_eer_ci": true,
+      "zero_in_auc_ci": true
+    },
+    "speaker_cluster_bootstrap": {
+      "aasist": {
+        "speaker_count": {
+          "genuine_speakers": 171,
+          "spoof_speakers": 149,
+          "total_unique": 281
+        },
+        "eer_ci95_percent": [
+          30.2419,
+          38.017
+        ],
+        "auc_ci95": [
+          0.6582,
+          0.7416
+        ],
+        "min_dcf_ci95": [
+          0.7069,
+          0.8435
+        ]
+      },
+      "rawgat_st": {
+        "speaker_count": {
+          "genuine_speakers": 171,
+          "spoof_speakers": 149,
+          "total_unique": 281
+        },
+        "eer_ci95_percent": [
+          30.6773,
+          38.6271
+        ],
+        "auc_ci95": [
+          0.6825,
+          0.7637
+        ],
+        "min_dcf_ci95": [
+          0.6521,
+          0.8299
+        ]
+      }
+    }
+  },
+  "asvspoof5_attack_audit": {
+    "A09": {
+      "official_description": "Neural TTS (autoregressive acoustic model + neural vocoder)",
+      "sample_count": 25,
+      "threshold_free_metrics": {
+        "aasist_attack_vs_genuine_auc": 0.7116,
+        "rawgat_attack_vs_genuine_auc": 0.8698,
+        "score_distribution_aasist": {
+          "mean": 3.0952,
+          "median": 3.7334,
+          "std": 3.6324,
+          "min": -7.1281,
+          "max": 8.8292
+        },
+        "score_distribution_rawgat": {
+          "mean": 15.082,
+          "median": 15.0701,
+          "std": 5.9363,
+          "min": 3.2074,
+          "max": 26.5536
+        }
+      },
+      "quarantined_threshold_metrics": {
+        "status": "STATUS=EXPLORATORY_THRESHOLD-ON-TEST",
+        "quarantine_notice": "Threshold tau_EER was calculated on this external subset. NOT VALID for final architecture decision.",
+        "aasist": {
+          "tau_eer_used": 2.2186,
+          "correct_detections": 20,
+          "misses": 5,
+          "recall_percent": 80.0,
+          "recall_wilson_ci95_percent": [
+            60.87,
+            91.14
+          ]
+        },
+        "rawgat_st": {
+          "tau_eer_used": 8.7841,
+          "correct_detections": 22,
+          "misses": 3,
+          "recall_percent": 88.0,
+          "recall_wilson_ci95_percent": [
+            70.04,
+            95.83
+          ]
+        }
+      }
+    },
+    "A10": {
+      "official_description": "Neural TTS (non-autoregressive acoustic model + neural vocoder)",
+      "sample_count": 25,
+      "threshold_free_metrics": {
+        "aasist_attack_vs_genuine_auc": 0.7446,
+        "rawgat_attack_vs_genuine_auc": 0.9428,
+        "score_distribution_aasist": {
+          "mean": 3.5056,
+          "median": 3.7949,
+          "std": 2.2235,
+          "min": -2.2938,
+          "max": 7.6656
+        },
+        "score_distribution_rawgat": {
+          "mean": 15.2544,
+          "median": 15.1193,
+          "std": 2.9691,
+          "min": 9.5143,
+          "max": 22.719
+        }
+      },
+      "quarantined_threshold_metrics": {
+        "status": "STATUS=EXPLORATORY_THRESHOLD-ON-TEST",
+        "quarantine_notice": "Threshold tau_EER was calculated on this external subset. NOT VALID for final architecture decision.",
+        "aasist": {
+          "tau_eer_used": 2.2186,
+          "correct_detections": 19,
+          "misses": 6,
+          "recall_percent": 76.0,
+          "recall_wilson_ci95_percent": [
+            56.57,
+            88.5
+          ]
+        },
+        "rawgat_st": {
+          "tau_eer_used": 8.7841,
+          "correct_detections": 25,
+          "misses": 0,
+          "recall_percent": 100.0,
+          "recall_wilson_ci95_percent": [
+            86.68,
+            100.0
+          ]
+        }
+      }
+    },
+    "A11": {
+      "official_description": "Diffusion / Flow-matching based speech synthesis",
+      "sample_count": 25,
+      "threshold_free_metrics": {
+        "aasist_attack_vs_genuine_auc": 0.4466,
+        "rawgat_attack_vs_genuine_auc": 0.6206,
+        "score_distribution_aasist": {
+          "mean": -1.1089,
+          "median": -1.812,
+          "std": 4.3466,
+          "min": -8.4364,
+          "max": 6.1805
+        },
+        "score_distribution_rawgat": {
+          "mean": 7.741,
+          "median": 9.2983,
+          "std": 6.8668,
+          "min": -12.1408,
+          "max": 23.5284
+        }
+      },
+      "quarantined_threshold_metrics": {
+        "status": "STATUS=EXPLORATORY_THRESHOLD-ON-TEST",
+        "quarantine_notice": "Threshold tau_EER was calculated on this external subset. NOT VALID for final architecture decision.",
+        "aasist": {
+          "tau_eer_used": 2.2186,
+          "correct_detections": 8,
+          "misses": 17,
+          "recall_percent": 32.0,
+          "recall_wilson_ci95_percent": [
+            17.21,
+            51.59
+          ]
+        },
+        "rawgat_st": {
+          "tau_eer_used": 8.7841,
+          "correct_detections": 13,
+          "misses": 12,
+          "recall_percent": 52.0,
+          "recall_wilson_ci95_percent": [
+            33.5,
+            69.97
+          ]
+        }
+      }
+    },
+    "A12": {
+      "official_description": "Autoregressive language-model based speech synthesis",
+      "sample_count": 25,
+      "threshold_free_metrics": {
+        "aasist_attack_vs_genuine_auc": 0.9768,
+        "rawgat_attack_vs_genuine_auc": 0.8124,
+        "score_distribution_aasist": {
+          "mean": 9.7354,
+          "median": 10.2598,
+          "std": 2.3025,
+          "min": 4.3322,
+          "max": 13.9274
+        },
+        "score_distribution_rawgat": {
+          "mean": 11.957,
+          "median": 11.5329,
+          "std": 4.635,
+          "min": 2.3673,
+          "max": 27.2518
+        }
+      },
+      "quarantined_threshold_metrics": {
+        "status": "STATUS=EXPLORATORY_THRESHOLD-ON-TEST",
+        "quarantine_notice": "Threshold tau_EER was calculated on this external subset. NOT VALID for final architecture decision.",
+        "aasist": {
+          "tau_eer_used": 2.2186,
+          "correct_detections": 25,
+          "misses": 0,
+          "recall_percent": 100.0,
+          "recall_wilson_ci95_percent": [
+            86.68,
+            100.0
+          ]
+        },
+        "rawgat_st": {
+          "tau_eer_used": 8.7841,
+          "correct_detections": 22,
+          "misses": 3,
+          "recall_percent": 88.0,
+          "recall_wilson_ci95_percent": [
+            70.04,
+            95.83
+          ]
+        }
+      }
+    },
+    "A13": {
+      "official_description": "Neural voice conversion (spectral mapping / VAE / cycle-consistent)",
+      "sample_count": 25,
+      "threshold_free_metrics": {
+        "aasist_attack_vs_genuine_auc": 0.83,
+        "rawgat_attack_vs_genuine_auc": 0.691,
+        "score_distribution_aasist": {
+          "mean": 5.8389,
+          "median": 6.7031,
+          "std": 5.003,
+          "min": -8.8309,
+          "max": 14.1995
+        },
+        "score_distribution_rawgat": {
+          "mean": 9.8915,
+          "median": 10.7558,
+          "std": 7.5678,
+          "min": -11.5632,
+          "max": 22.126
+        }
+      },
+      "quarantined_threshold_metrics": {
+        "status": "STATUS=EXPLORATORY_THRESHOLD-ON-TEST",
+        "quarantine_notice": "Threshold tau_EER was calculated on this external subset. NOT VALID for final architecture decision.",
+        "aasist": {
+          "tau_eer_used": 2.2186,
+          "correct_detections": 21,
+          "misses": 4,
+          "recall_percent": 84.0,
+          "recall_wilson_ci95_percent": [
+            65.35,
+            93.6
+          ]
+        },
+        "rawgat_st": {
+          "tau_eer_used": 8.7841,
+          "correct_detections": 15,
+          "misses": 10,
+          "recall_percent": 60.0,
+          "recall_wilson_ci95_percent": [
+            40.74,
+            76.6
+          ]
+        }
+      }
+    },
+    "A14": {
+      "official_description": "Cross-lingual / zero-shot voice conversion",
+      "sample_count": 25,
+      "threshold_free_metrics": {
+        "aasist_attack_vs_genuine_auc": 0.9556,
+        "rawgat_attack_vs_genuine_auc": 0.6456,
+        "score_distribution_aasist": {
+          "mean": 8.0697,
+          "median": 7.9272,
+          "std": 2.1252,
+          "min": 4.1346,
+          "max": 12.4039
+        },
+        "score_distribution_rawgat": {
+          "mean": 8.5298,
+          "median": 8.2914,
+          "std": 4.6246,
+          "min": -1.6723,
+          "max": 17.4146
+        }
+      },
+      "quarantined_threshold_metrics": {
+        "status": "STATUS=EXPLORATORY_THRESHOLD-ON-TEST",
+        "quarantine_notice": "Threshold tau_EER was calculated on this external subset. NOT VALID for final architecture decision.",
+        "aasist": {
+          "tau_eer_used": 2.2186,
+          "correct_detections": 25,
+          "misses": 0,
+          "recall_percent": 100.0,
+          "recall_wilson_ci95_percent": [
+            86.68,
+            100.0
+          ]
+        },
+        "rawgat_st": {
+          "tau_eer_used": 8.7841,
+          "correct_detections": 11,
+          "misses": 14,
+          "recall_percent": 44.0,
+          "recall_wilson_ci95_percent": [
+            26.67,
+            62.93
+          ]
+        }
+      }
+    },
+    "A15": {
+      "official_description": "Neural synthesis with enhanced waveform artifact suppression",
+      "sample_count": 25,
+      "threshold_free_metrics": {
+        "aasist_attack_vs_genuine_auc": 0.4008,
+        "rawgat_attack_vs_genuine_auc": 0.633,
+        "score_distribution_aasist": {
+          "mean": -1.7276,
+          "median": -2.0022,
+          "std": 3.576,
+          "min": -10.0081,
+          "max": 4.7864
+        },
+        "score_distribution_rawgat": {
+          "mean": 8.0655,
+          "median": 9.1398,
+          "std": 6.1009,
+          "min": -7.2784,
+          "max": 18.1738
+        }
+      },
+      "quarantined_threshold_metrics": {
+        "status": "STATUS=EXPLORATORY_THRESHOLD-ON-TEST",
+        "quarantine_notice": "Threshold tau_EER was calculated on this external subset. NOT VALID for final architecture decision.",
+        "aasist": {
+          "tau_eer_used": 2.2186,
+          "correct_detections": 5,
+          "misses": 20,
+          "recall_percent": 20.0,
+          "recall_wilson_ci95_percent": [
+            8.86,
+            39.13
+          ]
+        },
+        "rawgat_st": {
+          "tau_eer_used": 8.7841,
+          "correct_detections": 13,
+          "misses": 12,
+          "recall_percent": 52.0,
+          "recall_wilson_ci95_percent": [
+            33.5,
+            69.97
+          ]
+        }
+      }
+    },
+    "A16": {
+      "official_description": "Neural synthesis processed through lossy neural audio codecs",
+      "sample_count": 25,
+      "threshold_free_metrics": {
+        "aasist_attack_vs_genuine_auc": 0.56,
+        "rawgat_attack_vs_genuine_auc": 0.5934,
+        "score_distribution_aasist": {
+          "mean": 0.6914,
+          "median": 0.8224,
+          "std": 4.4829,
+          "min": -10.5612,
+          "max": 7.7492
+        },
+        "score_distribution_rawgat": {
+          "mean": 7.6065,
+          "median": 8.5609,
+          "std": 7.7965,
+          "min": -10.0107,
+          "max": 27.965
+        }
+      },
+      "quarantined_threshold_metrics": {
+        "status": "STATUS=EXPLORATORY_THRESHOLD-ON-TEST",
+        "quarantine_notice": "Threshold tau_EER was calculated on this external subset. NOT VALID for final architecture decision.",
+        "aasist": {
+          "tau_eer_used": 2.2186,
+          "correct_detections": 10,
+          "misses": 15,
+          "recall_percent": 40.0,
+          "recall_wilson_ci95_percent": [
+            23.4,
+            59.26
+          ]
+        },
+        "rawgat_st": {
+          "tau_eer_used": 8.7841,
+          "correct_detections": 11,
+          "misses": 14,
+          "recall_percent": 44.0,
+          "recall_wilson_ci95_percent": [
+            26.67,
+            62.93
+          ]
+        }
+      }
+    }
+  }
+}

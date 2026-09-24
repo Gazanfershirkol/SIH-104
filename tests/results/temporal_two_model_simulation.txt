@@ -1,0 +1,211 @@
+==============================================================================
+VOXSHIELD - TEMPORAL TWO-MODEL POLICY SIMULATION (SIH 26104, offline)
+==============================================================================
+input tests/results/nes2net_large_vs_aasist.csv (FILE-LEVEL benchmark)
+total 1585 | REAL 908 | labelled attack pool 559 | genuine controls 118
+missing scores 0 | decode errors 0
+
+[STEP 1] INPUT LIMITATION
+  CSV is FILE-LEVEL: exactly one AASIST margin + one Nes2Net margin per file.
+  No per-window timestamps or per-window score sequences exist in the benchmark output.
+  => a TRUE live temporal validation cannot be performed from this file.
+
+  This report therefore runs a MATHEMATICALLY DEFINED PSEUDO-SEQUENCE experiment:
+    Phase A (deterministic): each file is represented as N_i consecutive windows derived from its
+      measured decoded duration (window = 64600 samples @16 kHz = 4.037 s audio). The file-level
+      margins are held CONSTANT across all its windows (steady-state / persistent-evidence model).
+    Phase B (synthetic, explicitly NOT measured): per-window margins are independently perturbed by
+      Gaussian noise sigma=0.75 in margin units to bound HOW MUCH persistence COULD help if a file
+      sits near the decision boundary. Idealized illustration only.
+  Nothing here is claimed to be live temporal validation.
+
+  window-count distribution over 1585 rows: n=1:470 n=2:536 n=3:305 n=4:216 n=5:35 n=6:13 n=7:6 n=8:3 n=9:1
+  files with fewer than 3 windows: 1006 (63.5%);  fewer than 5 windows: 1527 (96.3%)
+  -> many short clips cannot satisfy 3/5-window rules; persistence rules necessarily degrade per-file.
+
+[STEP 2] SINGLE-WINDOW STATES (AASIST risk>=70  |  Nes2Net margin<-2.0)
+  S1 AA_LOW+N2_LOW -> CONTINUE | S2 AA_HIGH+N2_HIGH -> BLOCK | S3 AA_HIGH+N2_LOW -> VERIFY | S4 AA_LOW+N2_HIGH -> VERIFY
+  REAL n=908             S1=288   S2=17    S3=571   S4=32   
+  ATTACK_POOL n=559      S1=18    S2=348   S3=66    S4=127  
+  GENUINE_CONTROLS n=118 S1=58    S2=1     S3=59    S4=0    
+
+[STEP 4] ISOLATED SPIKE / PERSISTENT SEQUENCES (window HIGH = S2 spoof window, LOW = S1 benign; D = disagreement S3)
+  sequence                 | maj3     consec2  consec3  disc2    disc3    | desired
+  ---------------------------------------------------------------------------------
+  LOW LOW HIGH LOW LOW     | CONTINUE VERIFY   VERIFY   CONTINUE CONTINUE | isolated spike -> NO auto-BLOCK
+  LOW HIGH LOW LOW LOW     | CONTINUE VERIFY   VERIFY   CONTINUE CONTINUE | isolated spike -> NO auto-BLOCK
+  HIGH HIGH HIGH HIGH HIGH | VERIFY   VERIFY   VERIFY   VERIFY   VERIFY   | persistent high -> BLOCK candidate
+  HIGH HIGH LOW HIGH HIGH  | VERIFY   VERIFY   VERIFY   VERIFY   CONTINUE | persistent high -> BLOCK candidate
+  D D D D D (disagree)     | VERIFY   VERIFY   VERIFY   VERIFY   VERIFY   | persistent disagreement -> VERIFY (escalate)
+
+  Isolated spikes are NEVER auto-BLOCKED (conservative consec-family escalates to VERIFY; relaxed
+  disc-family returns CONTINUE). Strong one-off evidence is never averaged away: median-rule
+  families reproduce the single-window verdict when evidence is steady.
+
+[STEP 5] REAL FALSE-POSITIVE SIMULATION (n=908)
+  Phase A DETERMINISTIC (steady-state pseudo-sequence):
+  strategy   | CONTINUE | BLOCK | VERIFY | BLOCK_FP% | VERIFY% | vs single
+  single     |      288 |    17 |    603 |      1.87 |   66.41 | reference
+  maj3       |      288 |    17 |    603 |      1.87 |   66.41 | same as single
+  maj5       |      288 |    17 |    603 |      1.87 |   66.41 | same as single
+  consec2    |      288 |    11 |    609 |      1.21 |   67.07 | changed
+  consec3    |      288 |     5 |    615 |      0.55 |   67.73 | changed
+  consec4    |      288 |     0 |    620 |      0.00 |   68.28 | changed
+  consec5    |      288 |     0 |    620 |      0.00 |   68.28 | changed
+  disc2      |      467 |    11 |    430 |      1.21 |   47.36 | changed
+  disc3      |      732 |     5 |    171 |      0.55 |   18.83 | changed
+  disc4      |      856 |     0 |     52 |      0.00 |    5.73 | changed
+  med3       |      288 |    17 |    603 |      1.87 |   66.41 | same as single
+  med5       |      288 |    17 |    603 |      1.87 |   66.41 | same as single
+  aasist_only |      320 |   588 |      0 |     64.76 |    0.00 | changed
+  Phase A conclusion: with FILE-PERSISTENT evidence every temporal rule reduces to the single-window
+  policy; the ~66% REAL VERIFY is persistent detector disagreement, so deterministic persistence
+  CANNOT delete it by construction. (No genuine file changes side.)
+
+  Phase B SYNTHETIC perturbation expectations (sigma=0.75, 1200 sims; expected files)
+  strategy   | CONTINUE | BLOCK | VERIFY | BLOCK_FP% | VERIFY% | VERIFY delta vs single
+  single     |   294.2 |  17.2 |  596.5 |      1.90 |   65.70 |     +0.0 files
+  maj3       |   283.6 |  16.1 |  608.3 |      1.77 |   67.00 |    -11.8 files
+  maj5       |   282.7 |  16.1 |  609.2 |      1.77 |   67.09 |    -12.7 files
+  consec2    |   274.0 |   9.0 |  625.0 |      0.99 |   68.84 |    -28.5 files
+  consec3    |   274.0 |   3.7 |  630.3 |      0.41 |   69.42 |    -33.8 files
+  disc2      |   485.5 |   9.0 |  413.5 |      0.99 |   45.54 |   +183.1 files
+  disc3      |   744.3 |   3.7 |  160.0 |      0.41 |   17.62 |   +436.5 files
+  med3       |   293.9 |  17.0 |  597.1 |      1.87 |   65.76 |     -0.6 files
+  consec4    |   274.0 |   0.0 |  634.0 |      0.00 |   69.83 |    -37.5 files
+  med5       |   293.9 |  17.0 |  597.1 |      1.87 |   65.76 |     -0.6 files
+  disc4      |   860.4 |   0.0 |   47.6 |      0.00 |    5.24 |   +548.9 files
+  NOTE: an upper bound assuming near-boundary per-window fluctuation; genuine-clip evidence is
+  expected to be far steadier than sigma=0.75, so the true relief is smaller or zero.
+
+[STEP 6] ATTACK PRESERVATION (labelled pool n=559; genuine controls separate)
+  Phase A DETERMINISTIC:
+  strategy   | BLOCK | VERIFY | CONT(miss) | suspicious% | miss%
+  single     |   348 |    193 |        18 |      96.78 |  3.22
+  maj3       |   348 |    193 |        18 |      96.78 |  3.22
+  maj5       |   348 |    193 |        18 |      96.78 |  3.22
+  consec2    |   224 |    317 |        18 |      96.78 |  3.22
+  consec3    |   140 |    401 |        18 |      96.78 |  3.22
+  consec4    |    61 |    480 |        18 |      96.78 |  3.22
+  consec5    |     7 |    534 |        18 |      96.78 |  3.22
+  disc2      |   224 |    102 |       233 |      58.32 | 41.68
+  disc3      |   140 |     49 |       370 |      33.81 | 66.19
+  disc4      |    61 |     27 |       471 |      15.74 | 84.26
+  med3       |   348 |    193 |        18 |      96.78 |  3.22
+  med5       |   348 |    193 |        18 |      96.78 |  3.22
+  aasist_only |   414 |      0 |       145 |      74.06 | 25.94
+  Phase B SYNTHETIC (sigma=0.75) BLOCK / VERIFY / MISS (expected files)
+  single     | 344.6 |  194.7 |   19.7 |      96.47 |  3.53
+  maj3       | 338.8 |  202.4 |   17.8 |      96.82 |  3.18
+  maj5       | 336.9 |  204.7 |   17.3 |      96.90 |  3.10
+  consec2    | 213.8 |  329.4 |   15.8 |      97.17 |  2.83
+  consec3    | 127.1 |  416.1 |   15.8 |      97.17 |  2.83
+  disc2      | 213.8 |   94.4 |  250.8 |      55.13 | 44.87
+  disc3      | 127.1 |   39.6 |  392.3 |      29.82 | 70.18
+  med3       | 345.9 |  193.3 |   19.7 |      96.47 |  3.53
+  GENUINE CONTROLS (n=118) Phase A BLOCK / VERIFY / CONTINUE:
+  single     |     1 |     59 |     58
+  maj3       |     1 |     59 |     58
+  maj5       |     1 |     59 |     58
+  consec2    |     0 |     60 |     58
+  consec3    |     0 |     60 |     58
+  consec4    |     0 |     60 |     58
+  consec5    |     0 |     60 |     58
+  disc2      |     0 |     51 |     67
+  disc3      |     0 |     49 |     69
+  disc4      |     0 |     41 |     77
+  med3       |     1 |     59 |     58
+  med5       |     1 |     59 |     58
+  aasist_only |    60 |      0 |     58
+
+[STEP 7] SMALL CLONES (report only; no generalization; Phase A deterministic)
+  identity_clone_eval n=5  (windows/file: 2/2/2/2/3)
+  strategy   | BLOCK | VERIFY | CONTINUE
+  single     |     5 |      0 |        0
+  maj3       |     5 |      0 |        0
+  maj5       |     5 |      0 |        0
+  consec2    |     5 |      0 |        0
+  consec3    |     1 |      4 |        0
+  consec4    |     0 |      5 |        0
+  consec5    |     0 |      5 |        0
+  disc2      |     5 |      0 |        0
+  disc3      |     1 |      0 |        4
+  disc4      |     0 |      0 |        5
+  med3       |     5 |      0 |        0
+  med5       |     5 |      0 |        0
+  aasist_only |     5 |      0 |        0
+  spoof_sequences n=5  (windows/file: 2/2/2/2/2)
+  strategy   | BLOCK | VERIFY | CONTINUE
+  single     |     0 |      1 |        4
+  maj3       |     0 |      1 |        4
+  maj5       |     0 |      1 |        4
+  consec2    |     0 |      1 |        4
+  consec3    |     0 |      1 |        4
+  consec4    |     0 |      1 |        4
+  consec5    |     0 |      1 |        4
+  disc2      |     0 |      1 |        4
+  disc3      |     0 |      0 |        5
+  disc4      |     0 |      0 |        5
+  med3       |     0 |      1 |        4
+  med5       |     0 |      1 |        4
+  aasist_only |     1 |      0 |        4
+  synthetic_xtts_test n=1  (windows/file: 2)
+  strategy   | BLOCK | VERIFY | CONTINUE
+  single     |     0 |      0 |        1
+  maj3       |     0 |      0 |        1
+  maj5       |     0 |      0 |        1
+  consec2    |     0 |      0 |        1
+  consec3    |     0 |      0 |        1
+  consec4    |     0 |      0 |        1
+  consec5    |     0 |      0 |        1
+  disc2      |     0 |      0 |        1
+  disc3      |     0 |      0 |        1
+  disc4      |     0 |      0 |        1
+  med3       |     0 |      0 |        1
+  med5       |     0 |      0 |        1
+  aasist_only |     0 |      0 |        1
+
+[STEP 8] TEMPORAL LATENCY
+  TEMPORAL LATENCY NOT IDENTIFIABLE FROM FILE-LEVEL BENCHMARK
+  The CSV reports one margin and one runtime per FILE, not per window; no per-window timestamp exists.
+  Audio-content span IS metadata-supported: a window is 64600 samples @16 kHz = 4.037 s of speech, so
+  a 3-window rule spans >= 12.1 s and a 5-window rule >= 20.2 s of audio content. That is AUDIO time,
+  not compute latency; per-window inference latency cannot be derived from this benchmark.
+
+[STEP 9] LANGUAGE BREAKDOWN - REAL (single-window policy; Phase A persistence changes nothing)
+  language     n  | CONT | BLOCK | VERIFY | BLOCK_FP% | VERIFY%
+  bengali     76 |   19 |     2 |     55 |      2.63 |   72.37
+  gujarati    79 |   19 |     0 |     60 |      0.00 |   75.95
+  hindi       80 |   27 |     2 |     51 |      2.50 |   63.75
+  kannada     79 |   35 |     1 |     43 |      1.27 |   54.43
+  malayalam   64 |   20 |     1 |     43 |      1.56 |   67.19
+  marathi     78 |   26 |     0 |     52 |      0.00 |   66.67
+  odia        60 |   19 |     2 |     39 |      3.33 |   65.00
+  punjabi     78 |   21 |     1 |     56 |      1.28 |   71.79
+  sanskrit    80 |   35 |     0 |     45 |      0.00 |   56.25
+  tamil       80 |   10 |     6 |     64 |      7.50 |   80.00
+  telugu      78 |   24 |     1 |     53 |      1.28 |   67.95
+  urdu        76 |   33 |     1 |     42 |      1.32 |   55.26
+  highlighted (marathi/odia/tamil) BLOCK_FP: marathi 0.00% | odia 3.33% | tamil 7.50%
+
+[STEP 10] ROBUSTNESS: single-window symmetric vs best temporal
+  Phase B best temporal strategy (max hypothetical REAL VERIFY relief with attack preserved): med3
+  REAL:   single BLOCK=17 VERIFY=597 CONT=294  ->  med3 BLOCK=17 VERIFY=597 CONT=294 (VERIFY delta -0.6)
+  ATTACK: single BLOCK=345 VERIFY=195 susp=96.5%  ->  med3 BLOCK=346 VERIFY=193 susp=96.5% (delta -0.0%)
+  Question: does temporal persistence reduce false alarms without unacceptable attack misses?
+  Phase A (measure-derived): NO file-level decision changes; real disagreements are persistent and
+  cannot be spike-averaged away, so persistence removes ZERO points of the ~66% REAL VERIFY.
+  Phase B (surrogate noise): only a small HYPOTHETICAL relief, an upper bound that this benchmark
+  cannot confirm (genuine per-window evidence is presumably far steadier).
+
+[STEP 11] VERDICT
+  hypothetical REAL VERIFY relief (Phase B upper bound): -0.6 files (-0.1 pp)
+  deterministic REAL VERIFY relief (Phase A): 0 files (0.0 pp)
+  The relief ceiling is small even under generous synthetic per-window noise, and zero under the
+  steady-state model. The ~66% REAL VERIFY is persistent detector disagreement (AASIST HIGH +
+  Nes2Net LOW on genuine clips), not transient spikes - temporal aggregation cannot delete it.
+  ------------------------------------------------
+  VERDICT: C - Temporal aggregation does not solve the problem.
+  Remedies belong OUT OF SCOPE for a backend change (e.g. disagreement-policy change for S3, or an
+  AASIST-gate re-calibration) and require their own evaluation.
+  No production readiness claimed. Simulation only. No production changes made.

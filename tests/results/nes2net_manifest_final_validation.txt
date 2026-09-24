@@ -1,0 +1,12 @@
+VOXSHIELD | Nes2Net-X manifest FINAL validation
+SIH 26104 | read-only | NEW files
+
+clean=31740 noisy=11730
+picked=320 speakers=320 max_speaker_rows=1
+COND clean=168 noisy=152
+SEX f=160 m=160
+LANG bengali=28; gujarati=28; hindi=28; kannada=28; malayalam=26; marathi=26; odia=26; punjabi=26; sanskrit=26; tamil=26; telugu=26; urdu=26
+DUR  10-15=38; 4-6=101; 6-10=160; <4=16; >15=5
+CELLS=48/24
+DUPLICATES paths=0 sha256=0 duration_missing=0
+GATE: INVALID - DO NOT PROCEED

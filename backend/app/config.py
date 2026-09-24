@@ -82,3 +82,91 @@ PERSISTENT_S2_WINDOWS = 3
 # contract and match the live-measured behavior.
 NES2NET_TIMEOUT_S = float(os.environ.get("VOXSHIELD_NES2NET_TIMEOUT_S", "10.0"))
 NES2NET_MAX_QUEUE = int(os.environ.get("VOXSHIELD_NES2NET_MAX_QUEUE", "2"))
+
+
+# ---------------------------------------------------------------------------
+# PHASE 3C: SECURITY & RUNTIME CONTROLS
+# ---------------------------------------------------------------------------
+
+def is_auth_enabled() -> bool:
+    """Return True if API authentication is required.
+
+    Defaults to False in development/testing. In production, setting
+    VOXSHIELD_ENV=production or VOXSHIELD_AUTH_ENABLED=true enables strict auth.
+    """
+    env = os.environ.get("VOXSHIELD_ENV", "development").strip().lower()
+    if env == "production":
+        return True
+    return _env_bool("VOXSHIELD_AUTH_ENABLED", default=False)
+
+
+def get_api_key() -> str:
+    """Get the expected API key for authentication.
+
+    Fails closed: if authentication is enabled in production and no API key
+    is configured, returns empty string which causes authentication to fail.
+    """
+    return os.environ.get("VOXSHIELD_API_KEY", "").strip()
+
+
+def get_allowed_origins() -> list[str]:
+    """Get CORS allowed origins.
+
+    Defaults to local dev origins. Rejects wildcards in production.
+    """
+    raw = os.environ.get("VOXSHIELD_ALLOWED_ORIGINS")
+    if raw:
+        origins = [o.strip() for o in raw.split(",") if o.strip()]
+        env = os.environ.get("VOXSHIELD_ENV", "development").strip().lower()
+        if env == "production" and "*" in origins:
+            # Disallow wildcard in production
+            return [o for o in origins if o != "*"]
+        return origins
+    return [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
+
+
+def get_max_upload_bytes() -> int:
+    """Maximum permitted audio upload size in bytes. Default: 25 MB."""
+    return int(os.environ.get("VOXSHIELD_MAX_UPLOAD_BYTES", 25 * 1024 * 1024))
+
+
+def get_max_audio_duration_s() -> float:
+    """Maximum permitted audio duration in seconds for analysis. Default: 120s."""
+    return float(os.environ.get("VOXSHIELD_MAX_AUDIO_DURATION_S", 120.0))
+
+
+def get_max_ws_frame_bytes() -> int:
+    """Maximum size of a single WebSocket binary audio frame in bytes.
+
+    Default: 640,000 bytes (10 seconds of 16kHz float32 audio = 160,000 samples * 4).
+    """
+    return int(os.environ.get("VOXSHIELD_MAX_WS_FRAME_BYTES", 640_000))
+
+
+def get_max_ws_session_duration_s() -> float:
+    """Maximum total duration of an open WebSocket streaming session.
+
+    Default: 600 seconds (10 minutes).
+    """
+    return float(os.environ.get("VOXSHIELD_MAX_WS_SESSION_DURATION_S", 600.0))
+
+
+def get_ws_idle_timeout_s() -> float:
+    """Idle timeout for a WebSocket connection without incoming frames.
+
+    Default: 30.0 seconds.
+    """
+    return float(os.environ.get("VOXSHIELD_WS_IDLE_TIMEOUT_S", 30.0))
+
+
+def get_max_concurrent_inferences() -> int:
+    """Maximum number of concurrent ML inference jobs allowed across threads/sessions.
+
+    Prevents GPU memory exhaustion and threadpool starvation. Default: 4.
+    """
+    return int(os.environ.get("VOXSHIELD_MAX_CONCURRENT_INFERENCES", 4))

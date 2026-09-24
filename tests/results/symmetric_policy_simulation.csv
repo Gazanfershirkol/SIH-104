@@ -1,0 +1,69 @@
+policy,n2_threshold,aa_gate,dataset,state1_continue,state2_block,state3_verify_aa_high,state4_verify_n2_high,block_pct,verify_pct,continue_pct,disagreement_pct,suspicious_pct,miss_pct,note
+SYMMETRIC,0.0,70,REAL,272,32,556,48,3.52,66.52,29.96,66.52,70.04,29.96,"both models evaluated, gate risk>=70"
+SYMMETRIC,0.0,70,ATTACK_POOL,10,382,32,135,68.34,29.87,1.79,29.87,98.21,1.79,labelled synthetic/spoof/clone only
+SYMMETRIC,0.0,70,GENUINE_CONTROLS,58,3,57,0,2.54,48.31,49.15,48.31,50.85,49.15,"real audio controls, separate"
+SYMMETRIC,-0.5,70,REAL,276,28,560,44,3.08,66.52,30.4,66.52,69.6,30.4,"both models evaluated, gate risk>=70"
+SYMMETRIC,-0.5,70,ATTACK_POOL,10,374,40,135,66.91,31.31,1.79,31.31,98.21,1.79,labelled synthetic/spoof/clone only
+SYMMETRIC,-0.5,70,GENUINE_CONTROLS,58,3,57,0,2.54,48.31,49.15,48.31,50.85,49.15,"real audio controls, separate"
+SYMMETRIC,-1.0,70,REAL,280,25,563,40,2.75,66.41,30.84,66.41,69.16,30.84,"both models evaluated, gate risk>=70"
+SYMMETRIC,-1.0,70,ATTACK_POOL,13,360,54,132,64.4,33.27,2.33,33.27,97.67,2.33,labelled synthetic/spoof/clone only
+SYMMETRIC,-1.0,70,GENUINE_CONTROLS,58,1,59,0,0.85,50.0,49.15,50.0,50.85,49.15,"real audio controls, separate"
+SYMMETRIC,-1.5,70,REAL,285,19,569,35,2.09,66.52,31.39,66.52,68.61,31.39,"both models evaluated, gate risk>=70"
+SYMMETRIC,-1.5,70,ATTACK_POOL,16,353,61,129,63.15,33.99,2.86,33.99,97.14,2.86,labelled synthetic/spoof/clone only
+SYMMETRIC,-1.5,70,GENUINE_CONTROLS,58,1,59,0,0.85,50.0,49.15,50.0,50.85,49.15,"real audio controls, separate"
+SYMMETRIC,-2.0,70,REAL,288,17,571,32,1.87,66.41,31.72,66.41,68.28,31.72,"both models evaluated, gate risk>=70"
+SYMMETRIC,-2.0,70,ATTACK_POOL,18,348,66,127,62.25,34.53,3.22,34.53,96.78,3.22,labelled synthetic/spoof/clone only
+SYMMETRIC,-2.0,70,GENUINE_CONTROLS,58,1,59,0,0.85,50.0,49.15,50.0,50.85,49.15,"real audio controls, separate"
+SYMMETRIC,-2.5,70,REAL,288,15,573,32,1.65,66.63,31.72,66.63,68.28,31.72,"both models evaluated, gate risk>=70"
+SYMMETRIC,-2.5,70,ATTACK_POOL,23,337,77,122,60.29,35.6,4.11,35.6,95.89,4.11,labelled synthetic/spoof/clone only
+SYMMETRIC,-2.5,70,GENUINE_CONTROLS,58,1,59,0,0.85,50.0,49.15,50.0,50.85,49.15,"real audio controls, separate"
+SYMMETRIC,-3.0,70,REAL,289,14,574,31,1.54,66.63,31.83,66.63,68.17,31.83,"both models evaluated, gate risk>=70"
+SYMMETRIC,-3.0,70,ATTACK_POOL,23,330,84,122,59.03,36.85,4.11,36.85,95.89,4.11,labelled synthetic/spoof/clone only
+SYMMETRIC,-3.0,70,GENUINE_CONTROLS,58,1,59,0,0.85,50.0,49.15,50.0,50.85,49.15,"real audio controls, separate"
+SYMMETRIC,-4.0,70,REAL,295,11,577,25,1.21,66.3,32.49,66.3,67.51,32.49,"both models evaluated, gate risk>=70"
+SYMMETRIC,-4.0,70,ATTACK_POOL,29,295,119,116,52.77,42.04,5.19,42.04,94.81,5.19,labelled synthetic/spoof/clone only
+SYMMETRIC,-4.0,70,GENUINE_CONTROLS,58,1,59,0,0.85,50.0,49.15,50.0,50.85,49.15,"real audio controls, separate"
+SYMMETRIC,-2.0,55,REAL,269,18,590,31,1.98,68.39,29.63,68.39,70.37,29.63,gate sensitivity
+SYMMETRIC,-2.0,55,ATTACK_POOL,12,371,72,104,66.37,31.48,2.15,31.48,97.85,2.15,gate sensitivity
+SYMMETRIC,-2.0,70,REAL,288,17,571,32,1.87,66.41,31.72,66.41,68.28,31.72,gate sensitivity
+SYMMETRIC,-2.0,70,ATTACK_POOL,18,348,66,127,62.25,34.53,3.22,34.53,96.78,3.22,gate sensitivity
+SYMMETRIC,-2.0,90,REAL,368,12,491,37,1.32,58.15,40.53,58.15,59.47,40.53,gate sensitivity
+SYMMETRIC,-2.0,90,ATTACK_POOL,36,276,48,199,49.37,44.19,6.44,44.19,93.56,6.44,gate sensitivity
+SYMMETRIC_LANG,-2.0,70,bengali,19,2,55,0,2.63,72.37,25.0,72.37,75.0,25.0,language breakdown
+SYMMETRIC_LANG,-2.0,70,gujarati,19,0,60,0,0.0,75.95,24.05,75.95,75.95,24.05,language breakdown
+SYMMETRIC_LANG,-2.0,70,hindi,27,2,51,0,2.5,63.75,33.75,63.75,66.25,33.75,language breakdown
+SYMMETRIC_LANG,-2.0,70,kannada,35,1,41,2,1.27,54.43,44.3,54.43,55.7,44.3,language breakdown
+SYMMETRIC_LANG,-2.0,70,malayalam,20,1,42,1,1.56,67.19,31.25,67.19,68.75,31.25,language breakdown
+SYMMETRIC_LANG,-2.0,70,marathi,26,0,45,7,0.0,66.67,33.33,66.67,66.67,33.33,language breakdown
+SYMMETRIC_LANG,-2.0,70,odia,19,2,35,4,3.33,65.0,31.67,65.0,68.33,31.67,language breakdown
+SYMMETRIC_LANG,-2.0,70,punjabi,21,1,53,3,1.28,71.79,26.92,71.79,73.08,26.92,language breakdown
+SYMMETRIC_LANG,-2.0,70,sanskrit,35,0,42,3,0.0,56.25,43.75,56.25,56.25,43.75,language breakdown
+SYMMETRIC_LANG,-2.0,70,tamil,10,6,59,5,7.5,80.0,12.5,80.0,87.5,12.5,language breakdown
+SYMMETRIC_LANG,-2.0,70,telugu,24,1,49,4,1.28,67.95,30.77,67.95,69.23,30.77,language breakdown
+SYMMETRIC_LANG,-2.0,70,urdu,33,1,39,3,1.32,55.26,43.42,55.26,56.58,43.42,language breakdown
+SMALL_CTL,0.0,70,identity_clone_eval,0,5,0,0,100.0,0.0,0.0,0.0,100.0,0.0,small-n
+SMALL_CTL,-0.5,70,identity_clone_eval,0,5,0,0,100.0,0.0,0.0,0.0,100.0,0.0,small-n
+SMALL_CTL,-1.0,70,identity_clone_eval,0,5,0,0,100.0,0.0,0.0,0.0,100.0,0.0,small-n
+SMALL_CTL,-1.5,70,identity_clone_eval,0,5,0,0,100.0,0.0,0.0,0.0,100.0,0.0,small-n
+SMALL_CTL,-2.0,70,identity_clone_eval,0,5,0,0,100.0,0.0,0.0,0.0,100.0,0.0,small-n
+SMALL_CTL,-2.5,70,identity_clone_eval,0,5,0,0,100.0,0.0,0.0,0.0,100.0,0.0,small-n
+SMALL_CTL,-3.0,70,identity_clone_eval,0,5,0,0,100.0,0.0,0.0,0.0,100.0,0.0,small-n
+SMALL_CTL,-4.0,70,identity_clone_eval,0,5,0,0,100.0,0.0,0.0,0.0,100.0,0.0,small-n
+SMALL_CTL,0.0,70,synthetic_xtts_test,1,0,0,0,0.0,0.0,100.0,0.0,0.0,100.0,small-n
+SMALL_CTL,-0.5,70,synthetic_xtts_test,1,0,0,0,0.0,0.0,100.0,0.0,0.0,100.0,small-n
+SMALL_CTL,-1.0,70,synthetic_xtts_test,1,0,0,0,0.0,0.0,100.0,0.0,0.0,100.0,small-n
+SMALL_CTL,-1.5,70,synthetic_xtts_test,1,0,0,0,0.0,0.0,100.0,0.0,0.0,100.0,small-n
+SMALL_CTL,-2.0,70,synthetic_xtts_test,1,0,0,0,0.0,0.0,100.0,0.0,0.0,100.0,small-n
+SMALL_CTL,-2.5,70,synthetic_xtts_test,1,0,0,0,0.0,0.0,100.0,0.0,0.0,100.0,small-n
+SMALL_CTL,-3.0,70,synthetic_xtts_test,1,0,0,0,0.0,0.0,100.0,0.0,0.0,100.0,small-n
+SMALL_CTL,-4.0,70,synthetic_xtts_test,1,0,0,0,0.0,0.0,100.0,0.0,0.0,100.0,small-n
+SMALL_CTL,0.0,70,spoof_sequences,4,0,1,0,0.0,20.0,80.0,20.0,20.0,80.0,small-n
+SMALL_CTL,-0.5,70,spoof_sequences,4,0,1,0,0.0,20.0,80.0,20.0,20.0,80.0,small-n
+SMALL_CTL,-1.0,70,spoof_sequences,4,0,1,0,0.0,20.0,80.0,20.0,20.0,80.0,small-n
+SMALL_CTL,-1.5,70,spoof_sequences,4,0,1,0,0.0,20.0,80.0,20.0,20.0,80.0,small-n
+SMALL_CTL,-2.0,70,spoof_sequences,4,0,1,0,0.0,20.0,80.0,20.0,20.0,80.0,small-n
+SMALL_CTL,-2.5,70,spoof_sequences,4,0,1,0,0.0,20.0,80.0,20.0,20.0,80.0,small-n
+SMALL_CTL,-3.0,70,spoof_sequences,4,0,1,0,0.0,20.0,80.0,20.0,20.0,80.0,small-n
+SMALL_CTL,-4.0,70,spoof_sequences,4,0,1,0,0.0,20.0,80.0,20.0,20.0,80.0,small-n
+AASIST_ONLY,-,-,REAL,320,588,0,0,64.76,0.0,35.24,0.0,64.76,35.24,reference: AASIST gate risk>=70 alone
+AASIST_ONLY,-,-,ATTACK_POOL,145,414,0,0,74.06,0.0,25.94,0.0,74.06,25.94,reference

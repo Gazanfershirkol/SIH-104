@@ -1,0 +1,88 @@
+{
+  "overall_status": "CALIBRATION_NOT_READY",
+  "pass_count": 2,
+  "partial_count": 3,
+  "fail_count": 5,
+  "gates": [
+    {
+      "gate": "G1",
+      "name": "No Utterance Leakage",
+      "status": "PASS",
+      "evidence": "SHA-256 collisions=0, path collisions=0",
+      "risk": "None",
+      "required_action": "None"
+    },
+    {
+      "gate": "G2",
+      "name": "Acceptable Provenance Integrity",
+      "status": "PARTIAL",
+      "evidence": "Provenance documented for all sources. Realhuman_voices_50 license is UNKNOWN.",
+      "risk": "Moderate: Realhuman and audio_voices_kannada have unverified licenses",
+      "required_action": "Verify or remove Realhuman_voices_50 and audio_voices_kannada from DEV_CALIBRATION if publication is planned"
+    },
+    {
+      "gate": "G3",
+      "name": "Acceptable Speaker Independence",
+      "status": "FAIL",
+      "evidence": "Speaker overlap=56 of 77 DEV speakers. LibriSeVoc and Kathbath speakers present in both splits.",
+      "risk": "High: Calibration on shared speakers may produce optimistic calibration that fails on unseen speakers",
+      "required_action": "Obtain speaker-disjoint calibration data. Minimum: ASVspoof 5 dev split or VCTK holdout partition."
+    },
+    {
+      "gate": "G4",
+      "name": "Useful Genuine/Spoof Balance",
+      "status": "PARTIAL",
+      "evidence": "DEV: genuine=1211, spoof=1200. FINAL_TEST: genuine=1610, spoof=440.",
+      "risk": "Low for DEV (approx 1:1). FINAL_TEST is 3.7:1 genuine-biased; this is acceptable since it is locked.",
+      "required_action": "None blocking. Document expected score distribution shift when applying DEV-calibrated tau to FINAL_TEST."
+    },
+    {
+      "gate": "G5",
+      "name": "Representative Attack Families",
+      "status": "FAIL",
+      "evidence": "DEV contains only neural_vocoder attacks. Generator overlap with test: ['diffwave']. Modern TTS clones (ElevenLabs, F5-TTS, StyleTTS2, CosyVoice) absent from DEV.",
+      "risk": "High: A threshold tuned only on neural vocoders may not generalize to zero-shot TTS clone attacks",
+      "required_action": "Generate or acquire 300+ spoof samples from open-weight TTS engines (F5-TTS, ChatTTS) to cover modern attack vectors"
+    },
+    {
+      "gate": "G6",
+      "name": "Adequate Language Coverage",
+      "status": "FAIL",
+      "evidence": "DEV has Indic spoof in languages: NONE. 0 of 12 Indic languages have spoof in DEV.",
+      "risk": "High: Cannot claim multilingual calibration. Indic-language spoof attacks will not be calibrated.",
+      "required_action": "Synthesize Indic-language spoof samples using multilingual TTS (e.g. ChatTTS, IndicTTS) for at least 4 high-priority languages"
+    },
+    {
+      "gate": "G7",
+      "name": "Codec/Channel Suitability",
+      "status": "FAIL",
+      "evidence": "1800 LibriSeVoc files are IEEE Float32 24kHz requiring soundfile decode + resample. 600 Kathbath M4A require decode. RTC codecs present=False.",
+      "risk": "High: 24kHz IEEE float files cannot be decoded by stdlib; resampling pipeline not yet validated for calibration",
+      "required_action": "Validate decode+resample pipeline for 24kHz IEEE float WAV. Document analysis_sample_rate explicitly. Add Opus/AMR-WB transcoded pairs."
+    },
+    {
+      "gate": "G8",
+      "name": "Reproducible Manifest",
+      "status": "PARTIAL",
+      "evidence": "sorted() used for all file glob iteration. Build script self-checksum added. Language normalization applied. Non-ASCII filename ordering untested.",
+      "risk": "Low-Moderate: Non-ASCII Indic filenames may sort differently on different OS locales",
+      "required_action": "Add determinism test. Consider locale-independent sort key (sha256 or unicode codepoints)."
+    },
+    {
+      "gate": "G9",
+      "name": "Independent Final Test Population",
+      "status": "PASS",
+      "evidence": "0 SHA-256 collisions, 0 path collisions between DEV_CALIBRATION and FINAL_TEST.",
+      "risk": "None at utterance level. Speaker overlap documented separately (G3).",
+      "required_action": "None at utterance level."
+    },
+    {
+      "gate": "G10",
+      "name": "Deployment Threat Model Represented",
+      "status": "FAIL",
+      "evidence": "No Opus/AMR/G.711 samples. No zero-shot clone attacks. No Indic-language spoofs. No replay attacks.",
+      "risk": "Critical: Production Veylix deployment receives WebRTC audio (Opus-encoded) from mobile/web clients; none of this is represented in calibration data",
+      "required_action": "Add WebRTC simulation: transcode genuine/spoof through Opus codec at 12-32kbps. Add modern clone attack samples."
+    }
+  ]
+}

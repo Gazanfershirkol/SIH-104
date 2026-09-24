@@ -11,6 +11,7 @@ import numpy as np
 
 from .analysis_service import AnalysisService, get_analysis_service
 from .arbitration_policy import apply_persistence, BLOCK_CAND, VERIFY, S3, S4
+from .temporal_engine import TemporalEngine
 
 
 def _persistent_s2_count(decisions) -> int:
@@ -99,6 +100,12 @@ class StreamSession:
         # Temporal analysis history (last 50 results)
         self.latest_result: Optional[Dict[str, Any]] = None
         self.history: Deque[Dict[str, Any]] = deque(maxlen=50)
+
+        # Phase 3C: Pure temporal evidence engine (evidence layer only)
+        self.temporal_engine: TemporalEngine = TemporalEngine(
+            max_history=50,
+            min_windows_for_confidence=3,
+        )
 
         # Phase 2 shadow telemetry (per-session, bounded, NEVER affects action)
         self.arbitration_decisions: Deque[str] = deque(maxlen=256)
@@ -256,6 +263,25 @@ class StreamSession:
             **(analysis.get("timing") or {}),
         }
 
+        # Phase 3C: Aggregate evidence through TemporalEngine (evidence layer only).
+        # Existing decision/action is untouched; temporal metrics are appended as additive telemetry.
+        margin = float(analysis["aasist"]["margin"])
+        spoof_score = -margin  # raw logit difference (higher = more spoof evidence)
+        spk_match = analysis["speaker"]["match"]
+        spk_sim = analysis["speaker"]["similarity"]
+
+        temporal_ev = self.temporal_engine.process_window(
+            sequence=seq,
+            spoof_score=spoof_score,
+            detector_status="OK",
+            evidence_quality=1.0,
+            speaker_match=spk_match,
+            speaker_similarity=spk_sim,
+        )
+        streaming_result["temporal"] = temporal_ev.to_dict()
+        if "rawgat_shadow" in analysis:
+            streaming_result["rawgat_shadow"] = analysis["rawgat_shadow"]
+
         # Phase 2/4: append additive nes2net/arbitration blocks with
         # per-session temporal telemetry. The existing keys / production
         # action are untouched. Temporal telemetry operates on the RAW
@@ -296,6 +322,7 @@ class StreamSession:
             self.is_closed = True
             self.buffer = np.empty(0, dtype=np.float32)
             self.history.clear()
+            self.temporal_engine.reset()
 
 
 class StreamingService:

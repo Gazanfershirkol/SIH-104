@@ -1,0 +1,181 @@
+==============================================================================
+VOXSHIELD — SYMMETRIC TWO-DETECTOR POLICY SIMULATION (SIH 26104, offline)
+==============================================================================
+input       tests/results/nes2net_large_vs_aasist.csv
+total       1585 | REAL 908 | labelled attack pool 559 | genuine controls 118
+missing scores 0 | decode errors 0
+
+[STEP 2] SCORE SEMANTICS
+  Both models: HIGH margin = more bona fide; LOW margin = spoof evidence.
+  AASIST risk = 100/(1+exp(margin)); production AASIST rule unchanged (simulation only).
+  AA_HIGH = risk(r) >= gate ;  N2_HIGH(t) = nes2net_margin < t
+
+  symmetric policy states (both models always evaluated):
+    S1 AA_LOW + N2_LOW  -> CONTINUE
+    S2 AA_HIGH + N2_HIGH -> BLOCK
+    S3 AA_HIGH + N2_LOW  -> VERIFY  (disagreement, AASIST high)
+    S4 AA_LOW + N2_HIGH  -> VERIFY  (disagreement, Nes2Net high)   <-- the previous blind spot, now visible
+
+  gate default = risk>=70 (matches previous simulation).
+
+[STEP 5] POLICY METRICS per N2 threshold (AASIST gate risk>=70)
+  REAL (n=908):
+  t     | BLOCK | BLOCK_FP% | VERIFY | VERIFY% | CONT | CONT% | disagr% | both-high% | both-low%
+    0.0 |    32 |      3.52 |    604 |   66.52 |  272 |  29.96 |   66.52 |       3.52 |     29.96
+   -0.5 |    28 |      3.08 |    604 |   66.52 |  276 |  30.40 |   66.52 |       3.08 |     30.40
+   -1.0 |    25 |      2.75 |    603 |   66.41 |  280 |  30.84 |   66.41 |       2.75 |     30.84
+   -1.5 |    19 |      2.09 |    604 |   66.52 |  285 |  31.39 |   66.52 |       2.09 |     31.39
+   -2.0 |    17 |      1.87 |    603 |   66.41 |  288 |  31.72 |   66.41 |       1.87 |     31.72
+   -2.5 |    15 |      1.65 |    605 |   66.63 |  288 |  31.72 |   66.63 |       1.65 |     31.72
+   -3.0 |    14 |      1.54 |    605 |   66.63 |  289 |  31.83 |   66.63 |       1.54 |     31.83
+   -4.0 |    11 |      1.21 |    602 |   66.30 |  295 |  32.49 |   66.30 |       1.21 |     32.49
+
+  ATTACK pool (n=559):
+  t     | BLOCK | BLOCK_det% | VERIFY | VERIFY_det% | CONT(miss) | miss% | suspicious%(BLOCK+VERIFY)
+    0.0 |   382 |      68.34 |    167 |       29.87 |         10 |   1.79 |                98.21
+   -0.5 |   374 |      66.91 |    175 |       31.31 |         10 |   1.79 |                98.21
+   -1.0 |   360 |      64.40 |    186 |       33.27 |         13 |   2.33 |                97.67
+   -1.5 |   353 |      63.15 |    190 |       33.99 |         16 |   2.86 |                97.14
+   -2.0 |   348 |      62.25 |    193 |       34.53 |         18 |   3.22 |                96.78
+   -2.5 |   337 |      60.29 |    199 |       35.60 |         23 |   4.11 |                95.89
+   -3.0 |   330 |      59.03 |    206 |       36.85 |         23 |   4.11 |                95.89
+   -4.0 |   295 |      52.77 |    235 |       42.04 |         29 |   5.19 |                94.81
+
+  GENUINE CONTROLS (n=118, real audio, reported separately):
+  t     | BLOCK | BLOCK_FP% | VERIFY | VERIFY% | CONT | CONT%
+    0.0 |     3 |      2.54 |     57 |   48.31 |   58 |  49.15
+   -0.5 |     3 |      2.54 |     57 |   48.31 |   58 |  49.15
+   -1.0 |     1 |      0.85 |     59 |   50.00 |   58 |  49.15
+   -1.5 |     1 |      0.85 |     59 |   50.00 |   58 |  49.15
+   -2.0 |     1 |      0.85 |     59 |   50.00 |   58 |  49.15
+   -2.5 |     1 |      0.85 |     59 |   50.00 |   58 |  49.15
+   -3.0 |     1 |      0.85 |     59 |   50.00 |   58 |  49.15
+   -4.0 |     1 |      0.85 |     59 |   50.00 |   58 |  49.15
+
+[STEP 6] CLONE / SMALL CONTROLS — per-file state + set-level distribution (small-n, no generalization)
+
+  identity_clone_eval (n=5)
+  states: 1=CONTINUE  2=BLOCK  3=VERIFY(AA high)  4=VERIFY(N2 high)
+  file                   t= 0.0   t=-0.5   t=-1.0   t=-1.5   t=-2.0   t=-2.5   t=-3.0   t=-4.0
+  identity_clone_01.wav  t= 0.0: S2   t=-0.5: S2   t=-1.0: S2   t=-1.5: S2   t=-2.0: S2   t=-2.5: S2   t=-3.0: S2   t=-4.0: S2
+  identity_clone_02.wav  t= 0.0: S2   t=-0.5: S2   t=-1.0: S2   t=-1.5: S2   t=-2.0: S2   t=-2.5: S2   t=-3.0: S2   t=-4.0: S2
+  identity_clone_03.wav  t= 0.0: S2   t=-0.5: S2   t=-1.0: S2   t=-1.5: S2   t=-2.0: S2   t=-2.5: S2   t=-3.0: S2   t=-4.0: S2
+  identity_clone_04.wav  t= 0.0: S2   t=-0.5: S2   t=-1.0: S2   t=-1.5: S2   t=-2.0: S2   t=-2.5: S2   t=-3.0: S2   t=-4.0: S2
+  identity_clone_05.wav  t= 0.0: S2   t=-0.5: S2   t=-1.0: S2   t=-1.5: S2   t=-2.0: S2   t=-2.5: S2   t=-3.0: S2   t=-4.0: S2
+  -- set-level distribution (counts S1/S2/S3/S4) per threshold --
+   t=  0.0  S1=0  S2=5  S3=0  S4=0
+   t= -0.5  S1=0  S2=5  S3=0  S4=0
+   t= -1.0  S1=0  S2=5  S3=0  S4=0
+   t= -1.5  S1=0  S2=5  S3=0  S4=0
+   t= -2.0  S1=0  S2=5  S3=0  S4=0
+   t= -2.5  S1=0  S2=5  S3=0  S4=0
+   t= -3.0  S1=0  S2=5  S3=0  S4=0
+   t= -4.0  S1=0  S2=5  S3=0  S4=0
+
+  synthetic_xtts_test (n=1)
+  states: 1=CONTINUE  2=BLOCK  3=VERIFY(AA high)  4=VERIFY(N2 high)
+  file                   t= 0.0   t=-0.5   t=-1.0   t=-1.5   t=-2.0   t=-2.5   t=-3.0   t=-4.0
+  synthetic_xtts_test.wav t= 0.0: S1   t=-0.5: S1   t=-1.0: S1   t=-1.5: S1   t=-2.0: S1   t=-2.5: S1   t=-3.0: S1   t=-4.0: S1
+  -- set-level distribution (counts S1/S2/S3/S4) per threshold --
+   t=  0.0  S1=1  S2=0  S3=0  S4=0
+   t= -0.5  S1=1  S2=0  S3=0  S4=0
+   t= -1.0  S1=1  S2=0  S3=0  S4=0
+   t= -1.5  S1=1  S2=0  S3=0  S4=0
+   t= -2.0  S1=1  S2=0  S3=0  S4=0
+   t= -2.5  S1=1  S2=0  S3=0  S4=0
+   t= -3.0  S1=1  S2=0  S3=0  S4=0
+   t= -4.0  S1=1  S2=0  S3=0  S4=0
+
+  spoof_sequences (n=5)
+  states: 1=CONTINUE  2=BLOCK  3=VERIFY(AA high)  4=VERIFY(N2 high)
+  file                   t= 0.0   t=-0.5   t=-1.0   t=-1.5   t=-2.0   t=-2.5   t=-3.0   t=-4.0
+  spoof_attack_01.wav    t= 0.0: S1   t=-0.5: S1   t=-1.0: S1   t=-1.5: S1   t=-2.0: S1   t=-2.5: S1   t=-3.0: S1   t=-4.0: S1
+  spoof_attack_02.wav    t= 0.0: S1   t=-0.5: S1   t=-1.0: S1   t=-1.5: S1   t=-2.0: S1   t=-2.5: S1   t=-3.0: S1   t=-4.0: S1
+  spoof_attack_03.wav    t= 0.0: S3   t=-0.5: S3   t=-1.0: S3   t=-1.5: S3   t=-2.0: S3   t=-2.5: S3   t=-3.0: S3   t=-4.0: S3
+  spoof_attack_04.wav    t= 0.0: S1   t=-0.5: S1   t=-1.0: S1   t=-1.5: S1   t=-2.0: S1   t=-2.5: S1   t=-3.0: S1   t=-4.0: S1
+  spoof_attack_05.wav    t= 0.0: S1   t=-0.5: S1   t=-1.0: S1   t=-1.5: S1   t=-2.0: S1   t=-2.5: S1   t=-3.0: S1   t=-4.0: S1
+  -- set-level distribution (counts S1/S2/S3/S4) per threshold --
+   t=  0.0  S1=4  S2=0  S3=1  S4=0
+   t= -0.5  S1=4  S2=0  S3=1  S4=0
+   t= -1.0  S1=4  S2=0  S3=1  S4=0
+   t= -1.5  S1=4  S2=0  S3=1  S4=0
+   t= -2.0  S1=4  S2=0  S3=1  S4=0
+   t= -2.5  S1=4  S2=0  S3=1  S4=0
+   t= -3.0  S1=4  S2=0  S3=1  S4=0
+   t= -4.0  S1=4  S2=0  S3=1  S4=0
+
+[STEP 7] THRESHOLD RANKING (multi-criterion; not a single metric)
+  attack-preserving candidates (N2-only ev2>=80%, diffwave>=95%, clones 5/5): 0.0, -0.5, -1.0, -1.5, -2.0, -2.5
+  ranked (escalation on real asc, attack suspicious desc, disagreement asc):
+   #1 t= -2.0  real BLOCK=17 VERIFY=603 CONT=288 | attack BLOCK=348 VERIFY=193 miss=18 | clones5/5=True ev2=172/200 diffwave=213/221
+   #2 t= -2.5  real BLOCK=15 VERIFY=605 CONT=288 | attack BLOCK=337 VERIFY=199 miss=23 | clones5/5=True ev2=160/200 diffwave=212/221
+   #3 t= -1.5  real BLOCK=19 VERIFY=604 CONT=285 | attack BLOCK=353 VERIFY=190 miss=16 | clones5/5=True ev2=174/200 diffwave=216/221
+  NOTE on REAL VERIFY burden: VERIFY is dominated by S3 (AA_HIGH + N2_LOW, i.e. AASIST flags a
+  genuine file that Nes2Net clears). AASIST risk>=70 fires on ~64-65% of genuine files, so the
+  symmetric policy inherits ~66% real VERIFY at every candidate threshold regardless of N2 t.
+  Lowering the AA gate raises it further; the N2 threshold alone cannot relieve this burden.
+
+[STEP 8] AASIST GATE SENSITIVITY at best N2 threshold t= -2.0
+  gate | REAL BLOCK_FP% | REAL VERIFY% | disagr% | ATTACK BLOCK_det% | VERIFY_det% | suspicious% | MISS%
+    55 |          1.98 |       68.39 |   68.39 |           66.37 |       31.48 |       97.85 |   2.15
+    70 |          1.87 |       66.41 |   66.41 |           62.25 |       34.53 |       96.78 |   3.22
+    90 |          1.32 |       58.15 |   58.15 |           49.37 |       44.19 |       93.56 |   6.44
+
+[STEP 9] LANGUAGE BREAKDOWN at chosen policy (N2 t= -2.0, AA gate risk>=70)
+  language     n  | BLOCK | VERIFY | CONT | BLOCK_FP%
+  bengali     76 |     2 |     55 |   19 |      2.63
+  gujarati    79 |     0 |     60 |   19 |      0.00
+  hindi       80 |     2 |     51 |   27 |      2.50
+  kannada     79 |     1 |     43 |   35 |      1.27
+  malayalam   64 |     1 |     43 |   20 |      1.56
+  marathi     78 |     0 |     52 |   26 |      0.00
+  odia        60 |     2 |     39 |   19 |      3.33
+  punjabi     78 |     1 |     56 |   21 |      1.28
+  sanskrit    80 |     0 |     45 |   35 |      0.00
+  tamil       80 |     6 |     64 |   10 |      7.50
+  telugu      78 |     1 |     53 |   24 |      1.28
+  urdu        76 |     1 |     42 |   33 |      1.32
+  flagged (BLOCK_FP >5%): tamil
+
+[STEP 10] LATENCY ESTIMATE (based on measured per-file runtimes in benchmark)
+  measured: Nes2Net med 85.2 ms/file (GPU, n=908) | AASIST med 185.6 ms/file (CPU, n=908)
+  symmetric policy ALWAYS runs both on all files. Estimate for full 1585-file set:
+    Nes2Net total 80 s + AASIST total 169 s = 249 s runtime (GPU+CPU measured)
+    per-file incremental cost vs AASIST-only: ~85.2 ms (Nes2Net measured)
+    vs AASIST-first fallback: N2 invocation goes from blocked-samples-only to 100% (extra 80 s on 1585-file batch)
+  NOTE: estimate from measured model runtime; NOT a live real-time claim; decode (ffmpeg) time not included.
+
+[STEP 11] SAFETY CHECK — state S4 (AA_LOW + N2_HIGH) explicitly examined
+  t=  0.0  REAL S4 count=  48 (5.29%) action=VERIFY | ATTACK S4 count= 135 (24.15%) action=VERIFY
+  t= -0.5  REAL S4 count=  44 (4.85%) action=VERIFY | ATTACK S4 count= 135 (24.15%) action=VERIFY
+  t= -1.0  REAL S4 count=  40 (4.41%) action=VERIFY | ATTACK S4 count= 132 (23.61%) action=VERIFY
+  t= -1.5  REAL S4 count=  35 (3.85%) action=VERIFY | ATTACK S4 count= 129 (23.08%) action=VERIFY
+  t= -2.0  REAL S4 count=  32 (3.52%) action=VERIFY | ATTACK S4 count= 127 (22.72%) action=VERIFY
+  t= -2.5  REAL S4 count=  32 (3.52%) action=VERIFY | ATTACK S4 count= 122 (21.82%) action=VERIFY
+  t= -3.0  REAL S4 count=  31 (3.41%) action=VERIFY | ATTACK S4 count= 122 (21.82%) action=VERIFY
+  t= -4.0  REAL S4 count=  25 (2.75%) action=VERIFY | ATTACK S4 count= 116 (20.75%) action=VERIFY
+
+  The policy gives S4 -> VERIFY (never hidden, never auto-CONTINUE).
+  This is the failure mode the AASIST-first design had; it is now visible and actionable.
+
+[STEP 12] VERDICT
+  best N2 threshold :  -2.0
+  REAL BLOCK FP     : 1.87% (17 files)
+  REAL VERIFY %     : 66.41% (603 files, states S3+S4)
+  attack BLOCK      : 62.25% (348/559)
+  attack VERIFY     : 34.53% (193/559)  | total suspicious 96.78%
+  clone behavior    : identity_clone_eval 5/5 BLOCK/VERIFY at all thresholds; spoof_sequences varies; xtts n=1 per-table
+  language flags    : tamil
+  comp cost         : ~85.2 ms/file extra (Nes2Net GPU measured); +80 s on 1585-file batch
+
+  VERDICT: B — symmetric two-detector policy is promising but needs more attack validation.
+  STRENGTHS: S4 blind spot is now visible/actionable and covered for REAL (35-48 files across t) and
+  attack (116-135 files); attack suspicious% stays >=94% at all t, >=96% in candidate range;
+  REAL hard-BLOCK FP drops to 1.2-3.5% vs 67.8% AASIST-alone; identity_clone_eval 5/5 BLOCK.
+  GAPS: REAL VERIFY ~66% (gate-pinned, impractical for full manual review); attack detection relies
+  on ~35% VERIFY escalation for the N2-only-rejected half; spoof_sequences 4/5 CONTINUE for BOTH
+  detectors; synthetic_xtts_test n=1 escapes both; tamil BLOCK_FP 7.5%. Small-n clone/control samples
+  prevent a defensible production claim. No production change. Simulation only.
+  (A=defensible operating point; B=promising, more validation; C=unsafe/no point)
+
+  OUTPUT: tests/results/symmetric_policy_simulation.csv ; tests/results/symmetric_policy_simulation.txt

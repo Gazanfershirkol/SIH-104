@@ -1,0 +1,53 @@
+VOXSHIELD PHASE 2A - RAWGAT-ST FAILURE ANALYSIS
+================================================================================
+scored OK=2050  failed=0
+
+[THRESHOLD-0 ERRORS]  spoof mis-flagged as genuine: 19  genuine mis-flagged as spoof: 743
+
+[WORST CONFIDENT ERRORS (top 15 by |score| at threshold 0)]
+  E:\Voice detection SIH\audio\evaluation\genuine\real_002.wav
+      label=genuine score=+28.1974 src=nes2net_large_attack_677 attack= codec=wav noise=
+  E:\Voice detection SIH\audio\evaluation_v2\genuine\realhuman_002.wav
+      label=genuine score=+28.1974 src=nes2net_large_attack_677 attack= codec=wav noise=
+  E:\kb_data_clean_m4a\tamil\test_known\audio\844424931472028-764-f.m4a
+      label=genuine score=+20.3173 src=nes2net_large_real_908 attack= codec=m4a noise=clean
+  E:\Voice detection SIH\audio\evaluation_v2\genuine\realhuman_048.wav
+      label=genuine score=+19.8088 src=nes2net_large_attack_677 attack= codec=wav noise=
+  E:\kb_data_clean_m4a\gujarati\test_known\audio\844424931496020-825-f.m4a
+      label=genuine score=+18.4976 src=nes2net_large_real_908 attack= codec=m4a noise=clean
+  E:\Voice detection SIH\audio\evaluation\genuine\real_009.wav
+      label=genuine score=+18.4520 src=nes2net_large_attack_677 attack= codec=wav noise=
+  E:\Voice detection SIH\audio\evaluation_v2\genuine\realhuman_009.wav
+      label=genuine score=+18.4520 src=nes2net_large_attack_677 attack= codec=wav noise=
+  E:\kb_data_clean_m4a\odia\test_known\audio\844424930380265-795-f.m4a
+      label=genuine score=+18.1057 src=nes2net_large_real_908 attack= codec=m4a noise=clean
+  E:\Voice detection SIH\audio\evaluation\genuine\real_032.wav
+      label=genuine score=+16.2797 src=nes2net_large_attack_677 attack= codec=wav noise=
+  E:\Voice detection SIH\audio\evaluation_v2\genuine\realhuman_032.wav
+      label=genuine score=+16.2797 src=nes2net_large_attack_677 attack= codec=wav noise=
+  E:\Voice detection SIH\audio\genuine\genuine_test.wav
+      label=genuine score=+15.9339 src=nes2net_large_attack_677 attack= codec=wav noise=
+  E:\Voice detection SIH\audio\evaluation_v2\genuine\realhuman_050.wav
+      label=genuine score=+15.8354 src=nes2net_large_attack_677 attack= codec=wav noise=
+  E:\kb_data_clean_m4a\tamil\test_known\audio\844424931209425-807-f.m4a
+      label=genuine score=+15.8021 src=nes2net_large_real_908 attack= codec=m4a noise=clean
+  E:\Voice detection SIH\audio\evaluation\genuine\real_023.wav
+      label=genuine score=+15.0450 src=nes2net_large_attack_677 attack= codec=wav noise=
+  E:\Voice detection SIH\audio\evaluation_v2\genuine\realhuman_023.wav
+      label=genuine score=+15.0450 src=nes2net_large_attack_677 attack= codec=wav noise=
+
+[AASIST vs RAWGAT AGREEMENT REPORT (threshold at score 0)]
+  compared samples : 2050
+  agreement        : 1536 (74.9%)
+  both correct     : 833 (40.6%)
+  aasist correct only : 59 (2.9%)
+  rawgat correct only : 455 (22.2%)
+  both wrong       : 703 (34.3%)
+  net rawgat wins vs aasist: +396
+
+[DISAGREEMENTS BY CONDITION (n=514)]
+    m4a: n=422  rawgat_correct=400
+    wav: n=38  rawgat_correct=6
+    tts_diffwave: n=36  rawgat_correct=32
+    synthetic: n=15  rawgat_correct=15
+    spoof: n=3  rawgat_correct=2

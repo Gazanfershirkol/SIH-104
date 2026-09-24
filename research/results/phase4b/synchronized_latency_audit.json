@@ -1,0 +1,63 @@
+{
+  "hardware": {
+    "device_name": "NVIDIA GeForce RTX 2050",
+    "cuda_available": true,
+    "n_warmup": 50,
+    "n_repetitions": 200,
+    "sample_length_samples": 64600,
+    "sample_duration_s": 4.037
+  },
+  "aasist": {
+    "preprocessing_ms": {
+      "mean": 0.13,
+      "std": 0.22,
+      "p50": 0.099,
+      "p95": 0.206,
+      "p99": 0.375
+    },
+    "inference_ms": {
+      "mean": 33.621,
+      "std": 3.603,
+      "p50": 33.206,
+      "p90": 37.65,
+      "p95": 39.129,
+      "p99": 44.233
+    },
+    "total_window_ms": {
+      "mean": 33.75,
+      "std": 3.643,
+      "p50": 33.343,
+      "p95": 39.283,
+      "p99": 44.351
+    }
+  },
+  "rawgat_st": {
+    "preprocessing_ms": {
+      "mean": 0.839,
+      "std": 0.288,
+      "p50": 0.802,
+      "p95": 1.345,
+      "p99": 1.639
+    },
+    "inference_ms": {
+      "mean": 49.489,
+      "std": 0.788,
+      "p50": 49.464,
+      "p90": 50.533,
+      "p95": 50.746,
+      "p99": 51.649
+    },
+    "total_window_ms": {
+      "mean": 50.328,
+      "std": 0.938,
+      "p50": 50.336,
+      "p95": 51.904,
+      "p99": 52.503
+    }
+  },
+  "comparison": {
+    "median_inference_ratio_rawgat_over_aasist": 1.49,
+    "median_total_ratio_rawgat_over_aasist": 1.51,
+    "speedup_aasist_over_rawgat": 1.49
+  }
+}

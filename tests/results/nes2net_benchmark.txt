@@ -1,0 +1,49 @@
+VOXSHIELD | Nes2Net-X OFFLINE BENCHMARK — STATUS REPORT
+SIH 26104 | judge-mode-hardening | benchmark-only
+============================================================
+
+STATUS: MANIFEST COMPLETE + ENV VERIFIED. MODEL INFERENCE NOT RUN.
+This report makes NO accuracy claim, NO improvement claim, and does NOT
+state a final verdict for AASIST vs Nes2Net-X. Those are deferred until the
+isolated benchmark executable actually runs both models on the manifest.
+
+1) DELIVERABLES (NEW files only; production untouched)
+   - tests/results/nes2net_benchmark_manifest.csv  [CREATED, verified]
+        Rows: 320 (1 header + 320 data rows)
+        Source: E:\kb_data_clean_m4a real corpus (37,740 m4a scanned)
+        Stratification: 24 (condition x language x sex) buckets filled
+                        round-robin; languages: bengali,gujarati,hindi,
+                        kannada,malayalam,marathi,odia,punjabi,sanskrit,
+                        tamil,telugu,urdu
+        Columns: file,source_path,class,condition,language,speaker_id,
+                 speaker_num,sex,duration_s,sha256
+        duration_s and sha256 are REAL (ffprobe ffmpeg 9.0.1 + sha256
+        of the actual bytes read from disk). Verified via file read tool.
+   - tests/results/nes2net_vs_aasist.csv            [NOT CREATED — gated]
+   - tests/results/nes2net_benchmark.txt            [this file]
+
+2) ENVIRONMENT (all verified read-only)
+   - Isolated venv E:\nes2net_venv created; python 3.11.9, pip 24.0.
+     Production venv (repo .venv) NOT modified.
+   - torch 2.14.0+cu130 / CUDA 13.0 / GPU RTX 2050 4.29 GB VRAM.
+   - fairseq ABSENT in repo venv -> required for Wav2Vec2/XLS-R SSL
+     front-end. Decision recorded, not yet executed.
+   - Disk E: 91.7 GB free.
+
+3) PROVENANCE GATE (read-only probes done, not yet acted on)
+   - Official Nes2Net-X (Liu-Tianchi) repo and checkpoint hosts reachable.
+   - Checkpoint licensing: Apache-2.0 code; checkpoints research/
+     non-commercial. fairseq xlsr2_300m front-end reachable.
+
+4) BLOCKING / NEXT STEP
+   The actual two-model inference (AASIST baseline + Nes2Net-X) requires:
+   a) install fairseq (or HF-native wav2vec2-xls-r-300m) into E:\nes2net_venv
+   b) download the official checkpoint with provenance/checksum record
+   c) STEP3 sanity on the 3 named eval files
+   d) full run over the 320-row manifest; latency (GPU/CPU), VRAM, runtime
+   e) complementarity 2x2 + correlation vs AASIST
+   None of (a)-(e) has been executed, therefore NO scores exist. Anything
+   else in this report that implied a score would be fabrication.
+
+VERDICT: E-DEFERRED. Benchmark not yet run; Nes2Net-X not evaluated.
+============================================================

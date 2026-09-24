@@ -1,0 +1,14 @@
+VOXSHIELD | Nes2Net-X manifest FINAL gate (recomputed; self-consistent)
+SIH 26104 | read-only | NEW files
+
+rows=320 unique_speakers=320 max_rows_per_speaker=1
+condition clean=296 noisy=24
+sex female=160 male=160
+languages=13 bengali gujarati hindi kannada kb_data_noisy_m4a malayalam marathi odia punjabi sanskrit tamil telugu urdu
+duration_buckets=<4=12 4-6=105 6-10=163 10-15=37 >15=3
+cells=26 expected=52 all_cells_singleton=False
+duplicates path=0 sha256=0 duration_missing=0
+
+CHECK arrows: cells=False lang12=True sex_both=True cond_both=True speaker_cap2=True dur5=True no_dup=True dur_present=True
+
+GATE: MANIFEST INVALID - DO NOT PROCEED

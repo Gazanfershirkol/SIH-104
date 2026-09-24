@@ -1,0 +1,47 @@
+{
+  "in_the_wild": {
+    "sample_count": 400,
+    "speaker_count": 34,
+    "EXACT_DUPLICATE_STATUS": "CLEAN_ZERO_COLLISIONS",
+    "SPEAKER_OVERLAP_STATUS": "CLEAN_ZERO_OVERLAP",
+    "SOURCE_UTTERANCE_STATUS": "CLEAN_ZERO_OVERLAP",
+    "NEAR_DUPLICATE_STATUS": "CLEAN_DISJOINT_ORIGIN",
+    "details": {
+      "hash_collisions_final_test": 0,
+      "hash_collisions_full_calib": 0,
+      "speaker_overlap_final_test": [],
+      "speaker_overlap_full_calib": [],
+      "filename_overlap_final_test": []
+    }
+  },
+  "asvspoof5": {
+    "sample_count": 400,
+    "speaker_count": 281,
+    "EXACT_DUPLICATE_STATUS": "CLEAN_ZERO_COLLISIONS",
+    "SPEAKER_OVERLAP_STATUS": "CLEAN_ZERO_OVERLAP",
+    "SOURCE_UTTERANCE_STATUS": "CLEAN_ZERO_OVERLAP",
+    "NEAR_DUPLICATE_STATUS": "CLEAN_DISJOINT_ORIGIN",
+    "details": {
+      "hash_collisions_final_test": 0,
+      "hash_collisions_full_calib": 0,
+      "speaker_overlap_final_test": [],
+      "speaker_overlap_full_calib": [],
+      "filename_overlap_final_test": []
+    }
+  },
+  "lrlspoof": {
+    "sample_count": 400,
+    "speaker_count": 1,
+    "EXACT_DUPLICATE_STATUS": "CLEAN_ZERO_COLLISIONS",
+    "SPEAKER_OVERLAP_STATUS": "CLEAN_ZERO_OVERLAP",
+    "SOURCE_UTTERANCE_STATUS": "CLEAN_ZERO_OVERLAP",
+    "NEAR_DUPLICATE_STATUS": "CLEAN_DISJOINT_ORIGIN",
+    "details": {
+      "hash_collisions_final_test": 0,
+      "hash_collisions_full_calib": 0,
+      "speaker_overlap_final_test": [],
+      "speaker_overlap_full_calib": [],
+      "filename_overlap_final_test": []
+    }
+  }
+}

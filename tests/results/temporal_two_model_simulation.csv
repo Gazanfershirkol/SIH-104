@@ -1,0 +1,76 @@
+policy,strategy,dataset,windows,state1_continue,state2_block,state3_verify_aa_high,state4_verify_n2_high,block_pct,verify_pct,continue_pct,suspicious_pct,miss_pct,phase,note
+TEMPORAL,single,REAL,-,288,17,603,0,1.87,66.41,31.72,68.28,31.72,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,maj3,REAL,3,288,17,603,0,1.87,66.41,31.72,68.28,31.72,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,maj5,REAL,5,288,17,603,0,1.87,66.41,31.72,68.28,31.72,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,consec2,REAL,2,288,11,609,0,1.21,67.07,31.72,68.28,31.72,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,consec3,REAL,3,288,5,615,0,0.55,67.73,31.72,68.28,31.72,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,consec4,REAL,4,288,0,620,0,0.0,68.28,31.72,68.28,31.72,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,consec5,REAL,5,288,0,620,0,0.0,68.28,31.72,68.28,31.72,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,disc2,REAL,2,467,11,430,0,1.21,47.36,51.43,48.57,51.43,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,disc3,REAL,3,732,5,171,0,0.55,18.83,80.62,19.38,80.62,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,disc4,REAL,4,856,0,52,0,0.0,5.73,94.27,5.73,94.27,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,med3,REAL,3,288,17,603,0,1.87,66.41,31.72,68.28,31.72,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,med5,REAL,5,288,17,603,0,1.87,66.41,31.72,68.28,31.72,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,aasist_only,REAL,-,320,588,0,0,64.76,0.0,35.24,64.76,35.24,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,single,REAL,-,294,17,597,0,1.9,65.7,32.41,67.59,32.41,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,maj3,REAL,3,284,16,608,0,1.77,67.0,31.23,68.77,31.23,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,maj5,REAL,5,283,16,609,0,1.77,67.09,31.14,68.86,31.14,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,consec2,REAL,2,274,9,625,0,0.99,68.84,30.17,69.83,30.17,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,consec3,REAL,3,274,4,630,0,0.41,69.42,30.17,69.83,30.17,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,disc2,REAL,2,486,9,413,0,0.99,45.54,53.47,46.53,53.47,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,disc3,REAL,3,744,4,160,0,0.41,17.62,81.98,18.02,81.98,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,med3,REAL,3,294,17,597,0,1.87,65.76,32.37,67.63,32.37,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,single,ATTACK_POOL,-,18,348,193,0,62.25,34.53,3.22,96.78,3.22,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,maj3,ATTACK_POOL,3,18,348,193,0,62.25,34.53,3.22,96.78,3.22,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,maj5,ATTACK_POOL,5,18,348,193,0,62.25,34.53,3.22,96.78,3.22,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,consec2,ATTACK_POOL,2,18,224,317,0,40.07,56.71,3.22,96.78,3.22,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,consec3,ATTACK_POOL,3,18,140,401,0,25.04,71.74,3.22,96.78,3.22,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,consec4,ATTACK_POOL,4,18,61,480,0,10.91,85.87,3.22,96.78,3.22,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,consec5,ATTACK_POOL,5,18,7,534,0,1.25,95.53,3.22,96.78,3.22,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,disc2,ATTACK_POOL,2,233,224,102,0,40.07,18.25,41.68,58.32,41.68,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,disc3,ATTACK_POOL,3,370,140,49,0,25.04,8.77,66.19,33.81,66.19,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,disc4,ATTACK_POOL,4,471,61,27,0,10.91,4.83,84.26,15.74,84.26,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,med3,ATTACK_POOL,3,18,348,193,0,62.25,34.53,3.22,96.78,3.22,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,med5,ATTACK_POOL,5,18,348,193,0,62.25,34.53,3.22,96.78,3.22,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,aasist_only,ATTACK_POOL,-,145,414,0,0,74.06,0.0,25.94,74.06,25.94,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,single,ATTACK_POOL,-,20,345,195,0,61.64,34.83,3.53,96.47,3.53,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,maj3,ATTACK_POOL,3,18,339,202,0,60.62,36.21,3.18,96.82,3.18,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,maj5,ATTACK_POOL,5,17,337,205,0,60.27,36.63,3.1,96.9,3.1,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,consec2,ATTACK_POOL,2,16,214,329,0,38.24,58.92,2.83,97.17,2.83,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,consec3,ATTACK_POOL,3,16,127,416,0,22.74,74.43,2.83,97.17,2.83,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,disc2,ATTACK_POOL,2,251,214,94,0,38.24,16.89,44.87,55.13,44.87,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,disc3,ATTACK_POOL,3,392,127,40,0,22.74,7.08,70.18,29.82,70.18,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,med3,ATTACK_POOL,3,20,346,193,0,61.89,34.58,3.53,96.47,3.53,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,single,GENUINE_CONTROLS,-,58,1,59,0,0.85,50.0,49.15,50.85,49.15,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,maj3,GENUINE_CONTROLS,3,58,1,59,0,0.85,50.0,49.15,50.85,49.15,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,maj5,GENUINE_CONTROLS,5,58,1,59,0,0.85,50.0,49.15,50.85,49.15,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,consec2,GENUINE_CONTROLS,2,58,0,60,0,0.0,50.85,49.15,50.85,49.15,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,consec3,GENUINE_CONTROLS,3,58,0,60,0,0.0,50.85,49.15,50.85,49.15,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,consec4,GENUINE_CONTROLS,4,58,0,60,0,0.0,50.85,49.15,50.85,49.15,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,consec5,GENUINE_CONTROLS,5,58,0,60,0,0.0,50.85,49.15,50.85,49.15,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,disc2,GENUINE_CONTROLS,2,67,0,51,0,0.0,43.22,56.78,43.22,56.78,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,disc3,GENUINE_CONTROLS,3,69,0,49,0,0.0,41.53,58.47,41.53,58.47,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,disc4,GENUINE_CONTROLS,4,77,0,41,0,0.0,34.75,65.25,34.75,65.25,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,med3,GENUINE_CONTROLS,3,58,1,59,0,0.85,50.0,49.15,50.85,49.15,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,med5,GENUINE_CONTROLS,5,58,1,59,0,0.85,50.0,49.15,50.85,49.15,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,aasist_only,GENUINE_CONTROLS,-,58,60,0,0,50.85,0.0,49.15,50.85,49.15,PhaseA,steady-state pseudo-sequence (constant file margins)
+TEMPORAL,single,GENUINE_CONTROLS,-,59,1,58,0,0.91,49.16,49.93,50.07,49.93,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,maj3,GENUINE_CONTROLS,3,59,1,58,0,0.85,49.2,49.95,50.05,49.95,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,maj5,GENUINE_CONTROLS,5,58,1,59,0,0.85,50.28,48.87,51.13,48.87,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,consec2,GENUINE_CONTROLS,2,53,0,65,0,0.0,55.44,44.56,55.44,44.56,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,consec3,GENUINE_CONTROLS,3,53,0,65,0,0.0,55.44,44.56,55.44,44.56,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,disc2,GENUINE_CONTROLS,2,68,0,50,0,0.0,42.36,57.64,42.36,57.64,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,disc3,GENUINE_CONTROLS,3,73,0,45,0,0.0,38.11,61.89,38.11,61.89,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,med3,GENUINE_CONTROLS,3,60,1,57,0,0.85,48.57,50.58,49.42,50.58,PhaseB,synthetic Gaussian noise sigma=0.75
+TEMPORAL,single,bengali,-,19,2,55,0,2.63,72.37,25.0,75.0,25.0,PhaseA,language breakdown
+TEMPORAL,single,gujarati,-,19,0,60,0,0.0,75.95,24.05,75.95,24.05,PhaseA,language breakdown
+TEMPORAL,single,hindi,-,27,2,51,0,2.5,63.75,33.75,66.25,33.75,PhaseA,language breakdown
+TEMPORAL,single,kannada,-,35,1,43,0,1.27,54.43,44.3,55.7,44.3,PhaseA,language breakdown
+TEMPORAL,single,malayalam,-,20,1,43,0,1.56,67.19,31.25,68.75,31.25,PhaseA,language breakdown
+TEMPORAL,single,marathi,-,26,0,52,0,0.0,66.67,33.33,66.67,33.33,PhaseA,language breakdown
+TEMPORAL,single,odia,-,19,2,39,0,3.33,65.0,31.67,68.33,31.67,PhaseA,language breakdown
+TEMPORAL,single,punjabi,-,21,1,56,0,1.28,71.79,26.92,73.08,26.92,PhaseA,language breakdown
+TEMPORAL,single,sanskrit,-,35,0,45,0,0.0,56.25,43.75,56.25,43.75,PhaseA,language breakdown
+TEMPORAL,single,tamil,-,10,6,64,0,7.5,80.0,12.5,87.5,12.5,PhaseA,language breakdown
+TEMPORAL,single,telugu,-,24,1,53,0,1.28,67.95,30.77,69.23,30.77,PhaseA,language breakdown
+TEMPORAL,single,urdu,-,33,1,42,0,1.32,55.26,43.42,56.58,43.42,PhaseA,language breakdown

@@ -1,0 +1,124 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "VeylixExternalSampleManifestSchema",
+  "description": "Formal 22-column specification for Veylix external audio sample manifests across CALIBRATION, FINAL_TEST, EXTERNAL_VALIDATION, and STRESS_TEST populations.",
+  "type": "object",
+  "required": [
+    "sample_id",
+    "audio_path",
+    "sha256",
+    "label",
+    "speaker_id",
+    "speaker_group",
+    "language",
+    "generator",
+    "generator_family",
+    "attack_family",
+    "codec",
+    "channel_condition",
+    "rtc_condition",
+    "recording_condition",
+    "source_dataset",
+    "source_url",
+    "source_split",
+    "license",
+    "provenance",
+    "intended_use",
+    "contamination_status",
+    "notes"
+  ],
+  "properties": {
+    "sample_id": {
+      "type": "string",
+      "description": "Unique identifier for the sample within Veylix manifests"
+    },
+    "audio_path": {
+      "type": "string",
+      "description": "Absolute or canonical repository-relative path to audio file"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$",
+      "description": "Cryptographic SHA-256 digest of original unmodified audio file"
+    },
+    "label": {
+      "type": "string",
+      "enum": ["genuine", "spoof"],
+      "description": "Binary ground truth classification"
+    },
+    "speaker_id": {
+      "type": "string",
+      "description": "Anonymized or official dataset speaker identifier"
+    },
+    "speaker_group": {
+      "type": "string",
+      "description": "Cohort or partition grouping of speaker (e.g. target, non-target, eval, dev)"
+    },
+    "language": {
+      "type": "string",
+      "description": "ISO 639-1 or ISO 639-3 language code or canonical language name"
+    },
+    "generator": {
+      "type": "string",
+      "description": "Specific synthesis architecture or 'none' for genuine speech"
+    },
+    "generator_family": {
+      "type": "string",
+      "description": "Family classification: 'none', 'neural_vocoder', 'diffusion', 'autoregressive_tts', 'voice_conversion', 'neural_audio_codec', 'adversarial', 'commercial_clone'"
+    },
+    "attack_family": {
+      "type": "string",
+      "description": "Attack classification: 'genuine', 'tts', 'vc', 'replay', 'nac_resynthesis', 'adversarial'"
+    },
+    "codec": {
+      "type": "string",
+      "description": "Audio container and compression format: 'wav_pcm_16k', 'aac_m4a', 'opus', 'mp3', 'flac'"
+    },
+    "channel_condition": {
+      "type": "string",
+      "description": "Acoustic channel: 'clean_studio', 'near_field', 'far_field', 'crowdsourced', 'telephone', 'rtc_transcoded'"
+    },
+    "rtc_condition": {
+      "type": "string",
+      "description": "RTC degradation condition: 'none', 'zoom', 'teams', 'webrtc_simulated', 'packet_loss_10pct', 'jitter_50ms'"
+    },
+    "recording_condition": {
+      "type": "string",
+      "description": "Physical environment: 'studio', 'clean_room', 'office_noise', 'cafeteria', 'synthetic_reverb'"
+    },
+    "source_dataset": {
+      "type": "string",
+      "description": "Canonical dataset name: 'LRLspoof', 'Kathbath', 'RTCFake', 'In-The-Wild', 'ASVspoof5', 'LibriSeVoc'"
+    },
+    "source_url": {
+      "type": "string",
+      "description": "Canonical URL, Hugging Face repo ID, or Zenodo DOI"
+    },
+    "source_split": {
+      "type": "string",
+      "description": "Split in original upstream source: 'train', 'dev', 'eval', 'test_known', 'test_unknown'"
+    },
+    "license": {
+      "type": "string",
+      "description": "Dataset license: 'MIT', 'CC0-1.0', 'CC-BY-NC-4.0', 'CC-BY-SA-4.0', 'ODC-By-1.0'"
+    },
+    "provenance": {
+      "type": "string",
+      "description": "Detailed provenance trace of the sample"
+    },
+    "intended_use": {
+      "type": "string",
+      "enum": ["CALIBRATION", "FINAL_TEST", "EXTERNAL_VALIDATION", "STRESS_TEST"],
+      "description": "Strict mutually exclusive population role within Veylix"
+    },
+    "contamination_status": {
+      "type": "string",
+      "enum": ["VERIFIED_CLEAN", "CONTAMINATED_FINAL_TEST", "CONTAMINATED_SPEAKER", "UNKNOWN"],
+      "description": "Contamination assessment status against locked evaluation cohorts"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Forensic audit notes or sample-specific observations"
+    }
+  }
+}

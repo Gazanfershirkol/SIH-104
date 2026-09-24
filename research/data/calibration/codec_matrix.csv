@@ -1,0 +1,9 @@
+original_codec,analysis_codec,split,count,note
+aac_m4a,wav_pcm_16k,FINAL_TEST,1492,Generic codec annotation from FINAL_TEST; rate inferred from context
+aac_m4a_16k,wav_pcm_16k,DEV_CALIBRATION,600,AAC/M4A 16kHz — requires container decode; no resampling needed
+flac,wav_pcm_16k,FINAL_TEST,3,FLAC lossless — requires decode
+mp3,wav_pcm_16k,FINAL_TEST,50,MP3 — requires decode; rate unknown
+wav_ieee_float_24k,wav_pcm_16k,DEV_CALIBRATION,400,IEEE Float32 24kHz — requires soundfile/librosa decode + 24→16kHz resample
+wav_pcm,wav_pcm_16k,FINAL_TEST,505,Generic codec annotation from FINAL_TEST; rate inferred from context
+wav_pcm_16k,wav_pcm_16k,DEV_CALIBRATION,11,Standard PCM 16kHz — native inference format; no conversion needed
+wav_pcm_24k,wav_pcm_16k,DEV_CALIBRATION,1400,Standard PCM 24kHz — requires 24→16kHz resample only

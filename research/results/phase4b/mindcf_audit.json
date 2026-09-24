@@ -1,0 +1,90 @@
+{
+  "in_the_wild": {
+    "aasist": {
+      "previous_veylix": {
+        "min_dcf": 0.00955,
+        "tau_min_dcf": 9.256586074829102,
+        "Ptarget": 0.01,
+        "Cmiss": 1.0,
+        "Cfa": 1.0,
+        "is_normalized": false
+      },
+      "official_asvspoof5": {
+        "min_dcf": 0.9549999999999998,
+        "tau_min_dcf": -9.256586074829102,
+        "min_c_det_unnormalized": 0.47750000000000037,
+        "c_def_denominator": 0.5000000000000004,
+        "Pspoof": 0.05,
+        "ptarget": 0.95,
+        "Cmiss": 1.0,
+        "Cfa": 10.0
+      },
+      "mathematical_discrepancy_factor": 100.0
+    },
+    "rawgat_st": {
+      "previous_veylix": {
+        "min_dcf": 0.00975,
+        "tau_min_dcf": 15.240070343017578,
+        "Ptarget": 0.01,
+        "Cmiss": 1.0,
+        "Cfa": 1.0,
+        "is_normalized": false
+      },
+      "official_asvspoof5": {
+        "min_dcf": 0.975,
+        "tau_min_dcf": -15.240070343017578,
+        "min_c_det_unnormalized": 0.48750000000000043,
+        "c_def_denominator": 0.5000000000000004,
+        "Pspoof": 0.05,
+        "ptarget": 0.95,
+        "Cmiss": 1.0,
+        "Cfa": 10.0
+      },
+      "mathematical_discrepancy_factor": 100.0
+    }
+  },
+  "asvspoof5": {
+    "aasist": {
+      "previous_veylix": {
+        "min_dcf": 0.009250000000000001,
+        "tau_min_dcf": 10.65382957458496,
+        "Ptarget": 0.01,
+        "Cmiss": 1.0,
+        "Cfa": 1.0,
+        "is_normalized": false
+      },
+      "official_asvspoof5": {
+        "min_dcf": 0.7759999999999999,
+        "tau_min_dcf": -6.703104257583618,
+        "min_c_det_unnormalized": 0.3880000000000003,
+        "c_def_denominator": 0.5000000000000004,
+        "Pspoof": 0.05,
+        "ptarget": 0.95,
+        "Cmiss": 1.0,
+        "Cfa": 10.0
+      },
+      "mathematical_discrepancy_factor": 83.89
+    },
+    "rawgat_st": {
+      "previous_veylix": {
+        "min_dcf": 0.00975,
+        "tau_min_dcf": 23.52836513519287,
+        "Ptarget": 0.01,
+        "Cmiss": 1.0,
+        "Cfa": 1.0,
+        "is_normalized": false
+      },
+      "official_asvspoof5": {
+        "min_dcf": 0.7334999999999998,
+        "tau_min_dcf": -11.532941341400146,
+        "min_c_det_unnormalized": 0.36675000000000024,
+        "c_def_denominator": 0.5000000000000004,
+        "Pspoof": 0.05,
+        "ptarget": 0.95,
+        "Cmiss": 1.0,
+        "Cfa": 10.0
+      },
+      "mathematical_discrepancy_factor": 75.23
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import logging
 import math
 import shutil
 import subprocess
@@ -5,12 +6,19 @@ from pathlib import Path
 import time
 from typing import Any, Dict, Optional, Tuple
 
+logger = logging.getLogger(__name__)
+
 import numpy as np
 import soundfile as sf
 
-from ..config import is_two_model_policy_enabled, voxshield_two_model_mode
+from ..config import (
+    get_max_audio_duration_s,
+    is_two_model_policy_enabled,
+    voxshield_two_model_mode,
+)
 from . import arbitration_policy
 from .aasist_detector import AASISTDetector
+from .detector_interface import BaseDetector, DetectorEvidence
 from .nes2net_client import Nes2NetClient
 from .speaker_verifier import SpeakerVerifier
 from .voxshield_engine import VoxShieldEngine
@@ -33,6 +41,7 @@ class AnalysisService:
         speaker_verifier: Optional[SpeakerVerifier] = None,
         voxshield_engine: Optional[VoxShieldEngine] = None,
         nes2net_client: Optional[Nes2NetClient] = None,
+        rawgat_detector: Optional[BaseDetector] = None,
     ):
         print("Initializing AnalysisService...")
         self.aasist = aasist_detector or AASISTDetector()
@@ -54,6 +63,17 @@ class AnalysisService:
                     print(f"[VOXSHIELD_SHADOW] sidecar start failed: {exc}")
         else:
             self.nes2net = None
+
+        # Phase 3D: optional secondary detector (server-side only; NOT API-client-controlled).
+        # When set, its DetectorEvidence is appended as rawgat_shadow telemetry.
+        # It does NOT replace AASIST, does NOT affect the risk decision, and is NOT
+        # wired into the WebSocket stream. Detector choice is internal and trusted.
+        if rawgat_detector is not None and not isinstance(rawgat_detector, BaseDetector):
+            raise TypeError(
+                "rawgat_detector must be a BaseDetector implementation, "
+                f"got {type(rawgat_detector).__name__!r}."
+            )
+        self._rawgat: Optional[BaseDetector] = rawgat_detector
 
         print("AnalysisService initialized successfully.")
 
@@ -137,6 +157,18 @@ class AnalysisService:
                 target_sr=target_sr,
             ).astype(np.float32)
 
+        # Enforce maximum audio duration limit (Phase 3C security)
+        max_duration = get_max_audio_duration_s()
+        duration_s = float(len(audio)) / float(target_sr)
+        if duration_s > max_duration:
+            raise ValueError(
+                f"Audio duration ({duration_s:.1f}s) exceeds maximum allowed limit ({max_duration:.1f}s)."
+            )
+
+        # Enforce finite values (reject NaN / Inf early)
+        if not np.all(np.isfinite(audio)):
+            raise ValueError("Audio contains NaN or Inf values.")
+
         return audio, target_sr
 
     @staticmethod
@@ -181,6 +213,35 @@ class AnalysisService:
             context_risk=float(context_risk),
         )
         t3 = time.perf_counter()
+
+        # 4a. Phase 3D: Optional secondary detector shadow telemetry.
+        #     Runs ONLY when a BaseDetector was injected at construction time.
+        #     Result is ADDITIVE: never replaces AASIST output or the risk decision.
+        #     Not wired into WebSocket streaming (streaming_service calls analyze_audio
+        #     via the singleton which has no rawgat injected by default).
+        rawgat_shadow: Optional[Dict[str, Any]] = None
+        if self._rawgat is not None:
+            try:
+                ev: DetectorEvidence = self._rawgat.analyze(audio)
+                rawgat_shadow = {
+                    "detector_name": ev.detector_name,
+                    "spoof_score": round(ev.spoof_score, 4),
+                    "spoof_logit": round(ev.spoof_logit, 4),
+                    "bona_fide_logit": round(ev.bona_fide_logit, 4),
+                    "margin": round(ev.margin, 4),
+                    "inference_ms": round(ev.inference_ms, 2),
+                    "model_id": ev.model_id,
+                    "available": True,
+                }
+            except Exception:
+                # Never let secondary detector failure break the production path.
+                # Security: never log raw exceptions, paths, tracebacks, or env details.
+                logger.warning("RawGAT shadow inference failed: DETECTOR_INFERENCE_FAILED")
+                rawgat_shadow = {
+                    "available": False,
+                    "status": "error",
+                    "error_code": "DETECTOR_INFERENCE_FAILED",
+                }
 
         # 4. Phase 2/4 arbitration telemetry (additive; NEVER replaces engine output).
         #    The existing engine remains authoritative. We append:
@@ -257,6 +318,8 @@ class AnalysisService:
         if shadow_nes2net is not None and shadow_arbitration is not None:
             result["nes2net"] = shadow_nes2net
             result["arbitration"] = shadow_arbitration
+        if rawgat_shadow is not None:
+            result["rawgat_shadow"] = rawgat_shadow
         return result
 
     def analyze_file(

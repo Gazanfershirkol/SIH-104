@@ -1,0 +1,77 @@
+VOXSHIELD PHASE 2A - CANDIDATE #1 (FAKE-MAMBA) - SCIENTIFIC DECISION
+========================================================================
+Branch: research/single-detector-selection
+Protected checkpoint: 77548f0 (voxshield-research-baseline-2026-09-14)
+Date: 2026-09-14
+
+CANDIDATE: Fake-Mamba (ASRU 2025; arXiv 2508.09294)
+
+RESULTS OF STEP 1 (model identification) AND STEP 2 (hardware feasibility)
+are recorded in:
+   tests/results/fake_mamba_model_identification.txt
+   tests/results/fake_mamba_hardware_feasibility.txt
+
+KEY FINDING (verified, not assumed)
+   - The official repository (github.com/xuanxixi/Fake-Mamba) does NOT publish
+     a trained detector checkpoint. GitHub API: 0 releases, 0 tags; recursive
+     git tree contains NO weight files; no LICENSE file. HuggingFace has no
+     Fake-Mamba audio model.
+   - The only downloadable pretrained artifact is the XLS-R 300M self-supervised
+     backbone (fairseq xlsr2_300m.pt, ~1.2 GB), which is a speech feature
+     extractor, NOT a deepfake detector. The Fake-Mamba DETECTOR (fine-tuned
+     XLS-R + PN-BiMamba + 2-class head) exists only as the authors' private
+     training output and CANNOT be reproduced without training on ASVspoof2019 LA.
+   - Training is explicitly FORBIDDEN in this phase ("Do NOT start model
+     training"). Therefore no legitimate path exists to obtain real detector
+     weights for local evaluation in this phase.
+
+WHAT MUST NOT HAPPEN
+   - Do not treat the XLS-R 300M backbone as "Fake-Mamba" and do not evaluate a
+     randomly-initialized PN-BiMamba head. Such an evaluation would produce
+     random scores, a meaningless comparison to the frozen AASIST baseline, and
+     a misleading scientific record. Paper-reported EERs (0.97/1.74/5.85) are
+     paper claims, not local evidence, and cannot be reproduced here.
+
+DECISION RULE APPLICATION (per the research protocol)
+   1. meaningful improvement over AASIST:  NOT MEASURABLE (no weights)
+   2. acceptable failure rate:              NOT MEASURABLE (no weights)
+   3. acceptable inference latency:         NOT MEASURABLE (no weights)
+   4. acceptable RTX 2050 footprint:        PLAUSIBLE (fp16 batch-1 ~2.5-3.5 GB,
+                                             info-only, unverified)
+   5. no catastrophic failures:             NOT MEASURABLE (no weights)
+   6. feasible integration as ONE detector: NOT DEMONSTRATED (no weights; legacy
+                                             pinned stack py3.7/torch1.12/fairseq
+                                             snapshot; no LICENSE)
+
+CANDIDATE VERDICT: NOT VIABLE AT THIS TIME
+   - Fake-Mamba is a "NO-GO" for candidate evaluation in Phase 2A purely because
+     the trained detector checkpoint is not publicly available and training is
+     forbidden. This is a checkpoint-availability blocking, not a scientific
+     disqualification.
+   - The model design (XLS-R front-end + BiMamba, native torch) is architecturally
+     plausible and GPU-feasible in isolation, but absent its weights it cannot be
+     compared against the frozen AASIST baseline.
+
+CONSEQUENTLY, PHASE 2A STEPS 3-8 FOR FAKE-MAMBA ARE DOCUMENTED AS BLOCKED (NO-OP):
+   - Step 3 (isolated env E:\VoxShieldResearch\environments\fake_mamba): NOT
+     CREATED - no weights exist to run; installing the legacy stack + 1.2 GB
+     backbone download with nothing to load would be waste + misleading.
+   - Step 4 (smoke test) / Step 5 (adapter fake_mamba_adapter.py) / Step 6 (2050
+     identical evaluation) / Step 7 (scores/baseline/comparison outputs) /
+     Step 8 (condition analysis): NOT RUN - would require the (nonexistent)
+     detector checkpoint; outputs would be fabricated random scores.
+   - No output files under tests/results/model_selection_fakemamba* were created
+     for the same reason; creating them would violate the no-fabrication rule.
+
+RECOMMENDED NEXT RESEARCH STEP
+   1. Before retrying Fake-Mamba, obtain the trained detector checkpoint from
+      the authors (GitHub issue on xuanxixi/Fake-Mamba or contact the UEF
+      Speech Group), AND clarify derivative-license terms (repo has no LICENSE).
+      Re-run this triage only if real weights are provided.
+   2. Meanwhile, proceed to the NEXT candidate that ships an actual pretrained
+      detector checkpoint, and run the identical 2050-sample evaluation against
+      the frozen AASIST baseline.
+
+DO NOT integrate Fake-Mamba into production. Do NOT replace AASIST. Do NOT edit
+FastAPI/WebSocket/frontend. No commit/push. Existing untracked artifacts left
+untouched.

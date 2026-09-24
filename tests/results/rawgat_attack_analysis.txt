@@ -1,0 +1,18 @@
+VOXSHIELD PHASE 2B - RAWGAT-ST ATTACK FAMILY ANALYSIS (STEP 5)
+================================================================================
+All attack families present contain ONLY spoof rows -> no per-family EER
+is invented. FN counts use the RESEARCH EER operating threshold (tau=6.1036, from STEP 2) unless noted.
+
+ attack_family | n  | mean_spoof | median_spoof | FN@EERtau | FN@FAR1%tau
+ ----------------------------------------------------------------------------------------------
+ synthetic     |  186 |       17.853 |        18.629 |        1 |       31
+ tts_diffwave  |  221 |        7.230 |         7.859 |       84 |      217
+ spoof         |   27 |       12.807 |        16.103 |        5 |       12
+ identity_clone |    5 |       13.612 |        13.012 |        0 |        4
+ vc_xtts       |    1 |       17.223 |        17.223 |        0 |        0
+
+Limitations:
+  - single-class per family; only FN rates (not EER) are computable.
+  - identity_clone (n=5) and vc_xtts (n=1) are too small to characterize.
+  - spoof (n=27) and synthetic (n=186) families mix generators without
+    separate per-generator tags in the frozen manifest.

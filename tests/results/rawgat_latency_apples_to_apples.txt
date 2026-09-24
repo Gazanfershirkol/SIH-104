@@ -1,0 +1,14 @@
+APPLE-TO-APPLE LATENCY SUPPLEMENT (STEP 7) - RTX 2050
+================================================================================
+input: genuine_dev_01.wav pre-padded/truncated 16k mono 64600 samples
+loop: warm calls only (5 warmup discarded), onnxruntime CUDA vs torch CUDA
+
+AASIST  warm n=60: median 100.19 ms | p95 149.23 | p99 179.10 | mean 104.93
+RawGAT warm n=60: median 83.23 ms | p95 112.11 | p99 127.52 | mean 84.96
+RawGAT warm steady-state (drop first 10): median 81.65 ms | p95 114.04 | p99 129.01
+RawGAT ASYNC launch+copy (Phase 2A method, no sync): median 75.74 ms
+
+CORRECTION NOTICE: the Phase 2A headline '10.82 ms' for RawGAT was the
+CPU-side cost of tensor creation + kernel launch WITHOUT GPU sync; it does
+NOT equal the onnxruntime '87.27 ms' (which is GPU-synchronized). True
+apples-to-apples ratio is RawGAT ~0.83x the AASIST warm latency, not 8.1x. RawGAT true median 81.6-83.2 ms vs AASIST 100.2 ms - still faster, same order of magnitude.

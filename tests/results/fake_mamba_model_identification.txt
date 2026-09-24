@@ -1,0 +1,99 @@
+VOXSHIELD PHASE 2A - CANDIDATE #1 (FAKE-MAMBA) - MODEL IDENTIFICATION
+========================================================================
+Branch: research/single-detector-selection
+Protected checkpoint: 77548f0 (voxshield-research-baseline-2026-09-14)
+Date: 2026-09-14
+Status: STEP 1 COMPLETE - TRAINED DETECTOR CHECKPOINT NOT PUBLICLY AVAILABLE
+
+1. OFFICIAL REPOSITORY
+   - github.com/xuanxixi/Fake-Mamba  (xuanxixi/Fake-Mamba)
+   - IEEE ASRU 2025 official PyTorch implementation
+   - Paper: arXiv 2508.09294 (v1), DOI 10.1109/ASRU65441.2025.11434679
+     "Fake-Mamba: Real-Time Speech Deepfake Detection Using Bidirectional
+     Mamba as Self-Attention's Alternative" (Xuan, Zhu, Zhang, Lin, Kinnunen)
+   - Default branch: main
+   - Repo main commit (quoted at inspection time): e966d2f317b187f474d8b2d54b7e0f9d0a124ba0
+   - Repo created 2025-08-06; last push 2026-04-17
+
+2. PRETRAINED CHECKPOINT AVAILABILITY (VERIFIED, not assumed)
+   - GitHub API: releases = 0, tags = 0.
+   - Recursive git tree (21 files): NO model-weight files (.pth/.pt/.ckpt/.safetensors).
+     Only code + fairseq-a54021305d6b3c4c5959ac9395135f63202db8f1.zip (5.6 MB,
+     fairseq library source snapshot, NOT weights) + pointer to XLS-R download.
+   - README "Pre-trained wav2vec 2.0 XLS-R (300M)" links ONLY the XLS-R 300M
+     self-supervised backbone (fairseq xlsr2_300m.pt), which is a speech
+     representation model, NOT a deepfake detector.
+   - README "Results using pre-trained model" (EER 1.74 / 0.97 / 5.85) are the
+     AUTHORS' REPORTED numbers from their own trained weights; no weights link.
+   - HuggingFace search "Fake-Mamba": 1 unrelated result
+     (alamgirqazi/mamba_130m_fake_syrian_classification - an LLM text classifier,
+     not Fake-Mamba audio detector).
+   - CONCLUSION: No official trained detector checkpoint is downloadable.
+     The detector weights can only be obtained by training (README "Training
+     model" trains on ASVspoof2019 LA) or by requesting them from the authors.
+
+3. LICENSE
+   - No LICENSE file in repo (GitHub API license field empty).
+   - No explicit open-source license granted for the code/checkpoint.
+   - Dependencies: fairseq (MIT, but pinned to a bundled 2021 snapshot zip),
+     XLS-R 300M weights (fairseq MIT-style per fairseq), torch.
+   - Integration/redistribution basis is therefore UNCLEAR - a legal/rights
+     question independent of scientific merit.
+
+4. MODEL ARCHITECTURE (from model.py / arXiv 2508.09294)
+   - Front-end: pretrained XLS-R 300M (wav2vec 2.0 architecture, fairseq
+     checkpoint) - SSLModel wraps fairseq checkpoint_utils.load_model_ensemble.
+   - Linear projection: SSL 1024 -> args.emb_size = 144.
+   - BatchNorm2d + SELU pre-processing.
+   - Encoder: PN-BiMamba, dim=144, depth=7 (Fake-Mamba-L; paper default;
+     S variant depth=4), SSM expansion factor 16.
+   - Attention pooling over time -> 144-dim utterance vector.
+   - Classification head: Linear(144 -> 2) (real/bona-fide vs fake/spoof).
+   - Variants present: TransBiMamba, ConBiMamba, PN-BiMamba; also XLSR_Transformer,
+     XLSR_Conformer, ML_Mamba in the same repo file.
+
+5. INPUT CONTRACT
+   - Sample rate: 16 kHz.
+   - Channels: mono (single channel; code extracts channel 0 if 3-D input).
+   - Window: fixed-length training segments of 4.175 s = 66,800 samples at 16 kHz
+     (configurable via --max_seconds in main_fixed_len.py for evaluation).
+   - Input tensor to forward: (batch, samples) or (batch, samples, channels).
+
+6. OUTPUT / SCORE CONTRACT
+   - fc5 outputs 2 class logits (index for bona-fide and index for spoof).
+   - The repo writes score.txt files and computes EER; the exact score used
+     (logit difference vs softmax) and the class-index polarity are only
+     meaningful for a REAL trained checkpoint.
+   - Because no trained weights exist publicly, the score polarity cannot be
+     established from artifacts alone.
+
+7. INFERENCE DEPENDENCIES (per repo README/requirements.txt)
+   - python 3.7, torch 1.12.1, torchaudio 0.12.1, torchvision 0.13.1 (pinned legacy)
+   - fairseq snapshot zip bundled in repo (installed editable)
+   - librosa 0.9.1, numpy 1.21.6, numba 0.56.4, pandas, tensorboardX 2.5,
+     protobuf 3.20.*, "conformer"
+   - BiMamba implemented with native torch (modules.py imports only torch) -> no
+     mamba-ssm/causal-conv1d CUDA kernel build required (Windows-plausible).
+   - PyTorch compatibility: README pins torch 1.12.1 (2022). torchaudio 2.x
+     removed/renamed APIs used by that generation (notably older fairseq utils);
+     the pinned stack predates the project's torch 2.14.0+cu130 by 4+ years.
+
+8. DETECTOR VS SPEECH BACKbone - ANSWER
+   - The XLS-R 300M checkpoint alone is NOT a detector; it emits self-supervised
+     speech features. The Fake-Mamba DETECTOR = XLS-R (fine-tuned) + projections
+     + PN-BiMamba + pooling + 2-class head, with weights produced ONLY by the
+     authors' training script on ASVspoof2019 LA.
+   - Those detector weights are not published. Therefore NO downloadable artifact
+     constitutes the Fake-Mamba detector.
+
+SCIENTIFIC STATEMENT
+   - Paper-reported EER (0.97% LA / 1.74% DF / 5.85% ITW) cannot be reproduced or
+     independently verified locally without the trained detector weights.
+   - Per the research protocol, paper numbers are NOT treated as local evidence.
+
+EXTRACT (commands used)
+   - git fetch-repo metadata: api.github.com/repos/xuanxixi/Fake-Mamba (releases/tags)
+   - tree: api.github.com/repos/xuanxixi/Fake-Mamba/git/trees/main?recursive=1
+   - README: raw.githubusercontent.com/xuanxixi/Fake-Mamba/main/README.md
+   - modules.py imports: raw.githubusercontent.com/xuanxixi/Fake-Mamba/main/modules.py
+   - HF search: huggingface.co/api/models?search=Fake-Mamba

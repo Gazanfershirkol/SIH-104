@@ -1,0 +1,814 @@
+{
+  "in_the_wild": {
+    "dataset": "in_the_wild",
+    "n_samples": 400,
+    "genuine_count": 200,
+    "spoof_count": 200,
+    "aasist": {
+      "score_distribution": {
+        "n": 400,
+        "mean": -0.1931133189611137,
+        "median": -0.7694793939590454,
+        "p90": 6.022176432609559,
+        "min": -10.576367855072021,
+        "max": 13.423525333404541,
+        "std": 4.4531693632219485
+      },
+      "latency": {
+        "n": 400,
+        "median": 29.664750007214025,
+        "p95": 31.862554999679556,
+        "mean": 31.073711249919143,
+        "p99": 34.75741399670369
+      },
+      "eer_percent": 43.0,
+      "tau_eer": -0.7556,
+      "roc_auc": 0.6072,
+      "min_dcf": 0.0095,
+      "tau_min_dcf": 9.2566,
+      "eer_ci95_percent": [
+        37.5,
+        47.5
+      ],
+      "auc_ci95": [
+        0.5508,
+        0.663
+      ],
+      "min_dcf_ci95": [
+        0.0092,
+        0.0098
+      ],
+      "subgroup_breakdown": {
+        "2Pac": {
+          "total": 8,
+          "genuine": 0,
+          "spoof": 8,
+          "mean_genuine_score": null,
+          "mean_spoof_score": 4.8384
+        },
+        "Adam Driver": {
+          "total": 8,
+          "genuine": 8,
+          "spoof": 0,
+          "mean_genuine_score": 4.99,
+          "mean_spoof_score": null
+        },
+        "Alan Watts": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": -3.2315,
+          "mean_spoof_score": -3.7274
+        },
+        "Alec Guinness": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": -5.0191,
+          "mean_spoof_score": 0.2948
+        },
+        "Alexandria Ocasio-Cortez": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": -0.1004,
+          "mean_spoof_score": 2.5762
+        },
+        "Arnold Schwarzenegger": {
+          "total": 8,
+          "genuine": 8,
+          "spoof": 0,
+          "mean_genuine_score": -3.564,
+          "mean_spoof_score": null
+        },
+        "Ayn Rand": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": 2.8596,
+          "mean_spoof_score": -1.4729
+        },
+        "Barack Obama": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": -0.3954,
+          "mean_spoof_score": 1.0794
+        },
+        "Bernie Sanders": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": -4.5991,
+          "mean_spoof_score": 2.6758
+        },
+        "Bill Clinton": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": 3.42,
+          "mean_spoof_score": -1.4946
+        },
+        "Billie Eilish": {
+          "total": 8,
+          "genuine": 8,
+          "spoof": 0,
+          "mean_genuine_score": -4.0166,
+          "mean_spoof_score": null
+        },
+        "Boris Johnson": {
+          "total": 8,
+          "genuine": 0,
+          "spoof": 8,
+          "mean_genuine_score": null,
+          "mean_spoof_score": 1.7559
+        },
+        "Christopher Hitchens": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": -1.8591,
+          "mean_spoof_score": 4.6843
+        },
+        "Donald Trump": {
+          "total": 8,
+          "genuine": 8,
+          "spoof": 0,
+          "mean_genuine_score": -3.0766,
+          "mean_spoof_score": null
+        },
+        "Dwight Eisenhower": {
+          "total": 8,
+          "genuine": 8,
+          "spoof": 0,
+          "mean_genuine_score": -1.6499,
+          "mean_spoof_score": null
+        },
+        "FDR": {
+          "total": 8,
+          "genuine": 0,
+          "spoof": 8,
+          "mean_genuine_score": null,
+          "mean_spoof_score": 6.4141
+        },
+        "George W. Bush": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": -1.3119,
+          "mean_spoof_score": -3.8608
+        },
+        "Gilbert Gottfried": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": -2.4746,
+          "mean_spoof_score": -0.4881
+        },
+        "JFK": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": 1.0627,
+          "mean_spoof_score": -0.4709
+        },
+        "John Cleese": {
+          "total": 8,
+          "genuine": 0,
+          "spoof": 8,
+          "mean_genuine_score": null,
+          "mean_spoof_score": -0.9527
+        },
+        "Louis Farrakhan": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": -3.1378,
+          "mean_spoof_score": 2.2268
+        },
+        "Mark Zuckerberg": {
+          "total": 8,
+          "genuine": 0,
+          "spoof": 8,
+          "mean_genuine_score": null,
+          "mean_spoof_score": 5.6831
+        },
+        "Martin Luther King": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": 2.0286,
+          "mean_spoof_score": 0.6307
+        },
+        "Milton Friedman": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": 3.1099,
+          "mean_spoof_score": 2.1011
+        },
+        "Nelson Mandela": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": 2.4826,
+          "mean_spoof_score": -0.6408
+        },
+        "Nick Offerman": {
+          "total": 8,
+          "genuine": 8,
+          "spoof": 0,
+          "mean_genuine_score": -6.6239,
+          "mean_spoof_score": null
+        },
+        "Orson Welles": {
+          "total": 8,
+          "genuine": 0,
+          "spoof": 8,
+          "mean_genuine_score": null,
+          "mean_spoof_score": -3.8045
+        },
+        "Queen Elizabeth II": {
+          "total": 8,
+          "genuine": 0,
+          "spoof": 8,
+          "mean_genuine_score": null,
+          "mean_spoof_score": -2.8105
+        },
+        "Richard Nixon": {
+          "total": 8,
+          "genuine": 8,
+          "spoof": 0,
+          "mean_genuine_score": 1.8772,
+          "mean_spoof_score": null
+        },
+        "Robert Kardashian": {
+          "total": 8,
+          "genuine": 8,
+          "spoof": 0,
+          "mean_genuine_score": -0.3005,
+          "mean_spoof_score": null
+        },
+        "Ronald Reagan": {
+          "total": 8,
+          "genuine": 0,
+          "spoof": 8,
+          "mean_genuine_score": null,
+          "mean_spoof_score": -0.135
+        },
+        "The Notorious B.I.G.": {
+          "total": 8,
+          "genuine": 0,
+          "spoof": 8,
+          "mean_genuine_score": null,
+          "mean_spoof_score": 2.6648
+        },
+        "Tucker Carlson": {
+          "total": 8,
+          "genuine": 8,
+          "spoof": 0,
+          "mean_genuine_score": -5.7851,
+          "mean_spoof_score": null
+        },
+        "Winston Churchill": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": -0.3448,
+          "mean_spoof_score": -1.7631
+        }
+      }
+    },
+    "rawgat_st": {
+      "score_distribution": {
+        "n": 400,
+        "mean": 2.9220163034647704,
+        "median": 3.223239004611969,
+        "p90": 10.099226236343387,
+        "min": -11.588764190673828,
+        "max": 19.232844829559326,
+        "std": 5.526413911370278
+      },
+      "latency": {
+        "n": 400,
+        "median": 48.72030000842642,
+        "p95": 49.62572499352973,
+        "mean": 48.83356275022379,
+        "p99": 50.98144400224555
+      },
+      "eer_percent": 48.5,
+      "tau_eer": 3.2653,
+      "roc_auc": 0.5251,
+      "min_dcf": 0.0097,
+      "tau_min_dcf": 15.2401,
+      "eer_ci95_percent": [
+        43.5,
+        54.0
+      ],
+      "auc_ci95": [
+        0.4669,
+        0.5835
+      ],
+      "min_dcf_ci95": [
+        0.0095,
+        0.01
+      ],
+      "subgroup_breakdown": {
+        "2Pac": {
+          "total": 8,
+          "genuine": 0,
+          "spoof": 8,
+          "mean_genuine_score": null,
+          "mean_spoof_score": 12.26
+        },
+        "Adam Driver": {
+          "total": 8,
+          "genuine": 8,
+          "spoof": 0,
+          "mean_genuine_score": 8.0621,
+          "mean_spoof_score": null
+        },
+        "Alan Watts": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": -1.8969,
+          "mean_spoof_score": -3.1229
+        },
+        "Alec Guinness": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": -1.4142,
+          "mean_spoof_score": 2.4931
+        },
+        "Alexandria Ocasio-Cortez": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": 3.6503,
+          "mean_spoof_score": 1.5033
+        },
+        "Arnold Schwarzenegger": {
+          "total": 8,
+          "genuine": 8,
+          "spoof": 0,
+          "mean_genuine_score": -1.8103,
+          "mean_spoof_score": null
+        },
+        "Ayn Rand": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": 8.147,
+          "mean_spoof_score": -2.3945
+        },
+        "Barack Obama": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": 2.7248,
+          "mean_spoof_score": 4.4842
+        },
+        "Bernie Sanders": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": 1.7732,
+          "mean_spoof_score": 2.8876
+        },
+        "Bill Clinton": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": 9.7735,
+          "mean_spoof_score": 3.1451
+        },
+        "Billie Eilish": {
+          "total": 8,
+          "genuine": 8,
+          "spoof": 0,
+          "mean_genuine_score": 0.2993,
+          "mean_spoof_score": null
+        },
+        "Boris Johnson": {
+          "total": 8,
+          "genuine": 0,
+          "spoof": 8,
+          "mean_genuine_score": null,
+          "mean_spoof_score": 5.3667
+        },
+        "Christopher Hitchens": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": -0.9658,
+          "mean_spoof_score": 8.8699
+        },
+        "Donald Trump": {
+          "total": 8,
+          "genuine": 8,
+          "spoof": 0,
+          "mean_genuine_score": 1.4085,
+          "mean_spoof_score": null
+        },
+        "Dwight Eisenhower": {
+          "total": 8,
+          "genuine": 8,
+          "spoof": 0,
+          "mean_genuine_score": 4.3103,
+          "mean_spoof_score": null
+        },
+        "FDR": {
+          "total": 8,
+          "genuine": 0,
+          "spoof": 8,
+          "mean_genuine_score": null,
+          "mean_spoof_score": 4.6198
+        },
+        "George W. Bush": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": -1.0612,
+          "mean_spoof_score": -0.5085
+        },
+        "Gilbert Gottfried": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": 1.4272,
+          "mean_spoof_score": 2.7795
+        },
+        "JFK": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": 5.6195,
+          "mean_spoof_score": 1.4075
+        },
+        "John Cleese": {
+          "total": 8,
+          "genuine": 0,
+          "spoof": 8,
+          "mean_genuine_score": null,
+          "mean_spoof_score": -0.8714
+        },
+        "Louis Farrakhan": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": -0.1588,
+          "mean_spoof_score": 8.618
+        },
+        "Mark Zuckerberg": {
+          "total": 8,
+          "genuine": 0,
+          "spoof": 8,
+          "mean_genuine_score": null,
+          "mean_spoof_score": 5.9976
+        },
+        "Martin Luther King": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": 7.2782,
+          "mean_spoof_score": 2.3347
+        },
+        "Milton Friedman": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": 5.1744,
+          "mean_spoof_score": 4.3916
+        },
+        "Nelson Mandela": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": 9.299,
+          "mean_spoof_score": 5.1605
+        },
+        "Nick Offerman": {
+          "total": 8,
+          "genuine": 8,
+          "spoof": 0,
+          "mean_genuine_score": -6.1783,
+          "mean_spoof_score": null
+        },
+        "Orson Welles": {
+          "total": 8,
+          "genuine": 0,
+          "spoof": 8,
+          "mean_genuine_score": null,
+          "mean_spoof_score": -3.055
+        },
+        "Queen Elizabeth II": {
+          "total": 8,
+          "genuine": 0,
+          "spoof": 8,
+          "mean_genuine_score": null,
+          "mean_spoof_score": -0.8052
+        },
+        "Richard Nixon": {
+          "total": 8,
+          "genuine": 8,
+          "spoof": 0,
+          "mean_genuine_score": 6.1094,
+          "mean_spoof_score": null
+        },
+        "Robert Kardashian": {
+          "total": 8,
+          "genuine": 8,
+          "spoof": 0,
+          "mean_genuine_score": 1.933,
+          "mean_spoof_score": null
+        },
+        "Ronald Reagan": {
+          "total": 8,
+          "genuine": 0,
+          "spoof": 8,
+          "mean_genuine_score": null,
+          "mean_spoof_score": 3.6188
+        },
+        "The Notorious B.I.G.": {
+          "total": 8,
+          "genuine": 0,
+          "spoof": 8,
+          "mean_genuine_score": null,
+          "mean_spoof_score": 11.597
+        },
+        "Tucker Carlson": {
+          "total": 8,
+          "genuine": 8,
+          "spoof": 0,
+          "mean_genuine_score": -3.6211,
+          "mean_spoof_score": null
+        },
+        "Winston Churchill": {
+          "total": 16,
+          "genuine": 8,
+          "spoof": 8,
+          "mean_genuine_score": 4.0019,
+          "mean_spoof_score": 1.4383
+        }
+      }
+    }
+  },
+  "asvspoof5": {
+    "dataset": "asvspoof5",
+    "n_samples": 400,
+    "genuine_count": 200,
+    "spoof_count": 200,
+    "aasist": {
+      "score_distribution": {
+        "n": 400,
+        "mean": 1.5409911041427404,
+        "median": 2.211568593978882,
+        "p90": 8.708485507965088,
+        "min": -13.933751106262207,
+        "max": 14.199481964111328,
+        "std": 5.510958135668874
+      },
+      "latency": {
+        "n": 400,
+        "median": 29.263499993248843,
+        "p95": 31.123635009862483,
+        "mean": 30.315197249874473,
+        "p99": 34.232806995860294
+      },
+      "eer_percent": 33.5,
+      "tau_eer": 2.2186,
+      "roc_auc": 0.7033,
+      "min_dcf": 0.0093,
+      "tau_min_dcf": 10.6538,
+      "eer_ci95_percent": [
+        29.5,
+        39.0
+      ],
+      "auc_ci95": [
+        0.6522,
+        0.7537
+      ],
+      "min_dcf_ci95": [
+        0.0078,
+        0.0095
+      ],
+      "subgroup_breakdown": {
+        "A09": {
+          "count": 25,
+          "mean_score": 3.0952,
+          "detection_rate_at_eer_threshold": 80.0
+        },
+        "A10": {
+          "count": 25,
+          "mean_score": 3.5056,
+          "detection_rate_at_eer_threshold": 76.0
+        },
+        "A11": {
+          "count": 25,
+          "mean_score": -1.1089,
+          "detection_rate_at_eer_threshold": 32.0
+        },
+        "A12": {
+          "count": 25,
+          "mean_score": 9.7354,
+          "detection_rate_at_eer_threshold": 100.0
+        },
+        "A13": {
+          "count": 25,
+          "mean_score": 5.8389,
+          "detection_rate_at_eer_threshold": 84.0
+        },
+        "A14": {
+          "count": 25,
+          "mean_score": 8.0697,
+          "detection_rate_at_eer_threshold": 100.0
+        },
+        "A15": {
+          "count": 25,
+          "mean_score": -1.7276,
+          "detection_rate_at_eer_threshold": 20.0
+        },
+        "A16": {
+          "count": 25,
+          "mean_score": 0.6914,
+          "detection_rate_at_eer_threshold": 40.0
+        }
+      }
+    },
+    "rawgat_st": {
+      "score_distribution": {
+        "n": 400,
+        "mean": 7.844348285775632,
+        "median": 8.781411409378052,
+        "p90": 15.554557561874393,
+        "min": -12.140780925750732,
+        "max": 27.965012550354004,
+        "std": 7.217952147449987
+      },
+      "latency": {
+        "n": 400,
+        "median": 48.43779999646358,
+        "p95": 49.33713499412988,
+        "mean": 48.596751999757544,
+        "p99": 51.11985099472803
+      },
+      "eer_percent": 34.0,
+      "tau_eer": 8.7841,
+      "roc_auc": 0.7261,
+      "min_dcf": 0.0097,
+      "tau_min_dcf": 23.5284,
+      "eer_ci95_percent": [
+        28.5,
+        39.0
+      ],
+      "auc_ci95": [
+        0.6772,
+        0.7741
+      ],
+      "min_dcf_ci95": [
+        0.0086,
+        0.0099
+      ],
+      "subgroup_breakdown": {
+        "A09": {
+          "count": 25,
+          "mean_score": 15.082,
+          "detection_rate_at_eer_threshold": 88.0
+        },
+        "A10": {
+          "count": 25,
+          "mean_score": 15.2544,
+          "detection_rate_at_eer_threshold": 100.0
+        },
+        "A11": {
+          "count": 25,
+          "mean_score": 7.741,
+          "detection_rate_at_eer_threshold": 52.0
+        },
+        "A12": {
+          "count": 25,
+          "mean_score": 11.957,
+          "detection_rate_at_eer_threshold": 88.0
+        },
+        "A13": {
+          "count": 25,
+          "mean_score": 9.8915,
+          "detection_rate_at_eer_threshold": 60.0
+        },
+        "A14": {
+          "count": 25,
+          "mean_score": 8.5298,
+          "detection_rate_at_eer_threshold": 44.0
+        },
+        "A15": {
+          "count": 25,
+          "mean_score": 8.0655,
+          "detection_rate_at_eer_threshold": 52.0
+        },
+        "A16": {
+          "count": 25,
+          "mean_score": 7.6065,
+          "detection_rate_at_eer_threshold": 44.0
+        }
+      }
+    }
+  },
+  "lrlspoof": {
+    "dataset": "lrlspoof",
+    "n_samples": 400,
+    "genuine_count": 0,
+    "spoof_count": 400,
+    "aasist": {
+      "score_distribution": {
+        "n": 400,
+        "mean": 11.031287655234337,
+        "median": 10.929498672485352,
+        "p90": 12.805210399627686,
+        "min": 8.08635926246643,
+        "max": 14.605531692504883,
+        "std": 1.2217187916672196
+      },
+      "latency": {
+        "n": 400,
+        "median": 29.46765000524465,
+        "p95": 30.75259500110405,
+        "mean": 30.11818699993455,
+        "p99": 32.02335600406513
+      },
+      "eer_percent": "N/A (SPOOF_ONLY_CORPUS)",
+      "tau_eer": "N/A",
+      "roc_auc": "N/A",
+      "min_dcf": "N/A",
+      "quantiles": {
+        "p05": 9.0913,
+        "p25": 10.2357,
+        "median": 10.9295,
+        "p75": 11.8061,
+        "p95": 13.1865
+      },
+      "language_breakdown": {
+        "kyrgyz": {
+          "count": 400,
+          "mean_score": 11.0313,
+          "median_score": 10.9295,
+          "std_score": 1.2217
+        }
+      },
+      "generator_breakdown": {
+        "espeak": {
+          "count": 400,
+          "mean_score": 11.0313,
+          "median_score": 10.9295,
+          "std_score": 1.2217
+        }
+      }
+    },
+    "rawgat_st": {
+      "score_distribution": {
+        "n": 400,
+        "mean": 9.947116008996964,
+        "median": 9.949909925460815,
+        "p90": 12.122053337097167,
+        "min": 5.140111446380615,
+        "max": 21.291190147399902,
+        "std": 1.9713039363564933
+      },
+      "latency": {
+        "n": 400,
+        "median": 48.499999997147825,
+        "p95": 49.33821000813623,
+        "mean": 48.65001050009596,
+        "p99": 51.14470699118101
+      },
+      "eer_percent": "N/A (SPOOF_ONLY_CORPUS)",
+      "tau_eer": "N/A",
+      "roc_auc": "N/A",
+      "min_dcf": "N/A",
+      "quantiles": {
+        "p05": 6.8153,
+        "p25": 8.7367,
+        "median": 9.9499,
+        "p75": 11.1903,
+        "p95": 12.8052
+      },
+      "language_breakdown": {
+        "kyrgyz": {
+          "count": 400,
+          "mean_score": 9.9471,
+          "median_score": 9.9499,
+          "std_score": 1.9713
+        }
+      },
+      "generator_breakdown": {
+        "espeak": {
+          "count": 400,
+          "mean_score": 9.9471,
+          "median_score": 9.9499,
+          "std_score": 1.9713
+        }
+      }
+    }
+  }
+}

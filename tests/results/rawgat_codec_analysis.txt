@@ -1,0 +1,18 @@
+VOXSHIELD PHASE 2B - RAWGAT-ST CODEC / FORMAT ANALYSIS (STEP 4)
+================================================================================
+Terminology: 'paired MP3/WAV stability' for the 50 matched synthetic
+mp3/wav pairs ONLY. NO general codec-robustness claim is made here.
+
+ codec  | n_gen | n_spoof | ROC-AUC | EER%  | gen med / mean | spf med / mean
+ ----------------------------------------------------------------------------------------------------
+ flac   |     1 |       2 | (n=3 insufficient) | median NA
+ m4a    |  1492 |       0 | NA (no spoof rows)
+ mp3    |     0 |      50 | NA (no genuine rows)
+ wav    |   117 |     388 | (both classes present, see below)
+ flac   |     1 |      2 |  1.0000 |   0.00 | -10.634 / -10.634 |  16.673 /  16.673
+ wav    |   117 |    388 |  0.6471 |  43.30 |   8.213 /   7.183 |  10.710 /  11.390
+
+wav detail (both classes): the only codec with enough of both classes.
+flac exists but n=3 total -> marked insufficient, no EER/AUC claimed.
+
+Paired MP3/WAV stability: 50 matched synthetic pairs, mean abs score delta 0.0715

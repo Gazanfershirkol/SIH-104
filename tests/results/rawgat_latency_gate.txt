@@ -1,0 +1,46 @@
+VOXSHIELD PHASE 2B - RAWGAT-ST LATENCY GATE (STEP 7, RTX 2050)
+================================================================================
+These are MODEL inference latencies (predict on a pre-decoded 4.04 s / 64,600
+sample tensor). NOT end-to-end (excludes file decode/resample and any service
+overhead). Implementation: cached sinc filterbank (STEP 1 equivalence PASS -
+see rawgat_cache_equivalence.txt).
+
+GPU: NVIDIA GeForce RTX 2050 (laptop, power-limited so clocks vary).
+
+model load (weights+arch, torch already imported), n=3:
+  median 750.0 ms  (runs: 747.2, 750.0, 1456.0)
+
+cold inference (first forward after a fresh load, includes one-time sinc-cache
+build + cuDNN/oneDNN shape autotune), n=1: 484.25 ms
+  next two after cold (post-cache, still warming): 438.6 ms, 139.3 ms
+
+warm inference.
+  - session 1 (n=150, torch.cuda.synchronize around each call):
+        median 69.2 ms | p95 211.7 ms | p99 340.5 ms | mean 101.3 ms
+        min 62.9 ms | max 546.7 ms
+  - session 2 (n=60, 5 warmup discarded, synchronized):
+        median 83.2 ms | p95 112.1 ms | p99 127.5 ms | mean 85.0 ms
+        steady-state (drop first 10): median 81.7 ms | p95 114.0 ms | p99 129.0 ms
+
+Same-loop AASIST reference (onnxruntime CUDA, n=60):
+  median 100.2 ms | p95 149.2 ms | p99 179.1 ms
+
+Unsychronized launch+copy measurement (method used to report "10.82 ms" in
+Phase 2A): median 75.7 ms in session 2 - confirming the Phase 2A number was
+NOT comparable to the onnxruntime figure. See correction notice below.
+
+CORRECTION NOTICE (scientific gap closed by this gate)
+  The Phase 2A "10.82 ms / 8.1x faster" claim was RawGAT CPU-side launch+copy
+  time against the GPU-synchronized AASIST time. True same-loop synchronized
+  warm latency: RawGAT ~82-83 ms vs AASIST ~100 ms  -> RawGAT is ~1.2x faster
+  (median ratio ~0.83), same order of magnitude, NOT 8.1x.
+  EER/AUC/minDCF/failure-rate/condition findings are unaffected.
+
+Real-time compatibility of warm inference:
+  Budget for one 4.04 s chunk = 4,040 ms. Warm p99 across both sessions is
+  <= 340 ms (worst) => >= 12x headroom; even cold 484 ms fits in budget.
+  PASS criterion 6 is met with comfort.
+
+Cold start:
+  Model load ~750 ms + one-time sinc-cache build inside the first forward
+  (~0-484 ms). Total cold start well under ~1.5 s on the RTX 2050.

@@ -1,15 +1,47 @@
+import asyncio
 from contextlib import asynccontextmanager
+import logging
+import os
 from pathlib import Path
-from typing import Optional
+import secrets
+import time
+from typing import Any, Dict, Optional
 import uuid
 
 import numpy as np
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import (
+    Depends,
+    FastAPI,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Security,
+    UploadFile,
+    WebSocket,
+    WebSocketDisconnect,
+    status,
+)
 from fastapi.encoders import jsonable_encoder
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import APIKeyHeader
 
+from .config import (
+    get_allowed_origins,
+    get_api_key,
+    get_max_audio_duration_s,
+    get_max_concurrent_inferences,
+    get_max_upload_bytes,
+    get_max_ws_frame_bytes,
+    get_max_ws_session_duration_s,
+    get_ws_idle_timeout_s,
+    is_auth_enabled,
+)
 from .schemas.analysis import AnalysisResponse
 from .services.analysis_service import AnalysisService, get_analysis_service
 from .services.streaming_service import StreamingService, get_streaming_service
+
+logger = logging.getLogger("voxshield.api")
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 UPLOAD_DIR = PROJECT_ROOT / "backend" / "uploads"
@@ -17,23 +49,102 @@ UPLOAD_DIR = PROJECT_ROOT / "backend" / "uploads"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """
-    FastAPI lifespan context manager.
+    """FastAPI lifespan context manager.
+
     Pre-initializes the ML models (AASIST, Resemblyzer, VoxShieldEngine)
     once on server startup so requests don't incur model-loading latency.
     """
-    print("Initializing VoxShield ML services on startup...")
+    logger.info("Initializing VoxShield ML services on startup...")
     get_analysis_service()
-    print("VoxShield ML services ready.")
+    logger.info("VoxShield ML services ready.")
     yield
 
 
 app = FastAPI(
     title="VoxShield API",
     description="Real-Time Defense Against AI Voice Impersonation",
-    version="0.1.0",
+    version="0.2.0",
     lifespan=lifespan,
 )
+
+# ---------------------------------------------------------------------------
+# PHASE 3C: CORS HARDENING
+# ---------------------------------------------------------------------------
+allowed_origins = get_allowed_origins()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["*"],
+)
+
+
+# ---------------------------------------------------------------------------
+# PHASE 3C: AUTHENTICATION BOUNDARY
+# ---------------------------------------------------------------------------
+api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+
+def verify_api_key(
+    x_api_key: Optional[str] = Security(api_key_header),
+    api_key_query: Optional[str] = Query(None, alias="api_key"),
+) -> bool:
+    """Verify client authentication credentials for REST endpoints.
+
+    Fails closed: if authentication is enabled and the expected key is missing
+    or mismatched, rejects immediately with 401 Unauthorized.
+    """
+    if not is_auth_enabled():
+        return True
+
+    expected_key = get_api_key()
+    if not expected_key:
+        logger.error("Authentication is enabled but VOXSHIELD_API_KEY is not set.")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Server authentication configuration error.",
+        )
+
+    provided_key = x_api_key or api_key_query
+    if not provided_key or not secrets.compare_digest(provided_key, expected_key):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or missing API key.",
+        )
+    return True
+
+
+def verify_ws_api_key(websocket: WebSocket) -> bool:
+    """Verify client authentication credentials for WebSocket streaming."""
+    if not is_auth_enabled():
+        return True
+
+    expected_key = get_api_key()
+    if not expected_key:
+        logger.error("Authentication is enabled but VOXSHIELD_API_KEY is not set.")
+        return False
+
+    provided_key = (
+        websocket.headers.get("x-api-key")
+        or websocket.query_params.get("api_key")
+    )
+    if not provided_key or not secrets.compare_digest(provided_key, expected_key):
+        return False
+    return True
+
+
+# ---------------------------------------------------------------------------
+# PHASE 3C: RESOURCE EXHAUSTION PROTECTION (GPU/THREAD CONCURRENCY)
+# ---------------------------------------------------------------------------
+_inference_semaphore: Optional[asyncio.Semaphore] = None
+
+
+def get_inference_semaphore() -> asyncio.Semaphore:
+    global _inference_semaphore
+    if _inference_semaphore is None:
+        _inference_semaphore = asyncio.Semaphore(get_max_concurrent_inferences())
+    return _inference_semaphore
 
 
 def get_service() -> AnalysisService:
@@ -46,21 +157,40 @@ def get_stream_service() -> StreamingService:
     return get_streaming_service()
 
 
+# ---------------------------------------------------------------------------
+# WEBSOCKET STREAMING ENDPOINT
+# ---------------------------------------------------------------------------
 @app.websocket("/ws/stream")
 async def websocket_stream(
     websocket: WebSocket,
     context_risk: Optional[float] = Query(0.0, description="Context threat risk prior (0.0 to 1.0)"),
     stream_service: StreamingService = Depends(get_stream_service),
 ):
+    """WebSocket endpoint for real-time audio streaming.
+
+    Hardened in Phase 3C:
+    - Authentication verification
+    - Bounded binary frame size
+    - Idle connection timeout
+    - Maximum session duration limit
+    - Bounded concurrent inference execution via semaphore
+    - Safe error handling without raw exception leakage
     """
-    WebSocket endpoint for real-time audio streaming.
-    Accepts raw binary PCM audio chunks (16 kHz, mono, float32) and
-    returns streaming analysis results.
-    """
+    # 1. Authentication check
+    if not verify_ws_api_key(websocket):
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION, reason="Unauthorized")
+        return
+
     await websocket.accept()
-    
+
     session = stream_service.create_session(context_risk=context_risk)
-    
+    session_start_time = time.perf_counter()
+
+    max_frame_bytes = get_max_ws_frame_bytes()
+    max_session_duration = get_max_ws_session_duration_s()
+    idle_timeout = get_ws_idle_timeout_s()
+    semaphore = get_inference_semaphore()
+
     try:
         # Send initial status JSON
         await websocket.send_json({
@@ -70,43 +200,84 @@ async def websocket_stream(
             "channels": 1,
             "sample_format": "float32",
         })
-        
+
         while True:
-            # Receive binary PCM frame
-            raw_bytes = await websocket.receive_bytes()
-            
-            # Reject empty chunks
+            # Check maximum session lifetime
+            elapsed_session = time.perf_counter() - session_start_time
+            if elapsed_session > max_session_duration:
+                logger.info(
+                    "WebSocket session %s reached max duration (%ds); closing",
+                    session.session_id,
+                    max_session_duration,
+                )
+                await websocket.send_json({
+                    "type": "status",
+                    "status_code": "SESSION_DURATION_EXCEEDED",
+                    "detail": "Maximum session duration reached.",
+                })
+                await websocket.close(code=status.WS_1000_NORMAL_CLOSURE, reason="Session duration limit reached")
+                break
+
+            # Receive binary PCM frame with idle timeout
+            try:
+                raw_bytes = await asyncio.wait_for(
+                    websocket.receive_bytes(),
+                    timeout=idle_timeout,
+                )
+            except asyncio.TimeoutError:
+                logger.info("WebSocket session %s idle timeout (%ds); closing", session.session_id, idle_timeout)
+                await websocket.send_json({
+                    "type": "status",
+                    "status_code": "IDLE_TIMEOUT",
+                    "detail": "Connection closed due to inactivity.",
+                })
+                await websocket.close(code=status.WS_1000_NORMAL_CLOSURE, reason="Idle timeout")
+                break
+
+            # Reject empty frames
             if not raw_bytes:
                 continue
-                
+
+            # Reject oversized frames
+            if len(raw_bytes) > max_frame_bytes:
+                await websocket.send_json({
+                    "type": "error",
+                    "error_code": "FRAME_TOO_LARGE",
+                    "detail": f"Frame size {len(raw_bytes)} bytes exceeds maximum {max_frame_bytes} bytes",
+                })
+                continue
+
             # Reject chunks not divisible by 4 (float32 size)
             if len(raw_bytes) % 4 != 0:
                 await websocket.send_json({
                     "type": "error",
-                    "detail": "Invalid byte length: not divisible by 4"
+                    "error_code": "INVALID_FRAME_ALIGNMENT",
+                    "detail": "Invalid byte length: not divisible by 4",
                 })
                 continue
-                
+
             # Convert bytes to float32 numpy array
             audio_chunk = np.frombuffer(raw_bytes, dtype=np.float32).copy()
-            
+
             # Add chunk to streaming session
             stream_service.add_audio_chunk(session.session_id, audio_chunk)
-            
-            # Check if ready for analysis and run
-            result = await stream_service.analyze_if_ready_async(session.session_id)
+
+            # Check if ready for analysis and run with concurrency throttling
+            async with semaphore:
+                result = await stream_service.analyze_if_ready_async(session.session_id)
+
             if result is not None:
-                # Send result safely via jsonable_encoder
                 await websocket.send_json(jsonable_encoder(result))
 
     except WebSocketDisconnect:
-        print(f"WebSocket client disconnected from session {session.session_id}")
+        logger.info("WebSocket client disconnected: %s", session.session_id)
     except Exception as e:
-        print(f"WebSocket error in session {session.session_id}: {e}")
+        logger.warning("WebSocket processing error in session %s: %s", session.session_id, type(e).__name__)
         try:
             await websocket.send_json({
                 "type": "error",
-                "detail": str(e)
+                "error_code": "STREAM_PROCESSING_ERROR",
+                "detail": "An error occurred during audio stream processing.",
             })
         except Exception:
             pass
@@ -114,6 +285,9 @@ async def websocket_stream(
         stream_service.close_session(session.session_id)
 
 
+# ---------------------------------------------------------------------------
+# GENERAL ROUTES
+# ---------------------------------------------------------------------------
 @app.get("/")
 def root():
     return {
@@ -131,23 +305,26 @@ def health():
     }
 
 
+# ---------------------------------------------------------------------------
+# REST AUDIO ANALYSIS ENDPOINT
+# ---------------------------------------------------------------------------
 @app.post("/analyze", response_model=AnalysisResponse)
 async def analyze_audio(
-    file: UploadFile = File(..., description="Audio file to analyze (WAV, 16kHz recommended)"),
+    file: UploadFile = File(..., description="Audio file to analyze (WAV/M4A, 16kHz recommended)"),
     context_risk: Optional[float] = Query(None, description="Context threat risk prior (0.0 to 1.0)"),
     context_risk_form: Optional[float] = Form(None, alias="context_risk", description="Context threat risk prior (0.0 to 1.0) via form"),
     service: AnalysisService = Depends(get_service),
+    _auth: bool = Depends(verify_api_key),
 ):
-    """
-    Analyze an audio recording for voice impersonation and synthetic speech.
+    """Analyze an audio recording for voice impersonation and synthetic speech.
 
-    Performs:
-    1. Audio validation and preprocessing (mono, 16kHz float32)
-    2. AASIST anti-spoofing detection
-    3. Speaker verification against trusted identity profile
-    4. Multi-signal fusion risk assessment
+    Hardened in Phase 3C:
+    - Authentication protection
+    - Strict upload file size limit (25 MB)
+    - Audio duration limit (120s)
+    - Guaranteed temporary file cleanup on all exit paths
+    - Sanitized error handling (zero path or stack disclosure)
     """
-    # Accept context_risk from either form field or query parameter, default to 0.0
     effective_context_risk = 0.0
     if context_risk_form is not None:
         effective_context_risk = context_risk_form
@@ -162,17 +339,24 @@ async def analyze_audio(
     temp_filename = f"{uuid.uuid4().hex}_{raw_name}"
     temp_path = UPLOAD_DIR / temp_filename
 
+    max_upload_bytes = get_max_upload_bytes()
     file_size = 0
+
     try:
         with open(temp_path, "wb") as buffer:
             while chunk := await file.read(1024 * 1024):
                 file_size += len(chunk)
+                if file_size > max_upload_bytes:
+                    raise HTTPException(
+                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                        detail=f"Upload exceeds maximum permitted size of {max_upload_bytes // (1024 * 1024)}MB.",
+                    )
                 buffer.write(chunk)
 
         # Validate that upload is not empty
         if file_size == 0:
             raise HTTPException(
-                status_code=400,
+                status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Uploaded file is empty (0 bytes).",
             )
 
@@ -187,21 +371,22 @@ async def analyze_audio(
     except HTTPException:
         raise
     except ValueError as err:
-        # Invalid audio decoding or format
+        # Controlled format error without leaking filesystem paths or command lines
+        logger.warning("Audio analysis format rejection: %s", type(err).__name__)
         raise HTTPException(
-            status_code=400,
-            detail=f"Invalid or unsupported audio file: {err}",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or unsupported audio file format.",
         )
     except Exception as err:
-        # Avoid leaking internal stack trace
+        logger.error("Audio analysis internal error: %s", type(err).__name__)
         raise HTTPException(
-            status_code=500,
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An error occurred during audio analysis.",
         )
     finally:
-        # Clean up temporary upload file
+        # Guaranteed cleanup of temporary upload file
         if temp_path.exists():
             try:
                 temp_path.unlink()
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("Failed to clean up temporary file %s: %s", temp_filename, type(exc).__name__)

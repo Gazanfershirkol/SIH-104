@@ -1,0 +1,171 @@
+{
+  "schema_version": "phase1b_20col",
+  "total_records": 4461,
+  "splits": {
+    "FINAL_TEST": {
+      "total": 2050,
+      "genuine": 1610,
+      "spoof": 440,
+      "original_codecs": {
+        "aac_m4a": 1492,
+        "wav_pcm": 505,
+        "flac": 3,
+        "mp3": 50
+      },
+      "analysis_codecs": {
+        "wav_pcm_16k": 2050
+      },
+      "languages": {
+        "bengali": 126,
+        "gujarati": 128,
+        "hindi": 149,
+        "kannada": 143,
+        "malayalam": 112,
+        "marathi": 126,
+        "odia": 109,
+        "punjabi": 125,
+        "sanskrit": 128,
+        "tamil": 143,
+        "telugu": 139,
+        "urdu": 124,
+        "unlabeled": 477,
+        "english": 21
+      },
+      "attack_families": {
+        "genuine": 1610,
+        "identity_clone": 5,
+        "synthetic": 186,
+        "spoof": 27,
+        "tts_diffwave": 221,
+        "vc_xtts": 1
+      },
+      "generators": {
+        "unlabeled_generator": 218,
+        "diffwave": 221,
+        "xtts": 1
+      }
+    },
+    "DEV_CALIBRATION": {
+      "total": 2411,
+      "genuine": 1211,
+      "spoof": 1200,
+      "original_codecs": {
+        "wav_ieee_float_24k": 400,
+        "wav_pcm_24k": 1400,
+        "aac_m4a_16k": 600,
+        "wav_pcm_16k": 11
+      },
+      "analysis_codecs": {
+        "wav_pcm_16k": 2411
+      },
+      "languages": {
+        "english": 1810,
+        "bengali": 50,
+        "gujarati": 50,
+        "hindi": 50,
+        "kannada": 51,
+        "malayalam": 50,
+        "marathi": 50,
+        "odia": 50,
+        "punjabi": 50,
+        "sanskrit": 50,
+        "tamil": 50,
+        "telugu": 50,
+        "urdu": 50
+      },
+      "attack_families": {
+        "neural_vocoder": 1200,
+        "genuine": 1211
+      },
+      "generators": {
+        "diffwave": 200,
+        "melgan": 200,
+        "parallel_wave_gan": 200,
+        "wavegrad": 200,
+        "wavenet": 200,
+        "wavernn": 200
+      }
+    }
+  },
+  "leakage_verification": {
+    "exact_sha256_leakage_count": 0,
+    "exact_audio_path_leakage_count": 0,
+    "sha256_leakage_clean": true,
+    "path_leakage_clean": true,
+    "excluded_transcoded_twins_count": 200,
+    "excluded_transcoded_twins_note": "200 raw MP3 files in E:/audio voices were excluded because their transcoded WAV counterparts exist in FINAL_TEST."
+  },
+  "disjointness_audit": {
+    "dev_calibration_speakers_identified": 77,
+    "final_test_speakers_identified": 457,
+    "speaker_overlap_count": 56,
+    "dev_only_speakers_count": 21,
+    "test_only_speakers_count": 401,
+    "speaker_disjointness_status": "FAILED",
+    "speaker_disjointness_notes": "Overlap of 56 speaker IDs found. LibriSeVoc and Kathbath speaker identities are shared between DEV_CALIBRATION and FINAL_TEST. This weakens independence of calibration/evaluation. RawGAT is frozen (not trained here), so this is not training leakage; it is an evaluation independence limitation.",
+    "generator_disjointness_status": "PARTIALLY_DISJOINT",
+    "generators_in_dev_calibration": [
+      "diffwave",
+      "melgan",
+      "parallel_wave_gan",
+      "wavegrad",
+      "wavenet",
+      "wavernn"
+    ],
+    "generators_in_final_test": [
+      "diffwave",
+      "unlabeled_generator",
+      "xtts"
+    ],
+    "generator_overlap": [
+      "diffwave"
+    ],
+    "novel_generators_in_dev": [
+      "melgan",
+      "parallel_wave_gan",
+      "wavegrad",
+      "wavenet",
+      "wavernn"
+    ]
+  },
+  "codec_audit": {
+    "dev_original_codecs": {
+      "wav_ieee_float_24k": 400,
+      "wav_pcm_24k": 1400,
+      "aac_m4a_16k": 600,
+      "wav_pcm_16k": 11
+    },
+    "test_original_codecs": {
+      "aac_m4a": 1492,
+      "wav_pcm": 505,
+      "flac": 3,
+      "mp3": 50
+    },
+    "dev_analysis_codecs": {
+      "wav_pcm_16k": 2411
+    },
+    "librisevoc_format_note": "LibriSeVoc spoof WAVs are IEEE Float32 (audio_format=3), not standard PCM (format=1). stdlib wave module cannot decode these. soundfile/librosa required. All LibriSeVoc files are 24 kHz and require downsampling to 16 kHz for RawGAT-ST inference.",
+    "rtc_codecs_present": false,
+    "rtc_codecs_note": "Opus, AMR-WB, G.711 are absent from all splits."
+  },
+  "readiness_verdict": {
+    "is_sufficient_for_threshold_calibration": false,
+    "verdict": "CALIBRATION_NOT_READY",
+    "blocking_factors": [
+      "G3 FAIL \u2014 Speaker disjointness: 56 of 77 DEV speakers overlap with FINAL_TEST speakers.",
+      "G5 FAIL \u2014 Attack family gap: DEV contains only neural_vocoder attacks; zero-shot TTS clone attacks absent.",
+      "G6 FAIL \u2014 Language coverage: 0 Indic spoof samples in DEV_CALIBRATION; 8/12 Indic languages have no spoof anywhere.",
+      "G7 FAIL \u2014 Codec/channel gap: 1800 LibriSeVoc files are 24 kHz IEEE Float32 requiring decode+resample; no RTC codecs.",
+      "G10 FAIL \u2014 Deployment threat model: RTC telephony codecs absent; modern zero-shot clone models absent."
+    ],
+    "passing_gates": [
+      "G1 PASS \u2014 No utterance leakage (0 SHA-256 collisions, 0 path collisions).",
+      "G9 PASS \u2014 FINAL_TEST population is independent (0 utterance overlaps)."
+    ],
+    "partial_gates": [
+      "G2 PARTIAL \u2014 Provenance documented; lineage formally tracked; build script self-checksum added.",
+      "G4 PARTIAL \u2014 DEV balance ~1:1 genuine/spoof; FINAL_TEST heavily genuine-biased (1610:440).",
+      "G8 PARTIAL \u2014 sorted() used for determinism; build script self-checksum now included."
+    ]
+  }
+}

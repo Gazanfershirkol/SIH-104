@@ -1,0 +1,48 @@
+========================================================================
+VOXSHIELD SESSION D -- VERIFIED HUMAN MICROPHONE TEST
+SIH 26104 | judge-mode-hardening | diagnostic only
+generated 2026-09-12 03:02:03Z
+========================================================================
+1. CONFIG
+   SAMPLE_RATE=16000 CHANNELS=1 WINDOW_SAMPLES=64600 (4.0375 s) STEP=16000 (1.0 s hop)
+   input device: 1  (working microphone array discovered previously)
+   NO playback, NO synthetic audio, NO post-processing. Real live mic only.
+2. SESSION HUMAN VERIFICATION (evidence-based label)
+   - 51 windows captured continuously (55 s wall) while the user was asked to
+      speak naturally; every window carries continuous near-field energy.
+   - window_rms 0.106-0.171 (mean 0.1469): uniformly present, actively produced
+      sound (contrast Session A ambient rms 0.005-0.151, mostly sporadic).
+   - Trusted-speaker verification (genuine_dev profile, threshold 0.68):
+      speaker_similarity mean=0.7503 min=0.6746 max=0.8112  match 50/51 (98.0%)
+      The near-DC spectral floor from A (123 Hz tone) is absent; domfreq mean ~268 Hz.
+      CONCLUSION: consistent with a live human voice of the registered trusted
+      speaker at the physical laptop microphone. Label: HUMAN-VERIFIED with this
+      (acoustic + speaker-verification) evidence; physical presence is not
+      independently verifiable from the audio alone.
+3. PER-WINDOW SCORES (write to live_two_model_diagnostic_sessionD.csv, 51 rows)
+   timestamp_utc,session_id,window_index,window_start_s,window_end_s,window_duration_s,window_rms,aasist_margin,aasist_risk,aasist_high,nes2net_margin,nes2net_spoof_flag,nes2net_score,speaker_similarity,speaker_match,state,aasist_runtime_ms,nes2net_runtime_ms
+========================================================================
+4. STATE ANALYSIS (AA_HIGH risk>=70; N2_HIGH margin<-2.0)
+   state_counts {'S3': 17, 'S2': 34}
+   transitions {'S3->S3': 11, 'S3->S2': 6, 'S2->S2': 28, 'S2->S3': 5}
+   longest_consec_S2 = 15
+   longest_consec_S3 = 7
+   longest_consec_S4 = 0
+   longest_consec_suspicious (non-S1) = 51
+   isolated_suspicious_events = 0
+   total_windows = 51  (S1=0 S2=34 S3=17 S4=0)
+5. AASIST RISK DISTRIBUTION  (all windows risk>=70 => AASIST HIGH)
+   min=99.9859 max=100.0000 mean=99.9987 median=99.9995
+   buckets "[0-10)...[90-100]" : [0, 0, 0, 0, 0, 0, 0, 0, 0, 43, 8]
+6. NES2NET MARGIN DISTRIBUTION
+   min=-6.1250 max=2.9268 mean=-2.6848 median=-2.9282
+   buckets "<-8,-8..-6,-6..-4,-4..-2,-2..0,0..2,2..4,4..6,6+)" : [0, 1, 16, 17, 11, 5, 1, 0, 0]
+   N2_HIGH windows = 34  N2_LOW windows = 17
+7. SPEAKER   sim mean=0.7503 range 0.6746-0.8112  match 50/51  transitions 2
+8. LATENCY   aasist avg=56.74 ms  nes2net avg=157.98 ms (offline capture; not real-time)
+9. SPEED SIGNALS
+   - AASIST: all 51 windows HIGH (risk>=70).
+   - Nes2Net-X: 17 windows N2_LOW on this verified human, 34 N2_HIGH.
+      => cross-model disagreement is OBSERVED on a real human (S3 cell: 51-34 -> 17 of 51).
+10. VERDICT NOTE: descriptive report only. No accuracy/verdict claim is derived
+    from this single session; Session D files are standalone evidence. Stopped after report.

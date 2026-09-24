@@ -1,0 +1,26 @@
+subset,n,genuine,spoof,eer_pct,eer_tau,roc_auc,min_dcf,dcf_tau,far_at_eer,frr_at_eer,tn,fp,fn,tp,gen_score_mean,gen_score_median,spf_score_mean,spf_score_median,lat_median_ms,lat_p95_ms,lat_p99_ms,lat_mean_ms,infer_n
+overall,2050,1610,440,20.4545,6.1036,0.892562,0.009957,20.3281,20.4348,20.4545,1281,329,90,350,0.4581,-0.7404,12.158,12.0083,10.82,15.76,22.45,11.94,2050
+(no condition metadata),118,118,0,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,7.0324,8.213,nan,nan,10.84,14.86,17.44,11.26,118
+attack:identity_clone,5,0,5,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,nan,nan,13.6119,13.0122,29.98,34.49,34.91,25.0,5
+attack:spoof,27,0,27,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,nan,nan,12.8075,16.1032,11.6,15.49,16.82,11.65,27
+attack:synthetic,186,0,186,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,nan,nan,17.8532,18.6293,10.74,16.0,22.1,11.42,186
+attack:tts_diffwave,221,0,221,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,nan,nan,7.2297,7.8591,10.5,14.63,19.33,11.04,221
+lang:English,21,0,21,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,nan,nan,17.9114,18.0422,10.74,16.7,18.64,11.66,21
+lang:Hindi,20,0,20,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,nan,nan,15.8982,16.8889,11.29,16.33,18.91,12.06,20
+lang:Kannada,15,0,15,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,nan,nan,21.1856,22.1167,12.11,15.6,16.47,12.47,15
+lang:Tamil,13,0,13,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,nan,nan,15.3477,16.9982,10.42,19.87,25.46,12.33,13
+lang:Telugu,12,0,12,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,nan,nan,19.9136,20.9774,10.51,13.08,13.77,10.79,12
+lang:bengali,126,126,0,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,0.9393,-0.2883,nan,nan,10.81,16.65,28.6,21.64,126
+lang:gujarati,128,128,0,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,1.5699,1.2623,nan,nan,10.45,14.8,17.37,10.99,128
+lang:hindi,129,129,0,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,-0.3211,-1.1001,nan,nan,10.75,15.45,17.35,11.18,129
+lang:kannada,128,128,0,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,-1.1571,-2.3128,nan,nan,10.42,14.57,17.44,10.94,128
+lang:malayalam,112,112,0,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,-0.5539,-2.0475,nan,nan,10.84,14.84,26.68,11.41,112
+lang:marathi,126,126,0,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,-0.0592,-1.2295,nan,nan,10.98,14.92,18.11,11.2,126
+lang:odia,109,109,0,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,0.5374,-1.4074,nan,nan,10.98,16.92,20.92,11.51,109
+lang:punjabi,125,125,0,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,0.3935,0.246,nan,nan,11.17,19.46,23.26,12.04,125
+lang:sanskrit,128,128,0,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,-2.8609,-3.8502,nan,nan,10.5,16.5,22.18,11.22,128
+lang:tamil,130,130,0,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,2.6212,1.7858,nan,nan,10.97,15.07,24.68,11.54,130
+lang:telugu,127,127,0,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,-0.3675,-0.743,nan,nan,10.93,14.98,17.1,11.15,127
+lang:urdu,124,124,0,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,-1.5172,-2.366,nan,nan,10.68,13.93,18.58,10.97,124
+noise:clean,759,759,0,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,0.2711,-0.7636,nan,nan,10.8,15.97,21.03,12.92,759
+noise:noisy,733,733,0,NA,NA,nan,nan,nan,NA,NA,0,0,0,0,-0.4065,-1.5774,nan,nan,10.86,15.56,23.57,11.36,733

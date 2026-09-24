@@ -1,0 +1,16 @@
+generator,dev_count,test_count,classification
+bark,0,0,NOT_PRESENT
+cosyvoice,0,0,NOT_PRESENT
+diffwave,200,221,SEEN_IN_BOTH
+edgetts,0,0,NOT_PRESENT
+elevenlabs,0,0,NOT_PRESENT
+f5_tts,0,0,NOT_PRESENT
+melgan,200,0,SEEN_IN_CALIBRATION
+parallel_wave_gan,200,0,SEEN_IN_CALIBRATION
+playht,0,0,NOT_PRESENT
+styletts2,0,0,NOT_PRESENT
+unlabeled_generator,0,218,SEEN_ONLY_IN_TEST
+wavegrad,200,0,SEEN_IN_CALIBRATION
+wavenet,200,0,SEEN_IN_CALIBRATION
+wavernn,200,0,SEEN_IN_CALIBRATION
+xtts,0,1,SEEN_ONLY_IN_TEST
