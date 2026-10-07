@@ -45,7 +45,17 @@ class AnalysisService:
     ):
         print("Initializing AnalysisService...")
         self.aasist = aasist_detector or AASISTDetector()
-        self.speaker = speaker_verifier or SpeakerVerifier()
+        if speaker_verifier is not None:
+            self.speaker = speaker_verifier
+        else:
+            try:
+                self.speaker = SpeakerVerifier()
+            except Exception as exc:
+                logger.warning(
+                    "SpeakerVerifier instantiation failed (%s); falling back to unverified instance",
+                    type(exc).__name__,
+                )
+                self.speaker = SpeakerVerifier(profile_dir=None)
         self.engine = voxshield_engine or VoxShieldEngine()
 
         # Evidence-arbitration feature flag (Phase 2 shadow integration).
@@ -200,10 +210,24 @@ class AnalysisService:
         spoof_risk = self.calculate_spoof_risk(margin)
         t1 = time.perf_counter()
 
-        # 2. Speaker Verification
-        speaker_result = self.speaker.analyze_audio(audio)
-        similarity = float(speaker_result["similarity"])
-        match = bool(speaker_result["match"])
+        # 2. Speaker Verification (defensive isolation: failures never crash AASIST pipeline)
+        try:
+            speaker_result = self.speaker.analyze_audio(audio)
+        except Exception as exc:
+            logger.warning(
+                "Speaker analysis raised unexpected exception (%s); degrading to UNVERIFIED",
+                type(exc).__name__,
+            )
+            speaker_result = {
+                "similarity": 0.0,
+                "match": False,
+                "available": False,
+                "status": "unverified",
+            }
+        similarity = float(speaker_result.get("similarity", 0.0))
+        match = bool(speaker_result.get("match", False))
+        speaker_available = bool(speaker_result.get("available", True))
+        speaker_status = str(speaker_result.get("status", "available" if speaker_available else "unverified"))
         t2 = time.perf_counter()
 
         # 3. Multi-signal Fusion Engine
@@ -301,6 +325,8 @@ class AnalysisService:
             "speaker": {
                 "similarity": round(similarity, 4),
                 "match": match,
+                "available": speaker_available,
+                "status": speaker_status,
             },
             "context_risk": round(float(context_risk), 4),
             "risk": {

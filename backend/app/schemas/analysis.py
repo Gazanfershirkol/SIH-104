@@ -12,6 +12,8 @@ class AASISTDetail(BaseModel):
 class SpeakerDetail(BaseModel):
     similarity: float = Field(..., description="Cosine similarity to trusted speaker centroid (0 to 1)")
     match: bool = Field(..., description="Boolean indicating whether similarity meets the threshold")
+    available: bool = Field(True, description="Whether speaker verification was operational for this sample")
+    status: str = Field("available", description="Operational status: available | unverified | unavailable")
 
 
 class RiskDetail(BaseModel):
