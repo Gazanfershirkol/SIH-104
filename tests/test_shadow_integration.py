@@ -152,7 +152,12 @@ def test_flag_off_no_sidecar_and_unchanged_output(monkeypatch, value):
     assert result["risk"] == EXPECTED_RISK
     # aasist/speaker blocks also unchanged from baseline shape
     assert set(result["aasist"]) == {"spoof_logit", "bona_fide_logit", "margin", "spoof_risk"}
-    assert set(result["speaker"]) == {"similarity", "match"}
+    assert set(result["speaker"]) == {
+        "similarity",
+        "match",
+        "available",
+        "status",
+    }
 
 
 @pytest.mark.parametrize("value", ["true", "1", "yes"])
