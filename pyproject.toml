@@ -1,0 +1,72 @@
+# ============================================================================
+# VEYLIX production Python project manifest (B2 reproducibility task)
+# ----------------------------------------------------------------------------
+# Describes the ACTUAL production dependency environment observed on 2026-09-26
+# by importing from E:\Voice detection SIH\.venv\Scripts\python.exe (Python 3.11.9).
+# Pins are the versions VERIFIED in that environment; nothing is invented.
+#
+# INSTALL NOTES (repro, documented only — no install performed in this task):
+#   torch / torchaudio / torchvision use the +cu130 local version, resolvable via:
+#     --index-url https://download.pytorch.org/whl/cu130
+#   onnxruntime-gpu wheels are served from PyPI (include CUDA provider binaries).
+#
+# This file is the manifest; the exact, full observed closure (incl. transitive
+# pins) lives in constraints-production-2026-09.txt (environment snapshot, NOT a
+# freshly resolved lockfile).
+# ============================================================================
+
+[project]
+name = "veylix-backend"
+version = "0.1.0"
+description = "VEYLIX anti-spoofing backend (AASIST-authoritative production detector, RawGAT shadow only)"
+requires-python = ">=3.11,<3.13"
+
+# ---- PRODUCTION dependency set (verified importable in current .venv) ------
+dependencies = [
+    "fastapi==0.141.1",
+    "uvicorn==0.52.4",
+    "pydantic==2.13.5",
+    "python-multipart==0.0.32",
+    "numpy==2.4.6",
+    "torch==2.14.0+cu130",
+    "onnxruntime-gpu==1.29.0",
+    "soundfile==0.14.0",
+    "librosa==0.11.0",
+    "resemblyzer==0.1.4",
+    "scipy==1.17.1",
+]
+
+# ---- OPTIONAL / SHADOW (RawGAT shadow module's only direct third-party dep) --
+[project.optional-dependencies]
+shadow = [
+    "PyYAML==6.0.3",
+]
+
+# ---- RESEARCH-ONLY (not required for production startup) --------------------
+research = [
+    "pandas==3.0.5",
+    "torchaudio==2.11.0+cu130",
+    "torchvision==0.29.0+cu130",
+    "datasets==5.0.1",
+    "transformers==4.57.6",
+    "huggingface-hub==0.36.2",
+    "tokenizers==0.22.2",
+    "safetensors==0.8.0",
+    "encodec==0.1.1",
+    "descript-audio-codec==1.0.0",
+    "descript-audiotools==0.7.2",
+    "protobuf==7.36.2",
+    "onnx==1.22.0",
+    "matplotlib==3.11.1",
+    "scikit-learn==1.9.0",
+    "requests==2.34.2",
+    "fsspec==2026.6.0",
+    "sounddevice==0.5.6",
+    "pyarrow==25.0.1",
+    "coqui-tts==0.27.5",
+]
+
+# ---- TEST (single-interpreter test runner; B3 follow-up) --------------------
+test = [
+    "pytest==9.1.1",
+]

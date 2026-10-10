@@ -1,0 +1,23 @@
+{
+  "_comment": "Canonical P0-CAL language scope. This is the single machine-readable authoritative owner of the 12-language target set. Sanskrit (sa) is excluded; it is a D6 exploratory probe.",
+  "canonical_p0_cal_languages": [
+    "hi",
+    "bn",
+    "te",
+    "ta",
+    "mr",
+    "gu",
+    "kn",
+    "ml",
+    "pa",
+    "or",
+    "as",
+    "ur"
+  ],
+  "exploratory_languages": {
+    "sa": {
+      "status": "D6_EXPLORATORY_PROBE",
+      "canonical_membership": false
+    }
+  }
+}
