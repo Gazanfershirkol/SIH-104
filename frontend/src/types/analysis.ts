@@ -1,4 +1,6 @@
-﻿export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export type TemporalState = 'OK' | 'INSUFFICIENT_EVIDENCE' | 'DEGRADED' | 'STREAM_INTERRUPTED';
+export type CanonicalAction = 'CONTINUE' | 'VERIFY' | 'WARN / PAUSE' | 'ESCALATE' | 'INSUFFICIENT EVIDENCE';
 
 export interface AasistResult {
   spoof_risk: number;
@@ -19,6 +21,19 @@ export interface RiskResult {
   recommended_action: string;
 }
 
+export interface TemporalResult {
+  state: TemporalState;
+  window_count: number;
+  valid_window_count: number;
+  score_median: number;
+  score_p95: number;
+  score_volatility: number;
+  missing_window_fraction: number;
+  persistent_spoof_fraction: number;
+  confidence: number;
+  latest_score: number;
+}
+
 /** A real ML analysis result produced when sufficient speech energy is present. */
 export interface AnalysisFrame {
   type: 'analysis';
@@ -33,6 +48,7 @@ export interface AnalysisFrame {
   speaker: SpeakerResult;
   risk: RiskResult;
   context_risk?: number;
+  temporal?: TemporalResult;
 }
 
 /** Returned by the backend when a rolling window has insufficient speech energy
@@ -48,6 +64,7 @@ export interface NoSpeechFrame {
   audio_duration: number;
   rms_energy: number;
   speech_threshold: number;
+  temporal?: TemporalResult;
 }
 
 /** Union of all message types returned by the streaming pipeline. */

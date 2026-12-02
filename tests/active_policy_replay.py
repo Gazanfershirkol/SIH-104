@@ -8,7 +8,7 @@ Answers, on EXISTING RECORDED EVIDENCE ONLY (no model runs, no network):
 
 Replays every recorded sample through BOTH policies:
 
-  OLD  = VoxShieldEngine fusion on the recorded AASIST risk + speaker
+  OLD  = VeylixRiskEngine fusion on the recorded AASIST risk + speaker
          similarity (production semantics, called read-only).
   NEW  = Phase 1/2 evidence-arbitration policy (AASIST + Nes2Net-X + speaker)
          with temporal persistence applied per-window where the recording is
@@ -36,9 +36,9 @@ RESULTS = PROJECT_ROOT / "tests" / "results"
 
 from backend.app import config  # noqa: E402
 from backend.app.services import arbitration_policy as ap  # noqa: E402
-from backend.app.services.voxshield_engine import VoxShieldEngine  # noqa: E402
+from backend.app.services.veylix_risk_engine import VeylixRiskEngine  # noqa: E402
 
-ENGINE = VoxShieldEngine()
+ENGINE = VeylixRiskEngine()
 
 REQUIRED = [
     "nes2net_large_vs_aasist.csv",
@@ -295,7 +295,7 @@ def report():
 
     # ---------------------------------------------------------------- Step 1/2
     ln("\n[STEP 1+2] RECONSTRUCTION RULES")
-    ln("  OLD = VoxShieldEngine.analyze(aasist_risk recorded, speaker_similarity")
+    ln("  OLD = VeylixRiskEngine.analyze(aasist_risk recorded, speaker_similarity")
     ln("        recorded, context_risk=0.0) -> risk_score/level/action; action")
     ln("        mapped to 3-class ladder: Continue normally->CONTINUE,")
     ln("        Request additional verification->VERIFY, Pause sensitive action")

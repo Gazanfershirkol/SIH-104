@@ -37,7 +37,7 @@ try:
 except Exception:
     pass
 
-PROJECT_ROOT = Path(r"E:\Voice detection SIH")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 BASELINE_CSV = PROJECT_ROOT / "tests" / "results" / "evaluation_v2_rest_baseline.csv"
 MATRIX_CSV = PROJECT_ROOT / "tests" / "results" / "security_policy_matrix.csv"
 OUT_CSV = PROJECT_ROOT / "tests" / "results" / "policy_mitigation_simulation.csv"
@@ -80,7 +80,7 @@ def action_of(level):
 
 
 def current_engine(spoof_risk, sim, ctx):
-    """Replica of voxshield_engine.analyze (unchanged; used for reproduction + ctx0 baseline)."""
+    """Replica of veylix_risk_engine.analyze (unchanged; used for reproduction + ctx0 baseline)."""
     spoof = clamp(spoof_risk / 100.0)
     sr = speaker_risk(sim)
     base = 0.55 * spoof + 0.25 * sr + 0.20 * clamp(ctx)

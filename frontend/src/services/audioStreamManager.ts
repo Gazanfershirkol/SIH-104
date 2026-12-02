@@ -61,12 +61,14 @@ export class AudioStreamManager {
 
     try {
       // 2. Request Microphone Access
+      // autoGainControl: true enables standard browser AGC so conversational laptop mic
+      // speech reaches target AASIST dynamic range (RMS ~0.03-0.10) instead of being blocked.
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           channelCount: 1,
           echoCancellation: false,
           noiseSuppression: false,
-          autoGainControl: false,
+          autoGainControl: true,
         },
       });
       this.mediaStream = stream;
@@ -87,6 +89,11 @@ export class AudioStreamManager {
       }
 
       this.inputSampleRate = ctx.sampleRate;
+      const downsampleRatio = ctx.sampleRate / this.targetSampleRate;
+      console.info(
+        `[AudioStreamManager] AudioContext initialized at ${ctx.sampleRate} Hz. ` +
+        `Target: ${this.targetSampleRate} Hz (worklet downsample ratio: ${downsampleRatio.toFixed(2)}).`
+      );
 
       // 4. Load AudioWorklet Processor Module
       try {
@@ -102,7 +109,7 @@ export class AudioStreamManager {
 
       // 5. Build Audio Graph
       this.sourceNode = ctx.createMediaStreamSource(stream);
-      this.workletNode = new AudioWorkletNode(ctx, 'voxshield-audio-processor', {
+      this.workletNode = new AudioWorkletNode(ctx, 'veylix-audio-processor', {
         processorOptions: {
           targetSampleRate: this.targetSampleRate,
         },

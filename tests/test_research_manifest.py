@@ -131,7 +131,7 @@ class TestManifestWrite(unittest.TestCase):
     def test_write_roundtrip(self):
         from research.manifest import write_manifest
         rows = [{
-            "manifest_id": "x1", "source": "t", "path": r"E:\Voice detection SIH\audio\genuine\a.wav",
+            "manifest_id": "x1", "source": "t", "path": "audio/genuine/a.wav",
             "label": "genuine", "speaker_id": None, "language": None,
             "attack_type": None, "generator_type": None, "codec": "wav",
             "channel": None, "noise_type": None, "split": None, "sex": None,

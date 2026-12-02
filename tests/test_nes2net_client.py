@@ -2,7 +2,7 @@
 Phase 2 unit tests: Nes2Net-X sidecar client protocol.
 
 Uses a hermetic fake worker (same JSON-lines contract) so no model weights,
-GPU, or E:\\nes2net_venv are touched by the test run.
+GPU, or external sidecar venvs are touched by the test run.
 """
 
 import json

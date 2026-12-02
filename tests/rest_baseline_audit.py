@@ -28,18 +28,19 @@ except Exception:
     pass
 
 # ── constants ──────────────────────────────────────────────────────────────
-EVAL_V2 = Path(r"E:\Voice detection SIH\audio\evaluation_v2")
+_PROJECT_ROOT = Path(__file__).resolve().parents[1]
+EVAL_V2 = _PROJECT_ROOT / "audio" / "evaluation_v2"
 GENUINE_DIR = EVAL_V2 / "genuine"
 SYNTHETIC_DIR = EVAL_V2 / "synthetic"
 MANIFEST_PATH = EVAL_V2 / "source_manifest.csv"
 LEGACY_DIRS = [
-    Path(r"E:\Voice detection SIH\audio\evaluation"),
-    Path(r"E:\Voice detection SIH\audio\evaluation\genuine"),
-    Path(r"E:\Voice detection SIH\audio\evaluation\synthetic"),
-    Path(r"E:\Voice detection SIH\audio\evaluation\synthetic_wav"),
+    _PROJECT_ROOT / "audio" / "evaluation",
+    _PROJECT_ROOT / "audio" / "evaluation" / "genuine",
+    _PROJECT_ROOT / "audio" / "evaluation" / "synthetic",
+    _PROJECT_ROOT / "audio" / "evaluation" / "synthetic_wav",
 ]
-OUT_CSV = Path(r"E:\Voice detection SIH\tests\results\evaluation_v2_rest_baseline.csv")
-OUT_TXT = Path(r"E:\Voice detection SIH\tests\results\evaluation_v2_rest_baseline.txt")
+OUT_CSV = _PROJECT_ROOT / "tests" / "results" / "evaluation_v2_rest_baseline.csv"
+OUT_TXT = _PROJECT_ROOT / "tests" / "results" / "evaluation_v2_rest_baseline.txt"
 BASE_URL = "http://127.0.0.1:8000"
 CONTEXT_RISK = 0.0
 

@@ -28,7 +28,7 @@ class TestBackendAnalyze(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertEqual(data.get("status"), "healthy")
-        self.assertEqual(data.get("service"), "voxshield-api")
+        self.assertEqual(data.get("service"), "veylix-api")
 
     def test_identity_clone_attack(self):
         """

@@ -1,0 +1,109 @@
+# VEYLIX CI (B3 hardening)
+#
+# SCOPE: minimal honest CI that can pass on standard GitHub-hosted runners
+# WITHOUT installing unsupported dependencies or replacing GPU-pinned research
+# requirements. It does NOT change any production behavior.
+#
+# Current constraints:
+#   * The production manifest pins torch==2.14.0+cu130 / onnxruntime-gpu==1.29.0
+#     which cannot be installed/resolved on CPU-only GitHub runners.
+#   * Frontend has lint + build (typecheck) scripts but NO test suite yet.
+#
+# Therefore:
+#   * backend-static   : stdlib-only syntax/TUI validation (no third-party installs).
+#   * governance-tests : automated invariant verification (tests/governance, pytest 9.1.1 pinned).
+#   * backend-tests    : DISABLED (if: false) until a CUDA self-hosted runner is
+#                        provisioned — see commented template inside the job.
+#   * frontend         : npm ci (lockfile v3, in sync) + lint + typecheck/build.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend-static:
+    name: backend (static checks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Syntax-check backend package (stdlib only)
+        run: python -m compileall -q backend/app
+      - name: Validate pyproject.toml manifest
+        run: python -c "import tomllib; t=tomllib.load(open('pyproject.toml','rb')); print('pyproject OK:', t['project']['name'], '| requires-python:', t['project']['requires-python'])"
+      - name: Discovery guard (pytest.ini present without accidental live harness collection)
+        run: |
+          test -f pytest.ini
+          grep -q "python_files = test_.*.py" pytest.ini
+
+  governance-tests:
+    name: governance (invariant tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pinned pytest
+        run: python -m pip install "pytest==9.1.1"
+      - name: Run governance invariant test suite
+        run: python -m pytest tests/governance/ -q
+
+  backend-tests:
+    name: backend (pytest) — DISABLED
+    runs-on: ubuntu-latest
+    if: false
+    steps:
+      - run: echo "backend pytest is disabled until a CUDA-capable runner is provisioned."
+
+  frontend:
+    name: frontend (lint + typecheck/build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install pinned dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck + build (tsc -b && vite build)
+        run: npm run build
+
+  # ---------------------------------------------------------------------------
+  # backend-tests ENABLED TEMPLATE (self-hosted CUDA runner):
+  # ---------------------------------------------------------------------------
+  #   backend-tests:
+  #     name: backend (pytest, CUDA)
+  #     runs-on: [self-hosted, cuda, windows]
+  #     steps:
+  #       - uses: actions/checkout@v4
+  #       - uses: actions/setup-python@v5
+  #         with:
+  #           python-version: "3.11"
+  #       - name: Install production manifest + pytest
+  #         run: |
+  #           python -m pip install --upgrade pip
+  #           python -m pip install -e . pytest
+  #           python -m pip install -e .  --index-url https://download.pytorch.org/whl/cu130
+  #       - name: Run suite (live harnesses excluded via pytest.ini python_files)
+  #         run: python -m pytest
+  #
+  # Prerequisites before enabling:
+  #   1. A self-hosted runner labeled [self-hosted, cuda, windows] with an
+  #      NVIDIA GPU + CUDA 13 runtime.
+  #   2. pytest added as an explicit test dependency (manifest update approved in
+  #      a future install-licensed task — adding it here would violate B3's
+  #      "do not install packages" boundary as CI itself does not install into
+  #      the local .venv, but the dependency declaration is still a manifest
+  #      decision owned by a separate task).
+  # ---------------------------------------------------------------------------

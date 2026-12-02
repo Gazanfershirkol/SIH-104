@@ -1,5 +1,5 @@
 sample_id,audio_path,source_dataset,parent_audio_id,transformation,derived_from,lineage_status
-excluded_mp3_twin_group,E:/audio voices/**/*.mp3 (200 files),audio_voices_mp3_raw,N/A,MP3_TO_WAV_16K_TRANSCODE,"Human generated speech, downloaded from internet",EXCLUDED_TRANSCODED_TWIN
+excluded_mp3_twin_group,external/audio_voices/**/*.mp3 (200 files),audio_voices_mp3_raw,N/A,MP3_TO_WAV_16K_TRANSCODE,"Human generated speech, downloaded from internet",EXCLUDED_TRANSCODED_TWIN
 kb_speaker_lineage_1000,multiple files,Kathbath_DEV_and_FINAL_TEST,Kathbath corpus utterance,"DIFFERENT_UTTERANCES (same speaker, different sentences)",Kathbath speaker 1000,"SPEAKER_IDENTITY_SHARED — different utterances, same speaker"
 kb_speaker_lineage_1037,multiple files,Kathbath_DEV_and_FINAL_TEST,Kathbath corpus utterance,"DIFFERENT_UTTERANCES (same speaker, different sentences)",Kathbath speaker 1037,"SPEAKER_IDENTITY_SHARED — different utterances, same speaker"
 kb_speaker_lineage_1096,multiple files,Kathbath_DEV_and_FINAL_TEST,Kathbath corpus utterance,"DIFFERENT_UTTERANCES (same speaker, different sentences)",Kathbath speaker 1096,"SPEAKER_IDENTITY_SHARED — different utterances, same speaker"

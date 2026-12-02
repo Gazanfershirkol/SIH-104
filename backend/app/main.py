@@ -37,11 +37,11 @@ from .config import (
     get_ws_idle_timeout_s,
     is_auth_enabled,
 )
-from .schemas.analysis import AnalysisResponse
+from .schemas.analysis import AnalysisResponse, ContextEvidence, ContextSource
 from .services.analysis_service import AnalysisService, get_analysis_service
 from .services.streaming_service import StreamingService, get_streaming_service
 
-logger = logging.getLogger("voxshield.api")
+logger = logging.getLogger("veylix.api")
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 UPLOAD_DIR = PROJECT_ROOT / "backend" / "uploads"
@@ -51,19 +51,19 @@ UPLOAD_DIR = PROJECT_ROOT / "backend" / "uploads"
 async def lifespan(app: FastAPI):
     """FastAPI lifespan context manager.
 
-    Pre-initializes the ML models (AASIST, Resemblyzer, VoxShieldEngine)
+    Pre-initializes the ML models (AASIST, Resemblyzer, VeylixRiskEngine)
     once on server startup so requests don't incur model-loading latency.
     """
-    logger.info("Initializing VoxShield ML services on startup...")
+    logger.info("Initializing VEYLIX ML services on startup...")
     get_analysis_service()
-    logger.info("VoxShield ML services ready.")
+    logger.info("VEYLIX ML services ready.")
     yield
 
 
 app = FastAPI(
-    title="VoxShield API",
+    title="VEYLIX API",
     description="Real-Time Defense Against AI Voice Impersonation",
-    version="0.2.0",
+    version="0.3.0",
     lifespan=lifespan,
 )
 
@@ -100,7 +100,7 @@ def verify_api_key(
 
     expected_key = get_api_key()
     if not expected_key:
-        logger.error("Authentication is enabled but VOXSHIELD_API_KEY is not set.")
+        logger.error("Authentication is enabled but VEYLIX_API_KEY is not set.")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Server authentication configuration error.",
@@ -122,7 +122,7 @@ def verify_ws_api_key(websocket: WebSocket) -> bool:
 
     expected_key = get_api_key()
     if not expected_key:
-        logger.error("Authentication is enabled but VOXSHIELD_API_KEY is not set.")
+        logger.error("Authentication is enabled but VEYLIX_API_KEY is not set.")
         return False
 
     provided_key = (
@@ -163,12 +163,13 @@ def get_stream_service() -> StreamingService:
 @app.websocket("/ws/stream")
 async def websocket_stream(
     websocket: WebSocket,
-    context_risk: Optional[float] = Query(0.0, description="Context threat risk prior (0.0 to 1.0)"),
+    context_risk: Optional[float] = Query(None, description="Context threat prior (non-authoritative for public streaming)"),
     stream_service: StreamingService = Depends(get_stream_service),
 ):
     """WebSocket endpoint for real-time audio streaming.
 
-    Hardened in Phase 3C:
+    Hardened in Sprint 2:
+    - Public client authority removed: client-supplied context prior is strictly non-authoritative
     - Authentication verification
     - Bounded binary frame size
     - Idle connection timeout
@@ -183,7 +184,28 @@ async def websocket_stream(
 
     await websocket.accept()
 
-    session = stream_service.create_session(context_risk=context_risk)
+    # Security Boundary Hardening (Sprint 2):
+    # Public WebSocket streaming clients cannot exert authority over security decisions.
+    # Any client-supplied context prior is explicitly classified as UNTRUSTED_CLIENT,
+    # with an authoritative security value of 0.0.
+    if context_risk is not None and float(context_risk) != 0.0:
+        client_ctx = ContextEvidence(
+            value=0.0,
+            raw_client_value=float(context_risk),
+            source=ContextSource.UNTRUSTED_CLIENT,
+            is_authoritative=False,
+            provenance="Public WebSocket client query parameter rejected for authoritative security decisions.",
+        )
+    else:
+        client_ctx = ContextEvidence(
+            value=0.0,
+            raw_client_value=None,
+            source=ContextSource.SYSTEM_DEFAULT,
+            is_authoritative=False,
+            provenance="Public live stream (context unavailable / non-authoritative).",
+        )
+
+    session = stream_service.create_session(context_evidence=client_ctx, is_internal_trusted=False)
     session_start_time = time.perf_counter()
 
     max_frame_bytes = get_max_ws_frame_bytes()
@@ -264,10 +286,11 @@ async def websocket_stream(
 
             # Check if ready for analysis and run with concurrency throttling
             async with semaphore:
-                result = await stream_service.analyze_if_ready_async(session.session_id)
-
-            if result is not None:
-                await websocket.send_json(jsonable_encoder(result))
+                while True:
+                    result = await stream_service.analyze_if_ready_async(session.session_id)
+                    if result is None:
+                        break
+                    await websocket.send_json(jsonable_encoder(result))
 
     except WebSocketDisconnect:
         logger.info("WebSocket client disconnected: %s", session.session_id)
@@ -291,7 +314,7 @@ async def websocket_stream(
 @app.get("/")
 def root():
     return {
-        "name": "VoxShield",
+        "name": "VEYLIX",
         "status": "online",
         "message": "Voice impersonation detection API is running",
     }
@@ -301,7 +324,7 @@ def root():
 def health():
     return {
         "status": "healthy",
-        "service": "voxshield-api",
+        "service": "veylix-api",
     }
 
 
@@ -318,18 +341,53 @@ async def analyze_audio(
 ):
     """Analyze an audio recording for voice impersonation and synthetic speech.
 
-    Hardened in Phase 3C:
+    Hardened in Phase 3C & Sprint 2:
     - Authentication protection
     - Strict upload file size limit (25 MB)
     - Audio duration limit (120s)
     - Guaranteed temporary file cleanup on all exit paths
     - Sanitized error handling (zero path or stack disclosure)
+    - Provenance-aware ContextEvidence creation
     """
     effective_context_risk = 0.0
+    has_explicit_context = False
     if context_risk_form is not None:
-        effective_context_risk = context_risk_form
+        effective_context_risk = float(context_risk_form)
+        has_explicit_context = True
     elif context_risk is not None:
-        effective_context_risk = context_risk
+        effective_context_risk = float(context_risk)
+        has_explicit_context = True
+
+    if is_auth_enabled() and _auth and has_explicit_context:
+        ctx_evidence = ContextEvidence(
+            value=effective_context_risk,
+            source=ContextSource.TRUSTED_INTEGRATION,
+            is_authoritative=True,
+            provenance="Authenticated REST API client with valid API key.",
+        )
+    elif not is_auth_enabled() and has_explicit_context:
+        # Development / test mode with auth disabled
+        ctx_evidence = ContextEvidence(
+            value=effective_context_risk,
+            source=ContextSource.INTERNAL_TEST,
+            is_authoritative=True,
+            provenance="Development mode REST caller (auth disabled).",
+        )
+    elif has_explicit_context:
+        ctx_evidence = ContextEvidence(
+            value=0.0,
+            raw_client_value=effective_context_risk,
+            source=ContextSource.UNTRUSTED_CLIENT,
+            is_authoritative=False,
+            provenance="Unauthenticated client context rejected for authoritative decisions.",
+        )
+    else:
+        ctx_evidence = ContextEvidence(
+            value=0.0,
+            source=ContextSource.SYSTEM_DEFAULT,
+            is_authoritative=False,
+            provenance="Default REST analysis (no context prior supplied).",
+        )
 
     # Ensure uploads directory exists
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -365,6 +423,7 @@ async def analyze_audio(
             audio_path=temp_path,
             context_risk=effective_context_risk,
             filename=raw_name,
+            context_evidence=ctx_evidence,
         )
         return result
 

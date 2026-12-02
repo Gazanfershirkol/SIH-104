@@ -12,6 +12,7 @@ interface SessionStatusProps {
   totalBytesSent: number;
   mode: 'LIVE_MONITORING' | 'AUTHORIZED_EVALUATION' | 'HUMAN_IMPOSTOR_EVALUATION';
   contextRisk: number;
+  noSpeechCount?: number;
 }
 
 export function SessionStatus({
@@ -23,6 +24,7 @@ export function SessionStatus({
   totalBytesSent,
   mode,
   contextRisk,
+  noSpeechCount = 0,
 }: SessionStatusProps) {
   const isConnected = connectionState === 'CONNECTED';
 
@@ -124,6 +126,15 @@ export function SessionStatus({
           <span className="session-label">Analysis Frames</span>
           <span className="session-value">{analysisCount}</span>
         </div>
+
+        {noSpeechCount > 0 && (
+          <div className="session-row">
+            <span className="session-label">Speech Gate Skip</span>
+            <span className="session-value" style={{ color: '#94a3b8', fontSize: '0.8rem' }}>
+              {noSpeechCount} window{noSpeechCount > 1 ? 's' : ''} (&lt; 0.01 RMS)
+            </span>
+          </div>
+        )}
 
         {totalBytesSent > 0 && (
           <div className="session-row">

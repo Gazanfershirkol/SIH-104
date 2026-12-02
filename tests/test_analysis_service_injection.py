@@ -9,11 +9,12 @@ Tests:
     Layer 6 - Real RawGAT integration (requires checkpoint; marked checkpoint).
 
 Marks:
-    checkpoint -- requires E:\\VoxShieldResearch\\models\\rawgat_st\\Best_epoch.pth
+    checkpoint -- requires RawGAT-ST checkpoint (`VEYLIX_RAWGAT_CKPT`)
 """
 from __future__ import annotations
 
 import math
+import os
 from pathlib import Path
 from typing import Optional
 from unittest.mock import MagicMock, patch
@@ -25,9 +26,21 @@ import pytest
 # Constants
 # ---------------------------------------------------------------------------
 
-_CKPT = r"E:\VoxShieldResearch\models\rawgat_st\Best_epoch.pth"
-_CFG = r"E:\VoxShieldResearch\rawgat_st\model_config_RawGAT_ST.yaml"
-_MODEL_DIR = r"E:\VoxShieldResearch\rawgat_st"
+_CKPT = (
+    os.environ.get("VEYLIX_RAWGAT_CKPT")
+    or os.environ.get("VOXSHIELD_RAWGAT_CKPT")
+    or "models/rawgat_st/Best_epoch.pth"
+)
+_CFG = (
+    os.environ.get("VEYLIX_RAWGAT_CFG")
+    or os.environ.get("VOXSHIELD_RAWGAT_CFG")
+    or "external/rawgat_st/model_config_RawGAT_ST.yaml"
+)
+_MODEL_DIR = (
+    os.environ.get("VEYLIX_RAWGAT_MODEL_DIR")
+    or os.environ.get("VOXSHIELD_RAWGAT_MODEL_DIR")
+    or "external/rawgat_st"
+)
 _CKPT_AVAILABLE = (
     Path(_CKPT).is_file() and Path(_CFG).is_file() and Path(_MODEL_DIR).is_dir()
 )
@@ -38,7 +51,11 @@ checkpoint = pytest.mark.skipif(
 )
 
 # Real probe audio (LibriSeVoc gt, 24 kHz -> resampled to 16 kHz)
-_PROBE_GENUINE = r"E:\LibriSeVoc\LibriSeVoc\gt\1034_121119_000002_000001.wav"
+_PROBE_GENUINE = str(
+    Path(os.environ.get("VEYLIX_LIBRISEVOC_DIR", "external/librisevoc"))
+    / "gt"
+    / "1034_121119_000002_000001.wav"
+)
 _PROBES_AVAILABLE = Path(_PROBE_GENUINE).is_file()
 
 
@@ -70,7 +87,7 @@ def _make_fake_speaker(similarity: float = 0.90, match: bool = True):
 
 def _make_fake_engine(risk_score: float = 20.0, risk_level: str = "LOW",
                       reasons=None, action: str = "Continue normally"):
-    """Return a mock VoxShieldEngine that returns controlled values."""
+    """Return a mock VeylixRiskEngine that returns controlled values."""
     result = MagicMock()
     result.risk_score = risk_score
     result.risk_level = risk_level
@@ -129,7 +146,7 @@ def _build_service(rawgat_detector=None):
         svc = AnalysisService(
             aasist_detector=_make_fake_aasist(),
             speaker_verifier=_make_fake_speaker(),
-            voxshield_engine=_make_fake_engine(),
+            veylix_risk_engine=_make_fake_engine(),
             nes2net_client=None,
             rawgat_detector=rawgat_detector,
         )
@@ -227,12 +244,12 @@ def test_aasist_output_unchanged_with_rawgat_injected():
         svc_without = AnalysisService(
             aasist_detector=_make_fake_aasist(spoof_logit=1.5, bona_fide_logit=4.5),
             speaker_verifier=_make_fake_speaker(),
-            voxshield_engine=_make_fake_engine(),
+            veylix_risk_engine=_make_fake_engine(),
         )
         svc_with = AnalysisService(
             aasist_detector=_make_fake_aasist(spoof_logit=1.5, bona_fide_logit=4.5),
             speaker_verifier=_make_fake_speaker(),
-            voxshield_engine=_make_fake_engine(),
+            veylix_risk_engine=_make_fake_engine(),
             rawgat_detector=_make_fake_base_detector()[0],
         )
 
@@ -271,7 +288,7 @@ def test_wrong_type_raises_type_error():
             AnalysisService(
                 aasist_detector=_make_fake_aasist(),
                 speaker_verifier=_make_fake_speaker(),
-                voxshield_engine=_make_fake_engine(),
+                veylix_risk_engine=_make_fake_engine(),
                 rawgat_detector="not_a_detector",
             )
 
@@ -301,7 +318,7 @@ def test_rawgat_shadow_available_false_on_detector_error(caplog, capsys):
     """
     import logging
 
-    sensitive_error_string = "CUDA error: out of memory at E:\\Private\\Weights\\model.pth:0xDEADBEEF"
+    sensitive_error_string = "CUDA error: out of memory at /private/weights/model.pth:0xDEADBEEF"
 
     class _FailingDetector:
         """Concrete BaseDetector that always raises on analyze()."""
@@ -390,7 +407,7 @@ def test_global_singleton_has_no_rawgat():
             svc = AnalysisService(
                 aasist_detector=_make_fake_aasist(),
                 speaker_verifier=_make_fake_speaker(),
-                voxshield_engine=_make_fake_engine(),
+                veylix_risk_engine=_make_fake_engine(),
                 # rawgat_detector deliberately NOT passed
             )
     assert svc._rawgat is None, \
@@ -473,7 +490,7 @@ def test_rawgat_integration_real_audio_probe():
     Verifies the full pipeline:
         load audio -> AASIST (fake) + RawGAT (real) -> result dict with rawgat_shadow.
 
-    Source: E:\\LibriSeVoc\\LibriSeVoc\\gt\\1034_121119_000002_000001.wav
+    Source: external/librisevoc/gt/1034_121119_000002_000001.wav
     SHA-256: a057d0d1c28addadfc86a8b8d2e2c447ac3ee43ea4c8794784555acd5a2f559a
     """
     import soundfile as sf

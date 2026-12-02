@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import type { AnalysisFrame } from '../types/analysis';
 import { extractRiskLevel, extractRiskScore, getRiskColor } from '../utils/riskUtils';
 
@@ -75,7 +75,7 @@ export function RiskTimeline({ history }: RiskTimelineProps) {
   // Fixed Y-ticks: 0, 25, 50, 75, 100
   const yTicks = [0, 25, 50, 75, 100];
 
-  // Threshold definitions matching backend VoxShieldEngine
+  // Threshold definitions matching backend VeylixRiskEngine
   const thresholds = [
     { label: 'CRIT (81-100)', min: 81, max: 100, color: '#ef4444', yLine: getY(80) },
     { label: 'HIGH (61-80)',   min: 61, max: 80,  color: '#f97316', yLine: getY(60) },

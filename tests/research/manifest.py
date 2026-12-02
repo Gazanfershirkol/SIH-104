@@ -47,7 +47,7 @@ import csv
 from collections import defaultdict
 from pathlib import Path
 
-PROJECT_ROOT = Path(r"E:\Voice detection SIH")
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RESULTS = PROJECT_ROOT / "tests" / "results"
 OUT_MANIFEST = RESULTS / "model_selection_aasist_manifest.csv"
 

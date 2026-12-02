@@ -14,7 +14,7 @@ Outputs (all under tests/results):
   rawgat_failure_analysis.txt               (worst failures + condition focus)
 
 Invocation:
-  $env:PYTHONPATH = "<base site-packages>;E:\\Voice detection SIH;E:\\Voice detection SIH\\tests"
+  $env:PYTHONPATH = ".;tests"
   python tests/research/run_rawgat_eval.py [--no-resume]
 """
 
@@ -36,7 +36,7 @@ from research.metrics import (
 from research.manifest import build_rows, leakage_report, write_manifest
 from research.rawgat_st_adapter import RawGATAdapter
 
-PROJECT_ROOT = Path(r"E:\Voice detection SIH")
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RESULTS = PROJECT_ROOT / "tests" / "results"
 OUT_TXT = RESULTS / "model_selection_rawgat_baseline.txt"
 OUT_CSV = RESULTS / "model_selection_rawgat_baseline.csv"
@@ -298,7 +298,7 @@ def main(resume=True):
         w(f"  {lm}\n")
         w("\n[CONSTRAINTS]\n" + "-" * 80 + "\n")
         w("  No production file, model, threshold, or API was modified by this run.\n")
-        w("  Candidate checkpoint: E:\\VoxShieldResearch\\models\\rawgat_st\\Best_epoch.pth\n")
+        w("  Candidate checkpoint: configured RawGAT-ST checkpoint (VEYLIX_RAWGAT_CKPT)\n")
         w(f"  Duration of this run: {time.time()-t_start:.1f}s\n")
 
     with open(OUT_CSV, "w", newline="", encoding="utf-8") as fh:

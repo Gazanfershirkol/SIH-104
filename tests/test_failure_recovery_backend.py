@@ -9,10 +9,9 @@ Validates:
 4. Malformed/empty chunks do not crash the WebSocket handler.
 """
 
-import asyncio
-import json
 from pathlib import Path
 import sys
+import time
 import unittest
 import numpy as np
 
@@ -20,58 +19,71 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-import websockets
+from fastapi.testclient import TestClient
+from backend.app.main import app
+from backend.app.services.streaming_service import get_streaming_service
+
+client = TestClient(app)
 
 
-class TestFailureRecoveryBackend(unittest.IsolatedAsyncioTestCase):
-    WS_URL = "ws://127.0.0.1:8000/ws/stream?context_risk=0.8"
+class TestFailureRecoveryBackend(unittest.TestCase):
+    WS_URL = "/ws/stream"
 
-    async def test_insufficient_audio(self):
-        """Streaming less than 64,600 samples must NOT trigger analysis or alerts."""
-        async with websockets.connect(self.WS_URL) as ws:
+    def test_insufficient_audio(self):
+        """Streaming less than 64,600 samples must NOT trigger analysis or alerts, and disconnect cleans up."""
+        stream_service = get_streaming_service()
+        with client.websocket_connect(self.WS_URL) as ws:
             # 1. Receive initial status
-            msg = await ws.recv()
-            status = json.loads(msg)
+            status = ws.receive_json()
             self.assertEqual(status["type"], "status")
             session_id = status["session_id"]
             self.assertTrue(len(session_id) > 10)
 
             # 2. Send only 16,000 samples (1.0 second, far below the 64,600 window)
             short_pcm = np.zeros(16000, dtype=np.float32).tobytes()
-            await ws.send(short_pcm)
+            ws.send_bytes(short_pcm)
 
-            # 3. Wait 1.5 seconds - no analysis frame should arrive
-            with self.assertRaises(asyncio.TimeoutError):
-                await asyncio.wait_for(ws.recv(), timeout=1.5)
+            # 3. Wait briefly for server handler to buffer chunk and verify no analysis window triggered
+            deadline = time.monotonic() + 1.0
+            session = stream_service.get_session(session_id)
+            while time.monotonic() < deadline and (session is None or len(session.buffer) < 16000):
+                time.sleep(0.01)
+                session = stream_service.get_session(session_id)
 
-    async def test_session_isolation_and_reconnect(self):
+            self.assertIsNotNone(session)
+            self.assertEqual(len(session.buffer), 16000)
+            self.assertEqual(session.sequence, 0)
+
+        # 4. Verify disconnect cleaned up server session safely
+        cleanup_deadline = time.monotonic() + 1.0
+        while time.monotonic() < cleanup_deadline and stream_service.get_session(session_id) is not None:
+            time.sleep(0.01)
+        self.assertIsNone(stream_service.get_session(session_id))
+
+    def test_session_isolation_and_reconnect(self):
         """Connecting twice must create two distinct, isolated sessions with different IDs."""
         # Session A
-        async with websockets.connect(self.WS_URL) as ws_a:
-            msg_a = await ws_a.recv()
-            status_a = json.loads(msg_a)
+        with client.websocket_connect(self.WS_URL) as ws_a:
+            status_a = ws_a.receive_json()
             session_a = status_a["session_id"]
-
-            # Send some PCM
-            await ws_a.send(np.zeros(8000, dtype=np.float32).tobytes())
+            ws_a.send_bytes(np.zeros(8000, dtype=np.float32).tobytes())
 
         # Session B
-        async with websockets.connect(self.WS_URL) as ws_b:
-            msg_b = await ws_b.recv()
-            status_b = json.loads(msg_b)
+        with client.websocket_connect(self.WS_URL) as ws_b:
+            status_b = ws_b.receive_json()
             session_b = status_b["session_id"]
 
             self.assertNotEqual(session_a, session_b, "Consecutive sessions must have distinct UUIDs")
 
-    async def test_empty_and_corrupt_chunks(self):
+    def test_empty_and_corrupt_chunks(self):
         """Binary frames not divisible by 4 (float32) must return error without crashing server."""
-        async with websockets.connect(self.WS_URL) as ws:
-            await ws.recv()  # status
+        with client.websocket_connect(self.WS_URL) as ws:
+            ws.receive_json()  # status
 
             # Send corrupt binary frame (3 bytes, not divisible by 4)
-            await ws.send(b"abc")
-            err_msg = await ws.recv()
-            err_data = json.loads(err_msg)
+            ws.send_bytes(b"abc")
+            err_data = ws.receive_json()
+
             self.assertEqual(err_data["type"], "error")
             self.assertIn("not divisible by 4", err_data["detail"])
 

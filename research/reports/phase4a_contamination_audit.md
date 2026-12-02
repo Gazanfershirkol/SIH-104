@@ -4,7 +4,7 @@
 **Date**: September 24, 2026 (Updated Phase 4A.1)  
 **Auditor**: Senior Cybersecurity, ML & Anti-Spoofing Architecture Reviewer  
 **Scope**: Rigorous contamination assessment across `FINAL_TEST`, candidate `DEV_CALIBRATION`, and candidate external Hugging Face datasets.  
-**Machine-Readable Companion**: [`research/data/external/contamination_audit.json`](file:///e:/Voice%20detection%20SIH/research/data/external/contamination_audit.json)  
+**Machine-Readable Companion**: [`research/data/external/contamination_audit.json`](../../research/data/external/contamination_audit.json)  
 **Classification**: Research Data Integrity & Scientific Audit Gate  
 
 ---
@@ -19,7 +19,7 @@ Population Contamination Assessment
 ```
 
 ### Audit Findings Summary
-1. **FINAL_TEST Hash Integrity**: **CLEAN (0 Exact Hash Collisions)**. All 2,050 samples in `FINAL_TEST` possess distinct SHA-256 digests from `DEV_CALIBRATION`. The partition is protected by an automated cryptographic test (`tests/research/test_final_test_immutable.py`).
+1. **FINAL_TEST Hash Integrity**: **CLEAN (0 Exact Hash Collisions)**. All 2,050 samples in `FINAL_TEST` possess distinct SHA-256 digests from `DEV_CALIBRATION`. The partition is protected by an automated cryptographic test (`tests/governance/test_final_test_immutable.py`).
 2. **Internal Speaker Leakage**: **CRITICAL FAILURE in DEV_CALIBRATION**. 56 of the 77 unique speaker IDs in `DEV_CALIBRATION` (72.7%) overlap directly with speaker IDs in `FINAL_TEST`. This proves that `DEV_CALIBRATION` cannot serve as an independent calibration cohort without target identity leakage.
 3. **Generator Overlap**: `diffwave` appears in both `FINAL_TEST` (221 samples) and `DEV_CALIBRATION` (200 samples).
 4. **External Source Leakage Risk**:
@@ -48,7 +48,7 @@ The `FINAL_TEST` cohort is protected by the following cryptographic assertions:
 - `manifest.csv` Full File SHA-256: `9bd458caa4663dce0a64bdf1452f1b374e18f7f1e647843063644e4553b2a5bc`
 - `FINAL_TEST` Sorted Partition SHA-256: `197b63b6e0d5e365e809e50370190bbe2e16c68a1d976585d722a10ca4e4dcc4`
 - `FINAL_TEST` Sample Hashes Concatenation SHA-256: `fe36061c14046f3d6ee78af1b63a5e714a560e113f1bf84c76f25ab34401f47c`
-- Verified by: [`tests/research/test_final_test_immutable.py`](file:///e:/Voice%20detection%20SIH/tests/research/test_final_test_immutable.py)
+- Verified by: [`tests/governance/test_final_test_immutable.py`](../../tests/governance/test_final_test_immutable.py)
 
 ---
 

@@ -355,7 +355,7 @@ def generate_lineage_report(rows: list[dict]) -> None:
     """Document known derivative/lineage relationships.
 
     Known lineage documented here:
-    - 200 raw MP3 files in E:/audio voices were transcoded to WAV and ingested
+    - 200 raw MP3 files in the external audio source directory were transcoded to WAV and ingested
       into FINAL_TEST. These 200 MP3s are the PARENT files. Their WAV transcode
       descendants are in FINAL_TEST. They were excluded from DEV_CALIBRATION.
     - LibriSeVoc spoof/GT share the same source text/speaker IDs as FINAL_TEST
@@ -368,7 +368,7 @@ def generate_lineage_report(rows: list[dict]) -> None:
     for i in range(1, 201):
         records.append({
             "sample_id": f"excluded_mp3_twin_{i:03d}",
-            "audio_path": "E:/audio voices/[AI_voices hindi or multilingual_100_long_voices AI]/*.mp3",
+            "audio_path": "external/audio_voices/[AI_voices hindi or multilingual_100_long_voices AI]/*.mp3",
             "source_dataset": "audio_voices_mp3_raw",
             "parent_audio_id": "N/A",
             "transformation": "MP3_TO_WAV_16K_TRANSCODE",
@@ -377,7 +377,7 @@ def generate_lineage_report(rows: list[dict]) -> None:
         })
         if i == 1:
             # Only add the template row once; describe the group count in notes
-            records[-1]["audio_path"] = "E:/audio voices/**/*.mp3 (200 files)"
+            records[-1]["audio_path"] = "external/audio_voices/**/*.mp3 (200 files)"
             records[-1]["sample_id"] = "excluded_mp3_twin_group"
             break
 
@@ -797,7 +797,7 @@ SHA equality alone is insufficient to guarantee independence.
 **Known lineage relationships:**
 
 1. **Transcoded MP3 Twins (200 files, EXCLUDED)**:
-   - 200 raw MP3 files in `E:/audio voices` are the parent source files for the synthetic WAVs ingested into FINAL_TEST.
+   - 200 raw MP3 files in external source collections are the parent source files for the synthetic WAVs ingested into FINAL_TEST.
    - These were strictly excluded from DEV_CALIBRATION.
    - Exclusion method: canonical audio path collision check caught the transcoded WAV descendants.
 
@@ -958,7 +958,7 @@ This is consistent with RawGAT-ST's existing inference code, which uses soundfil
 
 | Issue | Severity | Phase 1 Status | Phase 1B Status |
 |-------|----------|---------------|----------------|
-| Hardcoded absolute E:\\ paths | Moderate | PRESENT | PRESENT (but now as named constants in ALLOWED_SOURCE_ROOTS) |
+| Hardcoded absolute local paths | Moderate | PRESENT | PRESENT (isolated as named constants in `ALLOWED_SOURCE_ROOTS` in build script) |
 | No allowlist validation | Moderate | FAILED | FIXED — explicit root dict with existence checks |
 | No build script self-checksum | Low | ABSENT | FIXED — build script SHA-256 added to checksums.sha256 |
 | README embedded as f-string in main() | Low | PRESENT | FIXED — separate write_readme() function |
@@ -1077,7 +1077,7 @@ Run RawGAT-ST inference on the full 2,411 DEV_CALIBRATION samples to obtain scor
 ### Files That Must Remain Untouched
 - `backend/app/` (entire directory)
 - `tests/results/model_selection_rawgat_scores.csv`
-- `E:\\VoxShieldResearch\\models\\rawgat_st\\Best_epoch.pth`
+- Research RawGAT-ST checkpoint (`VEYLIX_RAWGAT_CKPT`)
 - All existing Phase 3x/3D tests and backend tests
 
 ---

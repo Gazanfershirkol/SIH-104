@@ -1,6 +1,8 @@
 ﻿import sys, os, numpy as np, math, soundfile as sf
-sys.path.insert(0, r"E:\Voice detection SIH")
-sys.path.insert(0, r"E:\Voice detection SIH\backend")
+from pathlib import Path
+_PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(_PROJECT_ROOT))
+sys.path.insert(0, str(_PROJECT_ROOT / "backend"))
 from backend.app.services.analysis_service import get_analysis_service
 print("=" * 70)
 print("PHASE 3G.1 - SILENCE / VAD DIAGNOSTIC")
@@ -39,7 +41,7 @@ run_analysis("MIC NOISE FLOOR ~-60dBFS", mic_noise, ctx=0.8)
 loud_noise = rng.normal(0.0, 0.03, TARGET_SAMPLES).astype(np.float32)
 run_analysis("LOUD NOISE ~-30dBFS", loud_noise, ctx=0.8)
 
-genuine_path = r"E:\Voice detection SIH\audio\genuine_dev\genuine_dev_01.wav"
+genuine_path = str(_PROJECT_ROOT / "audio" / "genuine_dev" / "genuine_dev_01.wav")
 if os.path.exists(genuine_path):
     ga, _ = sf.read(genuine_path, dtype="float32")
     if ga.ndim > 1: ga = np.mean(ga, axis=1)
@@ -47,7 +49,7 @@ if os.path.exists(genuine_path):
     if len(w) < TARGET_SAMPLES: w = np.pad(w, (0, TARGET_SAMPLES-len(w)))
     run_analysis("GENUINE SPEAKER (genuine_dev_01)", w, ctx=0.0)
 
-clone_path = r"E:\Voice detection SIH\audio\identity_clone_eval\identity_clone_02.wav"
+clone_path = str(_PROJECT_ROOT / "audio" / "identity_clone_eval" / "identity_clone_02.wav")
 if os.path.exists(clone_path):
     ca, _ = sf.read(clone_path, dtype="float32")
     if ca.ndim > 1: ca = np.mean(ca, axis=1)

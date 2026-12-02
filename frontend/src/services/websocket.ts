@@ -1,6 +1,6 @@
 import type { BackendStatusMessage, ConnectionState } from '../types/websocket';
 
-export interface VoxShieldSocketOptions {
+export interface VeylixSocketOptions {
   url?: string;
   onStateChange?: (state: ConnectionState) => void;
   onStatus?: (status: BackendStatusMessage) => void;
@@ -9,7 +9,7 @@ export interface VoxShieldSocketOptions {
   onClose?: (event: CloseEvent) => void;
 }
 
-export class VoxShieldWebSocketClient {
+export class VeylixWebSocketClient {
   private ws: WebSocket | null = null;
   private url: string;
   private state: ConnectionState = 'DISCONNECTED';
@@ -19,8 +19,8 @@ export class VoxShieldWebSocketClient {
   private onError?: (errorMsg: string) => void;
   private onClose?: (event: CloseEvent) => void;
 
-  constructor(options: VoxShieldSocketOptions = {}) {
-    this.url = options.url || 'ws://127.0.0.1:8000/ws/stream?context_risk=0.0';
+  constructor(options: VeylixSocketOptions = {}) {
+    this.url = options.url || 'ws://127.0.0.1:8000/ws/stream';
     this.onStateChange = options.onStateChange;
     this.onStatus = options.onStatus;
     this.onAnalysis = options.onAnalysis;
@@ -94,7 +94,7 @@ export class VoxShieldWebSocketClient {
         console.warn('WebSocket error encountered:', event);
         this.updateState('ERROR');
         if (this.onError) {
-          this.onError('Failed to connect to VoxShield backend. Ensure backend server is active at ' + this.url);
+          this.onError('Failed to connect to VEYLIX backend. Ensure backend server is active at ' + this.url);
         }
       };
 
@@ -109,29 +109,39 @@ export class VoxShieldWebSocketClient {
         this.ws = null;
       };
     } catch (err) {
-      const errMsg = err instanceof Error ? err.message : 'Unknown WebSocket initialization error';
+      console.error('Exception opening WebSocket connection:', err);
       this.updateState('ERROR');
       if (this.onError) {
-        this.onError(errMsg);
+        this.onError('Exception opening WebSocket: ' + String(err));
       }
+    }
+  }
+
+  public sendAudioChunk(chunk: ArrayBuffer | Float32Array): boolean {
+    if (!this.isConnected() || !this.ws) {
+      console.warn('Cannot send chunk: WebSocket is not open and connected');
+      return false;
+    }
+
+    try {
+      const data = chunk instanceof Float32Array ? (chunk.buffer as ArrayBuffer) : chunk;
+      this.ws.send(data);
+      return true;
+    } catch (err) {
+      console.error('Error transmitting binary audio frame:', err);
+      if (this.onError) {
+        this.onError('Failed to send audio chunk over WebSocket');
+      }
+      return false;
     }
   }
 
   public disconnect(): void {
     if (this.ws) {
-      // Clean close
-      this.ws.close(1000, 'Client disconnected');
+      this.ws.close(1000, 'Client requested disconnect');
       this.ws = null;
     }
     this.updateState('DISCONNECTED');
-  }
-
-  public sendBinary(data: BufferSource | Blob | string): void {
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(data);
-    } else {
-      console.warn('Cannot send binary frame: WebSocket is not open.');
-    }
   }
 
   private updateState(newState: ConnectionState): void {
@@ -143,3 +153,7 @@ export class VoxShieldWebSocketClient {
     }
   }
 }
+
+// Backward-compatibility aliases
+export type VoxShieldSocketOptions = VeylixSocketOptions;
+export const VoxShieldWebSocketClient = VeylixWebSocketClient;

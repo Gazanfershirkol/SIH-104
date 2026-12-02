@@ -80,7 +80,7 @@ SHA equality alone is insufficient to guarantee independence.
 **Known lineage relationships:**
 
 1. **Transcoded MP3 Twins (200 files, EXCLUDED)**:
-   - 200 raw MP3 files in `E:/audio voices` are the parent source files for the synthetic WAVs ingested into FINAL_TEST.
+   - 200 raw MP3 files in the external audio source directory are the parent source files for the synthetic WAVs ingested into FINAL_TEST.
    - These were strictly excluded from DEV_CALIBRATION.
    - Exclusion method: canonical audio path collision check caught the transcoded WAV descendants.
 
@@ -241,7 +241,7 @@ This is consistent with RawGAT-ST's existing inference code, which uses soundfil
 
 | Issue | Severity | Phase 1 Status | Phase 1B Status |
 |-------|----------|---------------|----------------|
-| Hardcoded absolute E:\ paths | Moderate | PRESENT | PRESENT (but now as named constants in ALLOWED_SOURCE_ROOTS) |
+| Hardcoded absolute local paths | Moderate | PRESENT | PRESENT (isolated as named constants in ALLOWED_SOURCE_ROOTS in build script) |
 | No allowlist validation | Moderate | FAILED | FIXED — explicit root dict with existence checks |
 | No build script self-checksum | Low | ABSENT | FIXED — build script SHA-256 added to checksums.sha256 |
 | README embedded as f-string in main() | Low | PRESENT | FIXED — separate write_readme() function |
@@ -360,7 +360,7 @@ Run RawGAT-ST inference on the full 2,411 DEV_CALIBRATION samples to obtain scor
 ### Files That Must Remain Untouched
 - `backend/app/` (entire directory)
 - `tests/results/model_selection_rawgat_scores.csv`
-- `E:\VoxShieldResearch\models\rawgat_st\Best_epoch.pth`
+- External RawGAT-ST checkpoint (`VEYLIX_RAWGAT_CKPT`)
 - All existing Phase 3x/3D tests and backend tests
 
 ---

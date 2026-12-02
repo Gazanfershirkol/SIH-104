@@ -26,7 +26,7 @@ export function PreventionWorkflow({
   const activeIdx = WORKFLOW_STEPS.findIndex((s) => s.id === activeStep);
 
   return (
-    <div className="prevention-workflow" aria-label="VoxShield Security Response Workflow">
+    <div className="prevention-workflow" aria-label="VEYLIX Security Response Workflow">
       <div className="pw-header-row">
         <span className="pw-label">Prevention & Response Lifecycle</span>
         <span className="pw-sublabel">Automated Detection ➔ Operator Intervention</span>

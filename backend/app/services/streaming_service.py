@@ -1,6 +1,7 @@
 import asyncio
 from collections import deque
 from datetime import datetime, timezone
+import os
 from pathlib import Path
 import threading
 import time
@@ -9,6 +10,7 @@ import uuid
 
 import numpy as np
 
+from ..schemas.analysis import ContextEvidence, ContextSource
 from .analysis_service import AnalysisService, get_analysis_service
 from .arbitration_policy import apply_persistence, BLOCK_CAND, VERIFY, S3, S4
 from .temporal_engine import TemporalEngine
@@ -73,16 +75,36 @@ class StreamSession:
     # Threshold of 0.01 (-40 dBFS) comfortably covers pure silence and
     # typical mic noise floor while remaining well below real speech.
     # Whispered speech is typically >= -30 dBFS (RMS ~0.032).
-    SPEECH_RMS_THRESHOLD: float = 0.01
+    # Configurable via VEYLIX_SPEECH_RMS_THRESHOLD environment variable (default: 0.01).
+    SPEECH_RMS_THRESHOLD: float = float(os.getenv("VEYLIX_SPEECH_RMS_THRESHOLD", "0.01"))
 
     def __init__(
         self,
         session_id: str,
         context_risk: float = 0.0,
         analysis_service: Optional[AnalysisService] = None,
+        context_evidence: Optional[ContextEvidence] = None,
+        is_internal_trusted: bool = True,
     ):
         self.session_id: str = session_id
-        self.context_risk: float = float(context_risk)
+        if context_evidence is not None:
+            self.context_evidence: ContextEvidence = context_evidence
+        elif is_internal_trusted:
+            self.context_evidence = ContextEvidence(
+                value=float(context_risk),
+                source=ContextSource.INTERNAL_TEST,
+                is_authoritative=True,
+                provenance="Internal trusted test session",
+            )
+        else:
+            self.context_evidence = ContextEvidence(
+                value=0.0,
+                raw_client_value=float(context_risk) if context_risk != 0.0 else None,
+                source=ContextSource.UNTRUSTED_CLIENT if context_risk != 0.0 else ContextSource.SYSTEM_DEFAULT,
+                is_authoritative=False,
+                provenance="Public streaming session (non-authoritative context rejected for security decisions)",
+            )
+        self.context_risk: float = self.context_evidence.value
         self.analysis_service: AnalysisService = analysis_service or get_analysis_service()
 
         self.created_at: str = datetime.now(timezone.utc).isoformat()
@@ -184,7 +206,7 @@ class StreamSession:
         # DIAGNOSTIC: Log every window's RMS for browser calibration
         gate_passed = rms_energy >= self.SPEECH_RMS_THRESHOLD
         print(
-            f"[VOXSHIELD_DIAG] seq={seq} "
+            f"[VEYLIX_DIAG] seq={seq} "
             f"rms={rms_energy:.6f} ({rms_db}dBFS) "
             f"peak={peak_amplitude:.6f} "
             f"dur={total_duration}s "
@@ -205,6 +227,7 @@ class StreamSession:
                 "type": "no_speech",
                 "rms_energy": round(rms_energy, 8),
                 "speech_threshold": self.SPEECH_RMS_THRESHOLD,
+                "temporal": self.temporal_engine.get_current_evidence().to_dict(),
             }
             # Advance sequence counter so history is consistent
             with self.lock:
@@ -213,12 +236,57 @@ class StreamSession:
             return no_speech_result
         # ── End speech-presence gate ────────────────────────────────────────
 
+        # ── Amplitude normalisation guard ─────────────────────────────────────
+        # AASIST's SincNet front-end was trained on waveforms normalised to
+        # the [-1, 1] range.  Any window whose peak exceeds 1.0 (possible
+        # after hardware AGC bursts or inter-system level mismatches) would
+        # sit outside the model's training distribution and can cause
+        # spurious spoof outputs.  Rescale to unit peak when necessary;
+        # this preserves spectral shape and all formant relationships
+        # exactly -- only the amplitude envelope changes.
+        #
+        # Diagnostic evidence (2026-10-29):
+        #   - Clipping diagnostic across 7 files / 480,000 samples found
+        #     zero samples at |x| >= 0.995 in live mic recordings.
+        #   - Guard will not activate on current known-good data; it is a
+        #     defensive layer for future hardware or browser changes.
+        amplitude_normalised = False
+        if peak_amplitude > 1.0:
+            window = window / peak_amplitude
+            amplitude_normalised = True
+            print(
+                f"[VEYLIX_DIAG] seq={seq} amplitude_guard=APPLIED "
+                f"original_peak={peak_amplitude:.6f} rescaled_to=1.0",
+                flush=True,
+            )
+        # ── End amplitude normalisation guard ─────────────────────────────────────
+
         # Heavy ML inference is executed OUTSIDE the lock
         t_start = time.perf_counter()
-        analysis = self.analysis_service.analyze_audio(
-            audio=window,
-            context_risk=self.context_risk,
-        )
+        try:
+            try:
+                analysis = self.analysis_service.analyze_audio(
+                    audio=window,
+                    context_risk=self.context_risk,
+                    context_evidence=self.context_evidence,
+                )
+            except TypeError as te:
+                if "context_evidence" in str(te):
+                    analysis = self.analysis_service.analyze_audio(
+                        audio=window,
+                        context_risk=self.context_risk,
+                    )
+                else:
+                    raise te
+        except Exception as exc:
+            # Model / inference error: update temporal engine to DEGRADED state
+            self.temporal_engine.process_window(
+                sequence=seq,
+                spoof_score=0.0,
+                detector_status="MODEL_ERROR",
+                evidence_quality=0.0,
+            )
+            raise exc
 
         streaming_result: Dict[str, Any] = {
             "type": "analysis",
@@ -226,6 +294,7 @@ class StreamSession:
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "sequence": seq,
             "context_risk": self.context_risk,
+            "context_evidence": self.context_evidence.model_dump(),
             "window_start_sample": start_sample,
             "window_end_sample": end_sample,
             "window_duration": round(self.WINDOW_SAMPLES / self.SAMPLE_RATE, 4),
@@ -237,6 +306,8 @@ class StreamSession:
             "speaker": {
                 "similarity": analysis["speaker"]["similarity"],
                 "match": analysis["speaker"]["match"],
+                "available": analysis["speaker"].get("available", True),
+                "status": analysis["speaker"].get("status", "available"),
             },
             "risk": {
                 "score": analysis["risk"]["score"],
@@ -248,7 +319,7 @@ class StreamSession:
 
         # DIAGNOSTIC: Log ML result for browser calibration
         print(
-            f"[VOXSHIELD_DIAG] ML seq={seq} "
+            f"[VEYLIX_DIAG] ML seq={seq} "
             f"aasist={analysis['aasist']['spoof_risk']:.1f}% "
             f"speaker_sim={analysis['speaker']['similarity']:.4f} "
             f"match={analysis['speaker']['match']} "
@@ -401,17 +472,25 @@ class StreamingService:
         self,
         session_id: Optional[str] = None,
         context_risk: float = 0.0,
+        context_evidence: Optional[ContextEvidence] = None,
+        is_internal_trusted: bool = True,
     ) -> StreamSession:
         """Create and register a new isolated streaming session."""
         sid = session_id or uuid.uuid4().hex
         with self._lock:
-            if sid in self._sessions:
-                raise ValueError(f"Session '{sid}' already exists.")
+            existing = self._sessions.get(sid)
+            if existing is not None:
+                if existing.is_closed:
+                    self._sessions.pop(sid, None)
+                else:
+                    raise ValueError(f"Session '{sid}' already exists.")
 
             session = StreamSession(
                 session_id=sid,
                 context_risk=context_risk,
                 analysis_service=self.analysis_service,
+                context_evidence=context_evidence,
+                is_internal_trusted=is_internal_trusted,
             )
             self._sessions[sid] = session
             return session

@@ -36,12 +36,12 @@ This guide provides the exact steps, environment specifications, pinned revision
 
 ## 4. Frozen Manifest Checksums
 
-The manifests located in `research/data/external/subsets/` are cryptographically verified by `research/data/external/subsets/manifest_checksums.sha256`:
+The manifests located in `research/data/external/subsets/` are cryptographically verified by `research/data/external/subsets/manifest_checksums.sha256` (repo-relative path-normalized checksums):
 
 ```
-f0948dd89c407a06b03556ed64a1a2c0244744abb800a0234008ad4a05e5ff58  in_the_wild_400_manifest.csv
-1979748ef997f5584d407e65addad6c37f302919c788da09cf1782abcb48a65c  asvspoof5_a09_a16_400_manifest.csv
-aeb617ecaec6d1db951fa192003ff947c50915281d9581affc2cbc29342fc52e  lrlspoof_400_manifest.csv
+52240c841ba5535d181d8a61fc725a9da3e4c739f7f9da766136537e6fdf6062  in_the_wild_400_manifest.csv
+9a7cbd82122956cee1cc39a4f7b0373441b59cf90df71a84429b095ceafd3e23  asvspoof5_a09_a16_400_manifest.csv
+de18e89cb55a1180ca61135df8a90a931ac6c47df68febec0619b153cbe1fac9  lrlspoof_400_manifest.csv
 ```
 
 ---
@@ -51,9 +51,9 @@ aeb617ecaec6d1db951fa192003ff947c50915281d9581affc2cbc29342fc52e  lrlspoof_400_m
 ### Step 5.1: Verify Pre-Conditions & Evaluation Pool Immutability
 Verify that the `FINAL_TEST` evaluation pool and score direction assertions pass before running any pipeline code:
 ```powershell
-.\.venv\Scripts\python.exe tests/research/test_final_test_immutable.py
-.\.venv\Scripts\python.exe tests/test_score_direction.py
-.\.venv\Scripts\python.exe tests/research/test_role_lock.py
+python -m pytest tests/governance/test_final_test_immutable.py
+python -m pytest tests/test_score_direction.py
+python -m pytest tests/governance/test_role_lock.py
 ```
 *Expected: All tests pass with OK.*
 

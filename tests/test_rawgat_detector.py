@@ -13,7 +13,7 @@ Test layers:
        - 6b. Real research probes: genuine (LibriSeVoc gt) + spoof (DiffWave)
 
 Marks:
-    checkpoint -- requires E:\VoxShieldResearch\models\rawgat_st\Best_epoch.pth
+    checkpoint -- requires RawGAT-ST checkpoint (`VEYLIX_RAWGAT_CKPT`)
                   Run with: pytest -m checkpoint tests/test_rawgat_detector.py
                   Skip with default: pytest -m "not checkpoint" tests/test_rawgat_detector.py
 
@@ -43,16 +43,29 @@ import pytest
 # ---------------------------------------------------------------------------
 
 _TARGET = 64_600
-_CKPT = r"E:\VoxShieldResearch\models\rawgat_st\Best_epoch.pth"
-_CFG = r"E:\VoxShieldResearch\rawgat_st\model_config_RawGAT_ST.yaml"
-_MODEL_DIR = r"E:\VoxShieldResearch\rawgat_st"
+_CKPT = (
+    os.environ.get("VEYLIX_RAWGAT_CKPT")
+    or os.environ.get("VOXSHIELD_RAWGAT_CKPT")
+    or "models/rawgat_st/Best_epoch.pth"
+)
+_CFG = (
+    os.environ.get("VEYLIX_RAWGAT_CFG")
+    or os.environ.get("VOXSHIELD_RAWGAT_CFG")
+    or "external/rawgat_st/model_config_RawGAT_ST.yaml"
+)
+_MODEL_DIR = (
+    os.environ.get("VEYLIX_RAWGAT_MODEL_DIR")
+    or os.environ.get("VOXSHIELD_RAWGAT_MODEL_DIR")
+    or "external/rawgat_st"
+)
 
-# Real research audio probes (LibriSeVoc dataset)
+# Real research audio probes (LibriSeVoc dataset, configured via VEYLIX_LIBRISEVOC_DIR)
+_LIBRI_ROOT = Path(os.environ.get("VEYLIX_LIBRISEVOC_DIR", "external/librisevoc"))
 # Genuine: ground-truth LibriSpeech sample (24 kHz, resampled to 16 kHz by adapter)
-_PROBE_GENUINE = r"E:\LibriSeVoc\LibriSeVoc\gt\1034_121119_000002_000001.wav"
+_PROBE_GENUINE = str(_LIBRI_ROOT / "gt" / "1034_121119_000002_000001.wav")
 _PROBE_GENUINE_SHA256 = "a057d0d1c28addadfc86a8b8d2e2c447ac3ee43ea4c8794784555acd5a2f559a"
 # Spoof: DiffWave vocoder output (known attack family; 24 kHz, resampled to 16 kHz)
-_PROBE_SPOOF_DIFFWAVE = r"E:\LibriSeVoc\LibriSeVoc\diffwave\1034_121119_000002_000001_gen.wav"
+_PROBE_SPOOF_DIFFWAVE = str(_LIBRI_ROOT / "diffwave" / "1034_121119_000002_000001_gen.wav")
 _PROBE_SPOOF_SHA256   = "cccbb2abed87f3fa6347dc8901980fb0b6bbc72cfd9282819c33048e7ad18184"
 
 _CKPT_AVAILABLE = Path(_CKPT).is_file() and Path(_CFG).is_file() and Path(_MODEL_DIR).is_dir()
@@ -721,7 +734,7 @@ def test_research_adapter_equivalence_genuine_probe():
     """Equivalence on a real genuine (bona-fide) speech sample from LibriSeVoc gt.
 
     Audio: LibriSeVoc ground-truth sample (resampled to 16 kHz from 24 kHz).
-    Source: E:\LibriSeVoc\LibriSeVoc\gt\1034_121119_000002_000001.wav
+    Source: external/librisevoc/gt/1034_121119_000002_000001.wav
     SHA-256: a057d0d1c28addadfc86a8b8d2e2c447ac3ee43ea4c8794784555acd5a2f559a
 
     The source of truth for the expected scores is the validated research adapter.
@@ -788,7 +801,7 @@ def test_research_adapter_equivalence_diffwave_spoof_probe():
     """Equivalence on a DiffWave vocoder spoof sample from LibriSeVoc.
 
     Audio: DiffWave-synthesized speech matching gt/1034_121119_000002_000001.wav.
-    Source: E:\LibriSeVoc\LibriSeVoc\diffwave\1034_121119_000002_000001_gen.wav
+    Source: external/librisevoc/diffwave/1034_121119_000002_000001_gen.wav
     SHA-256: cccbb2abed87f3fa6347dc8901980fb0b6bbc72cfd9282819c33048e7ad18184
     Attack family: DiffWave vocoder (known RawGAT vulnerability per Phase 2B).
 

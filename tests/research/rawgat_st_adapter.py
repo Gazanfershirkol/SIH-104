@@ -13,6 +13,7 @@ Model output: batch_out[:, 0] = spoof_logit, batch_out[:, 1] = bona_logit.
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import time
@@ -25,13 +26,25 @@ import torch
 import yaml
 
 # ---------------------------------------------------------------------------
-# Vendored model code path (read-only for provenance)
+# External model code path (configured via environment variables)
 # ---------------------------------------------------------------------------
-_RAWGAT_MODEL_DIR = r"E:\VoxShieldResearch\rawgat_st"
-_RAWGAT_CKPT = r"E:\VoxShieldResearch\models\rawgat_st\Best_epoch.pth"
-_RAWGAT_CFG = r"E:\VoxShieldResearch\rawgat_st\model_config_RawGAT_ST.yaml"
+_RAWGAT_MODEL_DIR = (
+    os.environ.get("VEYLIX_RAWGAT_MODEL_DIR")
+    or os.environ.get("VOXSHIELD_RAWGAT_MODEL_DIR")
+    or "external/rawgat_st"
+)
+_RAWGAT_CKPT = (
+    os.environ.get("VEYLIX_RAWGAT_CKPT")
+    or os.environ.get("VOXSHIELD_RAWGAT_CKPT")
+    or "models/rawgat_st/Best_epoch.pth"
+)
+_RAWGAT_CFG = (
+    os.environ.get("VEYLIX_RAWGAT_CFG")
+    or os.environ.get("VOXSHIELD_RAWGAT_CFG")
+    or "external/rawgat_st/model_config_RawGAT_ST.yaml"
+)
 
-if _RAWGAT_MODEL_DIR not in sys.path:
+if Path(_RAWGAT_MODEL_DIR).is_dir() and _RAWGAT_MODEL_DIR not in sys.path:
     sys.path.insert(0, _RAWGAT_MODEL_DIR)
 
 from rawgat_model import RawGAT_ST, CONV  # noqa: E402

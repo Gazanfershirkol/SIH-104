@@ -58,7 +58,7 @@ All critical scientific and model artifacts verified present and unaltered:
 |---|---|---|---|
 | **AASIST Model Weights** | `models/aasist/aasist.onnx` | Present | **LOCKED & VERIFIED** |
 | **AASIST Production Detector** | `backend/app/services/aasist_detector.py` | Present | **LOCKED & VERIFIED** |
-| **RawGAT-ST Primary Checkpoint** | `E:\VoxShieldResearch\models\rawgat_st\Best_epoch.pth` | Present | **FROZEN (Read-Only)** |
+| **RawGAT-ST Primary Checkpoint** | External `VEYLIX_RAWGAT_CKPT` (`Best_epoch.pth`) | External asset | **FROZEN (Read-Only)** |
 | **Calibration Manifest (FINAL_TEST)**| `research/data/calibration/manifest.csv` | Present (4,461 rows) | **LOCKED (2,050 FINAL_TEST)** |
 | **Model Selection Scores** | `tests/results/model_selection_rawgat_scores.csv` | Present | **FROZEN RECORD** |
 

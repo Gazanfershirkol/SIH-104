@@ -31,7 +31,7 @@ Status: **`Reproducibility: PASS WITH FINDINGS`**
 | **Contamination Audit JSON**| `research/data/external/contamination_audit.json` | Updated Phase 4A.1 | Machine-Readable Audit Output |
 | **Locked Evaluation Pool** | `research/data/calibration/manifest.csv` | Full file SHA-256: `9bd458caa4663dce0a64bdf1452f1b374e18f7f1e647843063644e4553b2a5bc` | Locked Reference |
 | **FINAL_TEST Partition** | 2,050 rows sorted by `sample_id` | Partition SHA-256: `197b63b6e0d5e365e809e50370190bbe2e16c68a1d976585d722a10ca4e4dcc4` | Immutable Partition Hash |
-| **FINAL_TEST Concatenation** | Merkle-style hash concatenation | Concat SHA-256: `fe36061c14046f3d6ee78af1b63a5e714a560e113f1bf84c76f25ab34401f47c` | Sample Integrity Hash |
+| **FINAL_TEST Concatenation** | Flat sample SHA-256 concatenation digest | Concat SHA-256: `fe36061c14046f3d6ee78af1b63a5e714a560e113f1bf84c76f25ab34401f47c` | Sample Integrity Hash |
 
 ---
 
@@ -55,19 +55,19 @@ Status: **`Reproducibility: PASS WITH FINDINGS`**
 
 ### 1. Cryptographic Immutability of FINAL_TEST
 ```powershell
-.\.venv\Scripts\python.exe tests/research/test_final_test_immutable.py
+python -m pytest tests/governance/test_final_test_immutable.py
 ```
 *(Status: 4/4 tests PASS, 0.090s)*
 
 ### 2. Real-Audio Score Direction Regression
 ```powershell
-.\.venv\Scripts\python.exe tests/test_score_direction.py
+python -m pytest tests/test_score_direction.py
 ```
 *(Status: 5/5 tests PASS, 3.969s — verified on benchmark_genuine.flac and benchmark_spoof.flac)*
 
 ### 3. Dataset Role Lock Enforcement
 ```powershell
-.\.venv\Scripts\python.exe tests/research/test_role_lock.py
+python -m pytest tests/governance/test_role_lock.py
 ```
 *(Status: 3/3 tests PASS, 0.024s)*
 

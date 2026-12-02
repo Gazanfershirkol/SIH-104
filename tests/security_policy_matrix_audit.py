@@ -36,7 +36,7 @@ try:
 except Exception:
     pass
 
-PROJECT_ROOT = Path(r"E:\Voice detection SIH")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 MODEL_PATH = PROJECT_ROOT / "models" / "aasist" / "aasist.onnx"
 BASE_URL = "http://127.0.0.1:8000"
 CONTEXTS = [0.0, 0.5, 0.8, 1.0]
@@ -131,7 +131,7 @@ def diff_snapshot(before: dict, after: dict) -> list[str]:
 
 
 # ────────────────────────────────────────────────────────────────────────────
-# engine replica (read-only; same math as voxshield_engine.py)
+# engine replica (read-only; same math as veylix_risk_engine.py)
 # ────────────────────────────────────────────────────────────────────────────
 
 def engine_replica(spoof_risk: float, similarity: float, context_risk: float) -> dict:

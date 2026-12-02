@@ -1,25 +1,22 @@
 # VEYLIX
 
-**AI-Powered Real-Time Voice Integrity Security Layer**
-SIH Problem Statement 26104
-
----
+**Real-Time AI Voice Integrity & Anti-Spoofing Security Layer**  
+Smart India Hackathon (SIH) Problem Statement `26104`
 
 > [!IMPORTANT]
-> **Repository:** `Gazanfershirkol/SIH-104` · **Visibility:** Private · **Branch:** `research/single-detector-selection`
->
-> VEYLIX is a research prototype submitted for the Smart India Hackathon (SIH) 2024. It is **not certified for production deployment** without further evaluation and system hardening.
+> VEYLIX is a research-grade defense prototype designed to detect AI-synthesised speech, voice cloning, and spoofing impersonation attacks. It is **not certified for unattended production deployment** without further domain calibration, container hardening validation, and telephony integration.
 
 ---
 
-## What is VEYLIX?
+## Overview
 
-VEYLIX detects AI-synthesised speech, voice clones, and spoofing attacks in real time over WebRTC and WebSocket streams. It decouples six distinct analytical layers — acoustic anti-spoofing, biometric speaker recognition, contextual threat prior, evidence fusion, security action emission, and audit provenance — and merges them into a single, deterministic risk score (0–100) with a recommended security action.
+VEYLIX analyzes audio streams and recorded audio files to distinguish bona fide human speech from synthetic/cloned voice attacks and combine detector evidence with non-authoritative speaker context and deterministic policy rules:
 
-**Core invariants enforced at all times:**
-- A biometric speaker match is **never** proof of authenticity. A cloned voice that matches the enrolled target triggers a *higher* risk, not a lower one.
-- Client-supplied context parameters are stripped of security authority and classified `UNTRUSTED_CLIENT`.
-- Zero raw audio is persisted. Only metadata audit events are logged.
+- **Production-Authoritative Core (`AASIST` ONNX):** Evaluates fixed `64,600`-sample (`4.0375 s` at `16 kHz`) speech windows and emits raw logits and a heuristic `0–100` `spoof_risk` score ([`backend/app/services/aasist_detector.py`](backend/app/services/aasist_detector.py)).
+- **Non-Authoritative Biometric Context (`Resemblyzer`):** Computes cosine speaker similarity against an enrolled centroid ([`backend/app/services/speaker_verifier.py`](backend/app/services/speaker_verifier.py)). **Speaker match is never proof of authenticity**: when spoofing indicators accompany a matching voice profile, risk escalates rather than drops (Safety Rule 2).
+- **Zero Client Security Authority:** Public WebSocket streaming clients cannot suppress risk with `?context_risk=...`; client-supplied context values are tagged `UNTRUSTED_CLIENT` and clamped to `0.0` ([`backend/app/main.py`](backend/app/main.py)).
+- **Research Isolation (`RawGAT-ST` / `Nes2Net-X`):** Shadow and two-model arbitration paths ([`backend/app/services/rawgat_detector.py`](backend/app/services/rawgat_detector.py), [`backend/app/services/nes2net_client.py`](backend/app/services/nes2net_client.py)) are decoupled from production enforcement and disabled by default.
+- **No Raw Audio Persistence:** Uploaded files use transient UUID storage under `backend/uploads/` and are deleted in `finally` blocks post-analysis; streaming buffers stay in RAM.
 
 ---
 
@@ -27,108 +24,88 @@ VEYLIX detects AI-synthesised speech, voice clones, and spoofing attacks in real
 
 ```mermaid
 flowchart TD
-    A["Browser Mic\n(AudioWorklet 16 kHz PCM)"] -->|"Binary WS frames\n≤640 KB / frame"| B
-    B["FastAPI WebSocket Gateway\n/ws/stream\nAuth · Frame-cap · Idle timeout"]
-    B --> C["Streaming Service\nSliding window\n4 s / 0.5 s hop"]
-    C --> D["AASIST ONNX\n(Production Core)\nSinc-conv + Graph Attention\n64,600 samples → logits"]
-    C -->|"Research shadow\n(non-authoritative)"| E["RawGAT-ST\n(Shadow — disabled by default)"]
-    D --> F["VeylixRiskEngine\nMulti-signal fusion\nSafety Rules 1–3"]
-    E -->|"Optional canary"| F
-    C -->|"Speaker d-vector\n(context only)"| G["Resemblyzer\nSpeaker Similarity\n(identity — not authenticity)"]
+    A["Browser Mic\nAudioWorklet 16 kHz Mono Float32\n2,048-sample (~128 ms) chunks"] -->|"Binary WS frames\n<= 640 KB / frame"| B["FastAPI Gateway (/ws/stream)\nAuth · Frame Cap · Idle Timeout\nContext Stripped -> UNTRUSTED_CLIENT"]
+    B --> C["StreamingService\nRolling 64,600-sample (4.0375 s) window\n16,000-sample (1.0 s) hop · RMS >= 0.01 gate"]
+    C -->|"RMS < 0.01"| NS["type: no_speech"]
+    C -->|"RMS >= 0.01"| D["AASIST ONNX (Production Core)\naasist.onnx via onnxruntime-gpu"]
+    C -->|"Optional Research Shadow\n(non-authoritative)"| E["RawGAT-ST (PyTorch)\n& Nes2Net-X Subprocess Sidecar"]
+    D --> F["TemporalEngine + VeylixRiskEngine\nSafety Rules 1-3 · Match != Safe"]
+    C -->|"Contextual only\n(never lowers spoof severity)"| G["Resemblyzer\nd-vector Cosine Similarity"]
     G --> F
-    F --> H["Risk Score 0–100\nLOW · MEDIUM · HIGH · CRITICAL\nINSUFFICIENT EVIDENCE"]
-    H --> I["Action: CONTINUE / VERIFY\nWARN · ESCALATE"]
-    H -->|"JSON result frame\nover WebSocket"| J["React Frontend\nRisk Timeline · Alert Modal\nStep-Up Verification UI"]
-    B2["REST POST /analyze\n(Offline file upload)"] -->|"WAV/MP3/M4A\n≤25 MB / ≤120 s"| K["Analysis Service\nFull-file window analysis\n+ Resemblyzer embedding"]
-    K --> D
+    F --> H["Composite Risk Score (0-100)\nLOW · MEDIUM · HIGH · CRITICAL"]
+    H -->|"type: analysis JSON"| J["React 19 Dashboard (Vite + TS)\nRisk Timeline · Action Banner · Step-Up Modal"]
+    R["REST POST /analyze\n(WAV/MP3/M4A <= 25 MB / <= 120 s)"] --> K["AnalysisService\nTransient UUID Upload + Cleanup"] --> D
 ```
 
 ---
 
-## Stack
+## Technology Stack
 
-| Layer | Technology | Version |
-|:---|:---|:---|
-| Backend runtime | Python | 3.11.9 |
-| API framework | FastAPI + Uvicorn | 0.141.1 / 0.52.4 |
-| Data validation | Pydantic v2 | 2.13.5 |
-| Anti-spoof model | AASIST ONNX (production) | ONNX Runtime GPU 1.29.0 |
-| Speaker encoding | Resemblyzer | 0.1.4 |
-| Audio processing | librosa + soundfile + scipy | 0.11.0 / latest / 1.17.1 |
-| Deep learning runtime | PyTorch | 2.14.0+cu130 |
-| Frontend | React 19 + TypeScript | ~6.0.2 |
-| Build tool | Vite | 8.2.2 |
-| Audio capture | Web Audio API + AudioWorklet | Browser-native |
-| Transport | WebSocket (binary frames) | Starlette native |
+| Layer | Technology | Version (`pyproject.toml` / `package.json`) |
+| :--- | :--- | :--- |
+| Backend Runtime | Python | `>=3.11,<3.13` (`3.11.9` verified) |
+| Web / API Framework | FastAPI + Uvicorn + Pydantic v2 | `0.141.1` / `0.52.4` / `2.13.5` |
+| Production Anti-Spoof Inference | AASIST (`models/aasist/aasist.onnx`) | `onnxruntime-gpu==1.29.0` |
+| Speaker Embedding (Context) | Resemblyzer | `0.1.4` |
+| Audio & Numerics | `soundfile`, `librosa`, `numpy`, `scipy` | `0.14.0` / `0.11.0` / `2.4.6` / `1.17.1` |
+| Deep Learning Runtime | PyTorch | `2.14.0+cu130` |
+| Frontend Dashboard | React + TypeScript + Vite | `^19.2.8` / `~6.0.2` / `^8.2.2` |
+| Audio Capture | Web Audio API (`AudioWorkletNode`) | Browser-native (`2,048`-sample Float32 PCM chunks) |
 
 ---
 
-## Directory Structure
+## Repository Structure
 
-```
-Voice detection SIH/
+```text
+.
 ├── backend/
 │   └── app/
-│       ├── main.py              # FastAPI app, auth, WebSocket, upload endpoints
-│       ├── config.py            # Env-var configuration, security settings
-│       ├── schemas/             # Pydantic request/response models
+│       ├── main.py                      # FastAPI gateway (/health, /analyze, /ws/stream)
+│       ├── config.py                    # VEYLIX_* env config (with VOXSHIELD_* fallbacks)
+│       ├── schemas/analysis.py          # AnalysisResponse & ContextEvidence schemas
 │       └── services/
-│           ├── aasist_detector.py        # AASIST ONNX inference (production)
-│           ├── analysis_service.py       # Offline file analysis pipeline
-│           ├── streaming_service.py      # WebSocket streaming + window builder
-│           ├── veylix_risk_engine.py     # Multi-signal evidence fusion engine
-│           ├── arbitration_policy.py     # Optional two-model canary policy
-│           ├── rawgat_detector.py        # RawGAT-ST (research shadow — non-auth.)
-│           ├── nes2net_client.py         # Nes2Net research sidecar
-│           └── prosody_analyzer.py       # Prosody feature extraction
+│           ├── aasist_detector.py       # Production AASIST ONNX detector (authoritative)
+│           ├── analysis_service.py      # Offline file analysis pipeline & speaker context
+│           ├── streaming_service.py     # Session buffer (64,600 win / 16,000 hop) & VAD gate
+│           ├── veylix_risk_engine.py    # Deterministic fusion engine & Safety Rules 1-3
+│           ├── voxshield_engine.py      # Backwards-compatible VEYLIX shim
+│           ├── temporal_engine.py       # Rolling temporal telemetry (median, p95, persistence)
+│           ├── prosody_analyzer.py      # Non-authoritative prosody telemetry
+│           ├── arbitration_policy.py    # Optional two-model canary telemetry logic
+│           ├── rawgat_detector.py       # Research shadow detector (PyTorch; unattached by default)
+│           └── nes2net_client.py        # Research sidecar IPC client (stdin/stdout JSON-lines)
 ├── frontend/
-│   ├── public/
-│   │   └── audio-processor.js   # AudioWorklet (downsampling + PCM emit)
-│   └── src/
-│       ├── App.tsx
-│       ├── components/
-│       │   ├── AIAnalysisCard.tsx       # Temporal evidence display
-│       │   ├── RiskTimeline.tsx         # Rolling risk graph
-│       │   ├── RecommendedAction.tsx    # Action badge
-│       │   ├── VerifyCallerModal.tsx    # Step-up verification UI
-│       │   ├── PreventionWorkflow.tsx
-│       │   ├── LiveAnalysisStatus.tsx
-│       │   └── SessionStatus.tsx
-│       ├── hooks/
-│       │   └── useVeylixStream.ts       # React hook — WebSocket stream lifecycle
-│       ├── services/
-│       │   ├── audioStreamManager.ts    # AudioContext + AudioWorklet init
-│       │   └── websocket.ts             # VeylixWebSocketClient
-│       └── types/
-│           └── analysis.ts              # Shared TypeScript interfaces
-├── models/
-│   └── aasist/
-│       ├── aasist.onnx          # Git LFS — MIT licence (NAVER Corp.)
-│       ├── meta.yaml            # 11-field provenance record
-│       └── LICENSE              # MIT — NAVER Corp. 2021
-├── research/                    # Research-only: shadow models, calibration, eval
+│   ├── public/audio-processor.js        # AudioWorklet resampling mic input to 16 kHz PCM
+│   └── src/                             # React 19 UI, RiskTimeline, AIAnalysisCard, VerifyCallerModal
+├── models/aasist/
+│   ├── aasist.onnx                      # Production ONNX checkpoint (Git LFS pointer)
+│   ├── LICENSE                          # MIT — NAVER Corp. 2021
+│   ├── meta.yaml                        # Pinned upstream metadata
+│   └── README.md                        # Upstream SpeechAntiSpoofingBenchmarks model card
+├── docs/                                # Source-of-truth security, governance, provenance, eval docs
+├── research/                            # Governance manifests (FINAL_TEST locked), eval results & reports
+├── scripts/                             # Standalone validation helper scripts
 ├── tests/
-│   ├── governance/              # Immutability + role-lock + source-of-truth tests
-│   └── test_*.py                # Backend unit and security-hardening tests
-├── docs/                        # Authoritative documentation (untracked — see below)
-├── audit/                       # Frozen audit evidence records
-├── pyproject.toml               # Python dependency specification
-├── pytest.ini                   # Test discovery configuration
-└── .github/workflows/ci.yml     # CI: governance tests + frontend lint/build
+│   ├── governance/                      # Immutability, role-lock, eligibility & invariant checks (38 tests)
+│   └── test_*.py                        # Backend API, security boundary, engine, shadow & pipeline tests
+├── pyproject.toml                       # Backend package & optional dependency groups
+├── constraints-production-2026-09.txt   # Observed Python runtime dependency constraints
+├── pytest.ini                           # Pytest discovery rules (`test_*.py`)
+└── .github/workflows/ci.yml             # GitHub Actions CI (`governance-tests`, static compile, frontend build)
 ```
 
 ---
 
-## Setup
+## Setup & Local Development
 
 ### Prerequisites
 
-- Python 3.11
-- CUDA-capable GPU (NVIDIA; tested on RTX 2050 with CUDA 13.0) — CPU fallback available
-- Node.js 20+
-- Git LFS installed (`git lfs install`)
+- Python `3.11` (`>=3.11,<3.13`)
+- Node.js `20+` and `npm`
+- Git LFS (`git lfs install`) to materialize [`models/aasist/aasist.onnx`](models/aasist/aasist.onnx)
+- Optional: NVIDIA CUDA runtime for GPU acceleration (`onnxruntime-gpu` falls back to CPU if CUDA is unavailable)
 
-### 1. Clone
+### 1. Clone and Fetch ONNX Weights
 
 ```bash
 git clone https://github.com/Gazanfershirkol/SIH-104.git
@@ -136,197 +113,171 @@ cd SIH-104
 git lfs pull   # fetches models/aasist/aasist.onnx (~1.6 MB)
 ```
 
-### 2. Backend
+### 2. Backend Environment
 
 ```bash
 python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# Linux/macOS:
+# Windows PowerShell:
+.venv\Scripts\Activate.ps1
+# Linux / macOS:
 source .venv/bin/activate
 
-pip install -e ".[dev]"   # installs from pyproject.toml
+# Production runtime dependencies (uses PyTorch cu130 index for +cu130 wheels):
+pip install -e . --extra-index-url https://download.pytorch.org/whl/cu130
+# Optional extras defined in pyproject.toml:
+#   pip install -e ".[test]"     # adds pytest==9.1.1
+#   pip install -e ".[shadow]"   # adds PyYAML==6.0.3 for RawGAT shadow experiments
+#   pip install -e ".[research]" # full research & audio evaluation stack
 ```
 
-> [!NOTE]
-> `models/aasist/AASIST.pth` (the original PyTorch checkpoint) is excluded from the repository by `.gitignore`. The ONNX file (`aasist.onnx`) served via Git LFS is the only file required for inference. If you need the `.pth` for research purposes, obtain it manually from the [clovaai/aasist](https://huggingface.co/clovaai/aasist) Hugging Face repository at commit `e842653505c2832ac9f46bbf56173b0f54ef82a7`.
+### 3. Environment Configuration
 
-### 3. Environment Variables
-
-Create a `.env` file (never committed — covered by `.gitignore`):
+Configure environment variables (for example in a local `.env` excluded by `.gitignore`):
 
 ```bash
 VEYLIX_API_KEY=<your-secret-key>
-VEYLIX_ENV=development          # set to "production" to enforce strict CORS
-VEYLIX_AUTH_ENABLED=true
-# Legacy alias also accepted:
-# VOXSHIELD_API_KEY=<your-secret-key>
+VEYLIX_AUTH_ENABLED=true          # fails closed when enabled without a key
+VEYLIX_ENV=development            # set to "production" to forbid wildcard CORS
+# Optional research shadow / sidecar configuration (disabled by default):
+# VEYLIX_TWO_MODEL_POLICY=false
+# VEYLIX_RAWGAT_CKPT=/path/to/Best_epoch.pth
+# VEYLIX_RAWGAT_CFG=/path/to/model_config_RawGAT_ST.yaml
+# VEYLIX_RAWGAT_MODEL_DIR=/path/to/rawgat_st
 ```
 
-### 4. Start the Backend
+*(Legacy `VOXSHIELD_*` environment names remain supported as fallbacks via [`backend/app/config.py`](backend/app/config.py).)*
+
+### 4. Run Backend & Frontend
 
 ```bash
+# Terminal 1: FastAPI backend (default port 8000)
 uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
-```
 
-### 5. Frontend
-
-```bash
+# Terminal 2: React + Vite frontend (default port 5173)
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
-
-The dashboard is available at `http://localhost:5173` by default.
 
 ---
 
 ## API Reference
 
-### WebSocket — Real-Time Streaming
+### Health & Status
 
-```
-ws://localhost:8000/ws/stream?api_key=<VEYLIX_API_KEY>
-```
+- `GET /` — Returns basic API status (`{"name": "VEYLIX", "status": "online", ...}`).
+- `GET /health` — Returns service health (`{"status": "healthy", "service": "veylix-api"}`).
 
-- Send raw binary frames of 16 kHz mono Float32 PCM audio (≤ 640 KB per frame).
-- Receive JSON result frames:
+### WebSocket Streaming — `WS /ws/stream`
+
+- **Auth:** When `VEYLIX_AUTH_ENABLED=true`, pass `X-API-Key` header or `?api_key=<VEYLIX_API_KEY>`.
+- **Upstream Input:** Binary frames of `16 kHz` mono `Float32` PCM audio (`<= 640 KB` per frame; byte length divisible by 4). Client `?context_risk=` parameters are tagged `UNTRUSTED_CLIENT` and clamped to `0.0`.
+- **Windowing:** Sliding window `WINDOW_SAMPLES = 64,600` (`4.0375 s`), step `STEP_SAMPLES = 16,000` (`1.0 s`), speech RMS gate threshold `0.01`.
+- **Downstream JSON Frames:**
+  - Initial handshake: `{"type": "status", "session_id": "...", "sample_rate": 16000, "channels": 1, "sample_format": "float32"}`
+  - Below RMS gate: `{"type": "no_speech", "session_id": "...", "sequence": 1, "rms_energy": ..., "speech_threshold": 0.01, "temporal": {...}}`
+  - Evaluated speech window (`type: "analysis"`):
 
 ```json
 {
-  "risk_score": 84,
-  "risk_level": "CRITICAL",
-  "action": "ESCALATE",
-  "spoof_logit": 2.14,
-  "bona_fide_logit": -1.63,
-  "margin": -3.77,
-  "window_count": 12,
-  "median_risk": 76,
-  "p95_risk": 91,
-  "volatility": 0.14,
-  "frame_type": "result"
+  "type": "analysis",
+  "session_id": "a1b2c3d4...",
+  "sequence": 1,
+  "context_risk": 0.0,
+  "context_evidence": {
+    "value": 0.0,
+    "source": "system_default",
+    "is_authoritative": false
+  },
+  "window_start_sample": 0,
+  "window_end_sample": 64600,
+  "window_duration": 4.0375,
+  "audio_duration": 4.0375,
+  "aasist": {
+    "spoof_risk": 42.1,
+    "margin": 0.318
+  },
+  "speaker": {
+    "similarity": 0.74,
+    "match": true,
+    "available": true,
+    "status": "available"
+  },
+  "risk": {
+    "score": 23.16,
+    "level": "LOW",
+    "reasons": ["No significant impersonation indicators detected"],
+    "recommended_action": "Continue normally"
+  },
+  "timing": { "backend_inference_ms": 58.2 },
+  "temporal": { "state": "OK", "window_count": 1 }
 }
 ```
 
-### REST — Offline File Analysis
+### REST Offline Analysis — `POST /analyze`
 
-```
-POST /analyze
-Authorization: Bearer <VEYLIX_API_KEY>
-Content-Type: multipart/form-data
-
-file=<audio_file>   # WAV, MP3, M4A — max 25 MB / 120 s
-```
+- **Auth:** `X-API-Key: <VEYLIX_API_KEY>` header or `?api_key=<VEYLIX_API_KEY>` query parameter when auth is enabled.
+- **Request:** `multipart/form-data` with `file` (`<= 25 MB`, `<= 120 s` duration) and optional `context_risk` (`0.0–1.0`, accepted as `TRUSTED_INTEGRATION` when authenticated or in non-auth dev mode).
+- **Response:** JSON matching [`AnalysisResponse`](backend/app/schemas/analysis.py) (`filename`, `aasist`, `speaker`, `context_risk`, `risk`, plus optional `context_evidence`, `temporal`, `prosody`, and gated shadow telemetry when enabled).
 
 ---
 
-## Risk Score & Actions
+## Risk Tiers & Safety Rules
 
-| Risk Score | Tier | Recommended Action |
-|:---:|:---|:---|
-| 0–30 | LOW | CONTINUE |
-| 31–60 | MEDIUM | VERIFY |
-| 61–80 | HIGH | WARN / PAUSE |
-| 81–100 | CRITICAL | ESCALATE |
-| — | INSUFFICIENT EVIDENCE | Await more audio |
+Defined in [`backend/app/services/veylix_risk_engine.py`](backend/app/services/veylix_risk_engine.py):
 
-**Safety Rules (always enforced, cannot be suppressed by client):**
+| Composite Score | Tier | Recommended Action (`recommended_action`) |
+| :---: | :--- | :--- |
+| `0–30` | `LOW` | `Continue normally` |
+| `31–60` | `MEDIUM` | `Request additional verification` |
+| `61–80` | `HIGH` | `Pause sensitive action and verify caller` |
+| `81–100` | `CRITICAL` | `Block sensitive action and escalate` |
 
-| Rule | Trigger | Forced Risk Floor |
-|:---|:---|:---:|
-| Rule 1 — Impersonation | Spoof detected + context mismatch | ≥ 65% |
-| Rule 2 — Voice Clone | Spoof detected + speaker match ≥ 0.68 | ≥ 81% (CRITICAL) |
-| Rule 3 — Strong Spoof Evidence | High-confidence spoof signal alone | ≥ 75% |
+- **Anti-Dilution Invariant (`MATCH != SAFE`):** When `spoof_risk >= 0.55`, a trusted speaker match and low context risk never pull composite `base_score` below `spoof_risk`.
+- **Safety Rule 1 (Impersonation):** `speaker_similarity < 0.68` and `effective_context_risk >= 0.50` -> forces `base_score >= 0.65` (`HIGH`).
+- **Safety Rule 2 (Voice Clone):** `spoof_risk >= 0.55`, `speaker_similarity >= 0.68`, and `effective_context_risk >= 0.50` -> forces `base_score >= 0.81` (`CRITICAL`).
+- **Safety Rule 3 (Strong Spoof + High Context):** `spoof_risk >= 0.70` and `effective_context_risk >= 0.60` -> forces `base_score >= 0.75` (`HIGH`).
 
 ---
 
 ## Model Provenance
 
-| Field | Value |
-|:---|:---|
-| Model name | AASIST (Anti-Spoofing using Integrated Spectro-Temporal graph attention networks) |
-| Architecture | Sinc-conv front-end + RawNet2 encoder + spectro-temporal graph attention |
-| Parameters | 0.298 M |
-| Training data | ASVspoof 2019 Logical Access (LA) |
-| Checkpoint source | `clovaai/aasist` (Hugging Face) |
-| Pinned commit | `e842653505c2832ac9f46bbf56173b0f54ef82a7` |
-| Served format | ONNX (Git LFS pointer — `models/aasist/aasist.onnx`) |
-| License | **MIT** — NAVER Corp. 2021 |
-| SHA-256 (ONNX) | `130e536266b7c537f9a13029e1612a9f392fd1cc827783683b6d1c062a3db5e1` |
+| Attribute | Value |
+| :--- | :--- |
+| Production Model | AASIST (`models/aasist/aasist.onnx`, 297,866 / `0.298M` parameters) |
+| Upstream Source Code | [`clovaai/aasist`](https://github.com/clovaai/aasist) (MIT) |
+| Mirrored Checkpoint Reference | [`SpeechAntiSpoofingBenchmarks/AASIST`](https://huggingface.co/SpeechAntiSpoofingBenchmarks/AASIST/blob/e842653505c2832ac9f46bbf56173b0f54ef82a7/AASIST.pth) |
+| License | MIT — NAVER Corp. 2021 ([`models/aasist/LICENSE`](models/aasist/LICENSE)) |
+| ONNX SHA-256 | `130e536266b7c537f9a13029e1612a9f392fd1cc827783683b6d1c062a3db5e1` |
 
 > [!WARNING]
-> **Literature results ≠ VEYLIX results.** AASIST's published EER on the ASVspoof 2019 LA evaluation partition was measured under clean studio conditions. VEYLIX operates on live microphone audio with browser Auto Gain Control, acoustic reverberation, and RTC compression — a significantly harder domain. Do not cite published benchmark numbers as VEYLIX production performance.
+> **Literature metrics != VEYLIX field performance.** AASIST's published `0.83%` EER on ASVspoof 2019 LA was measured on clean studio speech. Acoustic channel shift (browser AGC, Opus compression, reverberation) and low-resource / modern synthetic voices produce much higher error rates. See [`docs/RESEARCH.md`](docs/RESEARCH.md) and [`docs/EVALUATION.md`](docs/EVALUATION.md).
 
 ---
 
-## Privacy & Data Governance
+## Verification & CI
 
-- **Zero raw audio persistence.** Audio is processed transiently in memory. No audio database exists.
-- **Metadata-only audit log:** session ID, timestamp, audio SHA-256, duration, spoof risk score, action — no waveform data.
-- Biometric voice data in `audio/genuine_mic/` is classified as sensitive personal data under the **DPDP Act 2023** (India). It is excluded from commits and must not be published or shared without explicit data-subject consent.
-- Gate 2A remains **CLOSED**. No external model weights or audio datasets are downloaded automatically.
-
----
-
-## CI
-
-The `.github/workflows/ci.yml` pipeline runs on every push:
-
-| Job | What it checks |
-|:---|:---|
-| `governance-tests` | Immutability of `FINAL_TEST` partition, role-lock, source-of-truth invariants (38 tests) |
-| `backend-static` | Python standard-library syntax check (`compileall`) |
-| `frontend` | `npm ci` → TypeScript type check → ESLint → Vite build |
-| `backend-tests` | Disabled (`if: false`) pending GPU runner provisioning |
+- **Governance & Invariant Checks (`tests/governance/`):** `python -m pytest tests/governance/ -v` runs 38 tests verifying `FINAL_TEST` cryptographic immutability, dataset role locks, calibration eligibility rules, and documentation consistency.
+- **Static & Frontend Checks:** [`ci.yml`](.github/workflows/ci.yml) runs `python -m compileall -q backend/app`, `pytest tests/governance/`, and `npm run lint && npm run build` (`tsc -b && vite build`).
+- **Audio / Model Integration Tests:** Tests that require local private evaluation audio (`audio/`) or optional external research checkpoints skip or cannot execute in clean clones where those external assets are omitted.
 
 ---
 
-## Known Limitations
+## Licensing & Documentation Index
 
-- **False positives on live microphone speech.** AASIST was trained on dry studio audio. Browser AGC, codec compression (Opus), and room acoustics create acoustic domain shift that can produce elevated spoof scores on genuine speech.
-- **No calibrated probabilities.** Risk scores are derived from AASIST logit margins mapped through a heuristic risk engine — not from a statistically calibrated probability model.
-- **Resemblyzer speaker verification is non-authoritative.** It provides identity context only. A matching speaker score does not lower the risk on a detected spoof signal.
-- **RawGAT-ST is research-only.** It is never used in production decisions.
-- **Container security controls are specification-verified, not runtime-verified.** GPU watchdog, `--network=none`, and UID 10001 enforcement are specified but not tested against an active daemon.
-- **No SIP/PBX integration.** No telephony trunk, SMS gateway, or email gateway is implemented.
-- **No automatic call termination.** The system emits security actions for operator review — it does not autonomously terminate calls.
+No root repository `LICENSE` file has been added yet; third-party and model licenses apply per component (`MIT` for AASIST ONNX in [`models/aasist/LICENSE`](models/aasist/LICENSE), MIT for FastAPI / React / Resemblyzer). Biometric recordings and private evaluation audio sets are **excluded** from repository commits.
 
----
+Key engineering documents:
 
-## Licence
-
-| Component | Licence |
-|:---|:---|
-| VEYLIX application code | See `LICENSE` (to be added) |
-| `models/aasist/aasist.onnx` | MIT — NAVER Corp. 2021 |
-| Resemblyzer | MIT |
-| FastAPI / Starlette | MIT |
-| React | MIT |
-
-> [!CAUTION]
-> Audio files in the `audio/` directory (630 files currently tracked in `research/single-detector-selection` branch history) include biometric recordings. These files must **never** be published to a public repository. History cleanup via `git filter-repo` is planned but requires explicit Project Owner authorisation before execution.
-
----
-
-## Project Documentation
-
-The following authoritative documents govern engineering work on VEYLIX. AI agents must read all twelve before modifying any code (see `AGENTS.md`):
-
-| Document | Purpose |
-|:---|:---|
-| `AGENTS.md` | Absolute behavioural guardrails for AI agents |
-| `PRD.md` | Product requirements and feature status |
-| `ARCHITECTURE.md` | End-to-end pipeline and component roles |
-| `DESIGN_SYSTEM.md` | Frontend tokens, components, risk-state semantics |
-| `docs/RESEARCH.md` | Literature vs. measured results |
-| `docs/SECURITY.md` | Threat model and security controls |
-| `docs/DATA_GOVERNANCE.md` | Canonical datasets, frozen partitions |
-| `docs/MODEL_PROVENANCE.md` | 11-field provenance specification |
-| `docs/EVALUATION.md` | Metric taxonomy and evaluation populations |
-| `docs/DECISIONS.md` | Architecture Decision Records (ADRs) |
-| `audit/SOURCE_EVIDENCE_REGISTER.md` | Primary source evidence register |
-| `docs/SOURCE_OF_TRUTH_AUDIT.md` | Master consistency audit |
-
----
-
-*VEYLIX — SIH Problem Statement 26104*
+| Document | Scope |
+| :--- | :--- |
+| [`AGENTS.md`](AGENTS.md) | Agent governance & hard prohibitions |
+| [`PRD.md`](PRD.md) | Product requirements & implementation boundaries |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | Pipeline flow, detector segregation & IPC details |
+| [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) | UI tokens, components & action banners |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Security boundaries & operational verification state |
+| [`docs/DATA_GOVERNANCE.md`](docs/DATA_GOVERNANCE.md) | Frozen partitions (`FINAL_TEST`) & data blockers |
+| [`docs/MODEL_PROVENANCE.md`](docs/MODEL_PROVENANCE.md) | 11-field provenance & licensing separation |
+| [`docs/EVALUATION.md`](docs/EVALUATION.md) | Evaluation methodology & metrics taxonomy |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Architecture Decision Records |
+| [`docs/SOURCE_OF_TRUTH_AUDIT.md`](docs/SOURCE_OF_TRUTH_AUDIT.md) | Master consistency reconciliation |

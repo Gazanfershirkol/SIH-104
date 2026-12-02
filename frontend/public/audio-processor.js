@@ -1,5 +1,5 @@
 /**
- * VoxShield AudioWorklet Processor
+ * VEYLIX AudioWorklet Processor
  * Converts microphone input (typically 44.1kHz or 48kHz) to:
  * - 16,000 Hz
  * - Mono (channel averaging)
@@ -8,7 +8,7 @@
  * Uses an anti-aliasing box-integration resampler and emits
  * chunks of 2048 samples (~128ms) as binary ArrayBuffers.
  */
-class VoxShieldAudioProcessor extends AudioWorkletProcessor {
+class VeylixAudioProcessor extends AudioWorkletProcessor {
   constructor(options) {
     super();
 
@@ -100,4 +100,6 @@ class VoxShieldAudioProcessor extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor('voxshield-audio-processor', VoxShieldAudioProcessor);
+registerProcessor('veylix-audio-processor', VeylixAudioProcessor);
+// Compatibility alias
+registerProcessor('voxshield-audio-processor', VeylixAudioProcessor);

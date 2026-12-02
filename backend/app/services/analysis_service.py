@@ -14,6 +14,7 @@ import soundfile as sf
 from ..config import (
     get_max_audio_duration_s,
     is_two_model_policy_enabled,
+    veylix_two_model_mode,
     voxshield_two_model_mode,
 )
 from . import arbitration_policy
@@ -21,17 +22,18 @@ from .aasist_detector import AASISTDetector
 from .detector_interface import BaseDetector, DetectorEvidence
 from .nes2net_client import Nes2NetClient
 from .speaker_verifier import SpeakerVerifier
-from .voxshield_engine import VoxShieldEngine
+from .veylix_risk_engine import VeylixRiskEngine
+from ..schemas.analysis import ContextEvidence
 
 
 # PHASE 2+4: arbitration output is SHADOW/CANARY ONLY. There is no "active"
-# mode; BLOCK* in canary is simulated. Even an invalid VOXSHIELD_TWO_MODEL_MODE
+# mode; BLOCK* in canary is simulated. Even an invalid VEYLIX_TWO_MODEL_MODE
 # downgrades to "shadow". No real application block is ever executed.
 
 
 class AnalysisService:
     """
-    Orchestration service for VoxShield audio analysis pipeline.
+    Orchestration service for VEYLIX audio analysis pipeline.
     Loads models once at startup and reuses them for all incoming requests.
     """
 
@@ -39,28 +41,39 @@ class AnalysisService:
         self,
         aasist_detector: Optional[AASISTDetector] = None,
         speaker_verifier: Optional[SpeakerVerifier] = None,
-        voxshield_engine: Optional[VoxShieldEngine] = None,
+        veylix_risk_engine: Optional[VeylixRiskEngine] = None,
         nes2net_client: Optional[Nes2NetClient] = None,
         rawgat_detector: Optional[BaseDetector] = None,
+        voxshield_engine: Optional[VeylixRiskEngine] = None,
     ):
-        print("Initializing AnalysisService...")
+        print("Initializing AnalysisService (VEYLIX)...")
         self.aasist = aasist_detector or AASISTDetector()
-        self.speaker = speaker_verifier or SpeakerVerifier()
-        self.engine = voxshield_engine or VoxShieldEngine()
+        if speaker_verifier is not None:
+            self.speaker = speaker_verifier
+        else:
+            try:
+                self.speaker = SpeakerVerifier()
+            except Exception as exc:
+                logger.warning(
+                    "SpeakerVerifier instantiation failed (%s); falling back to unverified instance",
+                    type(exc).__name__,
+                )
+                self.speaker = SpeakerVerifier(profile_dir=None)
+        self.engine = veylix_risk_engine or voxshield_engine or VeylixRiskEngine()
 
         # Evidence-arbitration feature flag (Phase 2 shadow integration).
         # Sidecar NEVER starts unless the flag is truthy.
         self._shadow_enabled = bool(is_two_model_policy_enabled())
         self.nes2net: Optional[Nes2NetClient] = None
         if self._shadow_enabled:
-            print("[VOXSHIELD_SHADOW] two-model policy flag ON (phase 2 shadow)")
+            print("[VEYLIX_SHADOW] two-model policy flag ON (phase 2 shadow)")
             self.nes2net = nes2net_client if nes2net_client is not None else Nes2NetClient()
             if self.nes2net is not None and hasattr(self.nes2net, "start"):
                 try:
                     self.nes2net.start()
-                    print("[VOXSHIELD_SHADOW] Nes2Net-X sidecar ready")
+                    print("[VEYLIX_SHADOW] Nes2Net-X sidecar ready")
                 except Exception as exc:  # degrade, never crash startup
-                    print(f"[VOXSHIELD_SHADOW] sidecar start failed: {exc}")
+                    print(f"[VEYLIX_SHADOW] sidecar start failed: {exc}")
         else:
             self.nes2net = None
 
@@ -184,6 +197,7 @@ class AnalysisService:
         audio: np.ndarray,
         context_risk: float = 0.0,
         filename: Optional[str] = None,
+        context_evidence: Optional[ContextEvidence] = None,
     ) -> Dict[str, Any]:
         """
         Run end-to-end multi-signal impersonation analysis directly on an in-memory
@@ -200,18 +214,43 @@ class AnalysisService:
         spoof_risk = self.calculate_spoof_risk(margin)
         t1 = time.perf_counter()
 
-        # 2. Speaker Verification
-        speaker_result = self.speaker.analyze_audio(audio)
-        similarity = float(speaker_result["similarity"])
-        match = bool(speaker_result["match"])
+        # 2. Speaker Verification (defensive isolation: failures never crash AASIST pipeline)
+        try:
+            speaker_result = self.speaker.analyze_audio(audio)
+        except Exception as exc:
+            logger.warning(
+                "Speaker analysis raised unexpected exception (%s); degrading to UNVERIFIED",
+                type(exc).__name__,
+            )
+            speaker_result = {
+                "similarity": 0.0,
+                "match": False,
+                "available": False,
+                "status": "unverified",
+            }
+        similarity = float(speaker_result.get("similarity", 0.0))
+        match = bool(speaker_result.get("match", False))
+        speaker_available = bool(speaker_result.get("available", True))
+        speaker_status = str(speaker_result.get("status", "available" if speaker_available else "unverified"))
         t2 = time.perf_counter()
 
         # 3. Multi-signal Fusion Engine
-        engine_result = self.engine.analyze(
-            aasist_risk=spoof_risk,
-            speaker_similarity=similarity,
-            context_risk=float(context_risk),
-        )
+        try:
+            engine_result = self.engine.analyze(
+                aasist_risk=spoof_risk,
+                speaker_similarity=similarity,
+                context_risk=float(context_risk),
+                context_evidence=context_evidence,
+            )
+        except TypeError as te:
+            if "context_evidence" in str(te):
+                engine_result = self.engine.analyze(
+                    aasist_risk=spoof_risk,
+                    speaker_similarity=similarity,
+                    context_risk=float(context_risk),
+                )
+            else:
+                raise te
         t3 = time.perf_counter()
 
         # 4a. Phase 3D: Optional secondary detector shadow telemetry.
@@ -252,13 +291,13 @@ class AnalysisService:
         shadow_nes2net: Optional[Dict[str, Any]] = None
         shadow_arbitration: Optional[Dict[str, Any]] = None
         if self._shadow_enabled and self.nes2net is not None:
-            mode = voxshield_two_model_mode()
+            mode = veylix_two_model_mode()
             is_canary = mode == "canary"
             n2 = None
             try:
                 n2 = self.nes2net.infer(audio)
             except Exception as exc:  # never let shadow/canary break production path
-                print(f"[VOXSHIELD_SHADOW] nes2net infer error: {exc}")
+                print(f"[VEYLIX_SHADOW] nes2net infer error: {exc}")
                 n2 = None
             if n2 is None or not n2.get("available"):
                 shadow_nes2net = {"available": False}
@@ -301,8 +340,10 @@ class AnalysisService:
             "speaker": {
                 "similarity": round(similarity, 4),
                 "match": match,
+                "available": speaker_available,
+                "status": speaker_status,
             },
-            "context_risk": round(float(context_risk), 4),
+            "context_risk": round(engine_result.context_risk / 100.0, 4),
             "risk": {
                 "score": engine_result.risk_score,
                 "level": engine_result.risk_level,
@@ -315,6 +356,8 @@ class AnalysisService:
                 "fusion_ms": round((t3 - t2) * 1000.0, 2),
             },
         }
+        if engine_result.context_evidence is not None:
+            result["context_evidence"] = engine_result.context_evidence.model_dump()
         if shadow_nes2net is not None and shadow_arbitration is not None:
             result["nes2net"] = shadow_nes2net
             result["arbitration"] = shadow_arbitration
@@ -327,6 +370,7 @@ class AnalysisService:
         audio_path: Path | str,
         context_risk: float = 0.0,
         filename: Optional[str] = None,
+        context_evidence: Optional[ContextEvidence] = None,
     ) -> Dict[str, Any]:
         """
         Run end-to-end multi-signal impersonation analysis on an audio file.
@@ -335,7 +379,7 @@ class AnalysisService:
         1. Load & preprocess audio (mono, 16kHz, float32)
         2. AASIST anti-spoofing detection -> margin & prototype spoof risk
         3. Speaker verification against trusted centroid profile -> similarity & match
-        4. Multi-signal fusion decision via VoxShieldEngine
+        4. Multi-signal fusion decision via VeylixRiskEngine
         5. Return structured dictionary ready for API response
         """
         path = Path(audio_path)
@@ -349,6 +393,7 @@ class AnalysisService:
             audio=audio,
             context_risk=context_risk,
             filename=display_name,
+            context_evidence=context_evidence,
         )
 
 

@@ -15,7 +15,7 @@ import numpy as np
 
 from research.adapter import AASISTAdapter, RPT_MODEL_SHA16, load_mono_16k
 
-PROJECT_ROOT = Path(r"E:\Voice detection SIH")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 GENUINE = PROJECT_ROOT / "audio" / "evaluation" / "genuine" / "real_001.wav"
 SYNTH = PROJECT_ROOT / "audio" / "evaluation_v2" / "synthetic" / "ai_hindi_voice_001_en.wav"
 MODEL = PROJECT_ROOT / "models" / "aasist" / "aasist.onnx"

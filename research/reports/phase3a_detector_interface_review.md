@@ -167,10 +167,10 @@ The audit identified significant architectural debt, legacy artifacts, and struc
 An audit of the runtime environment was conducted on the host machine across both the system Python and the local project virtual environment (`.venv`):
 
 ### Python Runtime
-- **System Python (`C:\Users\GAZANFER SHIRKOL\AppData\Local\Programs\Python\Python311\python.exe`):**
+- **System Python (global Python 3.11 interpreter):**
   - Version: Python 3.11.9
   - Packages: Has `pytest`, but **no PyTorch** or GPU acceleration libraries.
-- **Project Virtual Environment (`E:\Voice detection SIH\.venv\Scripts\python.exe`):**
+- **Project Virtual Environment (`.venv` Python 3.11):**
   - Version: Python 3.11.9
   - PyTorch: `2.14.0+cu130` (CUDA available: `True`, device: NVIDIA GPU)
   - Google Protobuf: `7.36.2`
@@ -650,7 +650,7 @@ The following files represent locked scientific ground truth, evaluation baselin
 - `research/reports/calibration_second_pass_audit.md` (**LOCKED** — Audit findings)
 - `research/results/phase1d/*` (**LOCKED** — Empirical validation gate records)
 - `tests/results/model_selection_*` (**LOCKED** — Phase 2 selection benchmarks)
-- `E:\VoxShieldResearch\models\rawgat_st\Best_epoch.pth` (**FROZEN** — Validated model weights)
+- External RawGAT-ST checkpoint (`VEYLIX_RAWGAT_CKPT`) (**FROZEN** — Validated model weights)
 
 ---
 

@@ -18,9 +18,10 @@ sys.path.insert(0, str(Path(__file__).parent))
 import adapter as AASIST_AD
 import rawgat_st_adapter as RG_AD
 
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEV = "cuda"
 WIN = 64600
-AUDIO_PATH = r"E:\Voice detection SIH\audio\genuine_dev\genuine_dev_01.wav"
+AUDIO_PATH = str(_PROJECT_ROOT / "audio" / "genuine_dev" / "genuine_dev_01.wav")
 
 def _summary(ms):
     ms = np.asarray(ms, dtype=float)
@@ -97,7 +98,7 @@ def main():
         f"{aasist_s['median']:.1f} ms - still faster, same order of magnitude.",
     ]
     txt = "\n".join(lines) + "\n"
-    (Path(r"E:\Voice detection SIH\tests\results") / "rawgat_latency_apples_to_apples.txt").write_text(txt, encoding="utf-8")
+    (_PROJECT_ROOT / "tests" / "results" / "rawgat_latency_apples_to_apples.txt").write_text(txt, encoding="utf-8")
     print(txt)
 
 if __name__ == "__main__":

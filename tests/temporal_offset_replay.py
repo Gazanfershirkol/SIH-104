@@ -27,7 +27,7 @@ import csv
 from collections import defaultdict
 from pathlib import Path
 
-RESULTS = Path(r"E:\Voice detection SIH\tests\results")
+RESULTS = Path(__file__).resolve().parent / "results"
 
 # Per-window sequence datasets
 REAL_SYNTH = RESULTS / "real_vs_synthetic_window_separation.csv"

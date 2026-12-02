@@ -32,6 +32,7 @@ import csv
 import hashlib
 import io
 import math
+import os
 import random
 import statistics
 import subprocess
@@ -44,7 +45,7 @@ import numpy as np
 import onnxruntime as ort
 import soundfile as sf
 
-sys.path.insert(0, str(Path(r"E:\Voice detection SIH\backend\app")))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend" / "app"))
 
 try:
     import librosa
@@ -55,9 +56,9 @@ except Exception as e:  # pragma: no cover
     print(f"[warn] optional deps: {e}")
     SPEAKER_OK = False
 
-PROJECT_ROOT = Path(r"E:\Voice detection SIH")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 MODEL_PATH = PROJECT_ROOT / "models" / "aasist" / "aasist.onnx"
-SPEAKER_MODEL = PROJECT_ROOT / ".venv" / "Lib" / "site-packages" / "resemblyzer" / "pretrained.pt"
+SPEAKER_MODEL = Path(os.environ.get("VEYLIX_SPEAKER_MODEL", ""))
 GENUINE_DEV = PROJECT_ROOT / "audio" / "genuine_dev"
 GENUINE_MIC = PROJECT_ROOT / "audio" / "genuine_mic"
 EVAL_V2 = PROJECT_ROOT / "audio" / "evaluation_v2"
@@ -75,7 +76,7 @@ WINDOW = 64600
 STEP = 16000
 MATCH_TH = 0.68
 
-TMP = Path(tempfile.mkdtemp(prefix="trusted_real_ood_", dir=r"C:\Users\GAZANF~1\AppData\Local\Temp\opencode"))
+TMP = Path(tempfile.mkdtemp(prefix="trusted_real_ood_"))
 
 csv_rows = []
 

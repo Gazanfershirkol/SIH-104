@@ -1,10 +1,11 @@
-﻿from pathlib import Path
+﻿import os
+from pathlib import Path
 from collections import defaultdict, Counter
 import re
 
 roots = {
-    "NOISY": Path(r"E:\testunk_audio"),
-    "CLEAN": Path(r"E:\kb_data_clean_m4a"),
+    "NOISY": Path(os.environ.get("VEYLIX_KATHBATH_NOISY_DIR", "external/kathbath/noisy")),
+    "CLEAN": Path(os.environ.get("VEYLIX_KATHBATH_CLEAN_DIR", "external/kathbath/clean")),
 }
 
 languages = {

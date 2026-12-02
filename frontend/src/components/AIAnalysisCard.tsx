@@ -1,4 +1,4 @@
-import { Brain, Mic, UserCheck, AlertTriangle } from 'lucide-react';
+import { Brain, Mic, UserCheck, AlertTriangle, Activity, Clock } from 'lucide-react';
 import { getRiskBg, getRiskBorder, getRiskColor } from '../utils/riskUtils';
 import type { AnalysisFrame } from '../types/analysis';
 
@@ -38,7 +38,7 @@ export function AIAnalysisCard({ latest }: AIAnalysisCardProps) {
         <div className="card-header-row">
           <div className="card-title-group">
             <Brain size={18} className="card-icon highlight-icon" />
-            <h2>AI Analysis</h2>
+            <h2>AI Analysis & Evidence</h2>
           </div>
         </div>
         <div className="ai-empty">No analysis data yet.</div>
@@ -46,7 +46,7 @@ export function AIAnalysisCard({ latest }: AIAnalysisCardProps) {
     );
   }
 
-  const { aasist, speaker, risk } = latest;
+  const { aasist, speaker, risk, temporal } = latest;
 
   const spoofColor = aasist.spoof_risk > 70
     ? getRiskColor('CRITICAL')
@@ -58,16 +58,40 @@ export function AIAnalysisCard({ latest }: AIAnalysisCardProps) {
   const riskBg = getRiskBg(risk.level);
   const riskBorder = getRiskBorder(risk.level);
 
+  const temporalStateColor = (() => {
+    if (!temporal) return '#64748b';
+    switch (temporal.state) {
+      case 'OK': return '#10b981';
+      case 'INSUFFICIENT_EVIDENCE': return '#f59e0b';
+      case 'DEGRADED': return '#f97316';
+      case 'STREAM_INTERRUPTED': return '#ef4444';
+      default: return '#64748b';
+    }
+  })();
+
   return (
     <div className="vox-card ai-analysis-card">
       <div className="card-header-row">
         <div className="card-title-group">
           <Brain size={18} className="card-icon highlight-icon" />
-          <h2>AI Analysis</h2>
+          <h2>AI Analysis & Evidence</h2>
         </div>
+        {temporal && (
+          <span
+            className="temporal-badge-header"
+            style={{
+              color: temporalStateColor,
+              borderColor: `${temporalStateColor}50`,
+              background: `${temporalStateColor}15`,
+            }}
+          >
+            {temporal.state}
+          </span>
+        )}
       </div>
 
       <div className="ai-metrics-list">
+        {/* Detector Evidence */}
         <MetricRow
           label="Anti-Spoof Risk"
           value={`${aasist.spoof_risk.toFixed(2)}%`}
@@ -76,6 +100,14 @@ export function AIAnalysisCard({ latest }: AIAnalysisCardProps) {
           icon={<AlertTriangle size={15} />}
         />
 
+        <MetricRow
+          label="AASIST Logit Margin"
+          value={`${aasist.margin >= 0 ? '+' : ''}${aasist.margin.toFixed(4)}`}
+          sub="Bona fide minus spoof logit (higher = bona fide)"
+          icon={<Brain size={15} />}
+        />
+
+        {/* Biometrics */}
         <MetricRow
           label="Speaker Similarity"
           value={speaker.similarity.toFixed(4)}
@@ -91,8 +123,9 @@ export function AIAnalysisCard({ latest }: AIAnalysisCardProps) {
           icon={<UserCheck size={15} />}
         />
 
+        {/* Context */}
         <MetricRow
-          label="Context Risk"
+          label="Context Threat Prior"
           value={`${((latest.context_risk ?? 0.0) * 100).toFixed(0)}%`}
           sub={
             (latest.context_risk ?? 0.0) >= 0.8
@@ -102,6 +135,47 @@ export function AIAnalysisCard({ latest }: AIAnalysisCardProps) {
               : 'Standard monitoring prior (0%)'
           }
         />
+
+        {/* Temporal Evidence Section */}
+        {temporal && (
+          <>
+            <div className="ai-subhead-row">
+              <Activity size={14} style={{ color: temporalStateColor }} />
+              <span className="ai-subhead-title">Temporal Aggregation Evidence</span>
+            </div>
+
+            <MetricRow
+              label="Temporal Windows"
+              value={`${temporal.valid_window_count} valid (${temporal.window_count} total)`}
+              sub={
+                temporal.valid_window_count < 3
+                  ? 'Accumulating initial windows (min 3 for confidence)'
+                  : 'Sufficient rolling window history'
+              }
+              accent={temporal.valid_window_count < 3 ? '#f59e0b' : '#10b981'}
+              icon={<Clock size={15} />}
+            />
+
+            <MetricRow
+              label="Median Spoof Logit Diff"
+              value={`${temporal.score_median >= 0 ? '+' : ''}${temporal.score_median.toFixed(4)}`}
+              sub="Rolling median model score (-margin; >0 = spoof)"
+            />
+
+            <MetricRow
+              label="Persistent Spoof Fraction"
+              value={`${(temporal.persistent_spoof_fraction * 100).toFixed(1)}%`}
+              sub="Fraction of history showing persistent spoof evidence"
+              accent={temporal.persistent_spoof_fraction > 0.5 ? '#ef4444' : undefined}
+            />
+
+            <MetricRow
+              label="Temporal Confidence"
+              value={`${(temporal.confidence * 100).toFixed(1)}%`}
+              sub="Continuity and statistical stability metric"
+            />
+          </>
+        )}
 
         <div
           className="ai-overall-row"
