@@ -17,8 +17,9 @@
 | **`ADR-004`** | 2026-09-24 | Disqualification of DEV_CALIBRATION due to 72.73% Speaker Leakage | **ACTIVE** |
 | **`ADR-005`** | 2026-09-27 | Permanent Descheduling of Indic Parler-TTS from Calibration Scope | **ACTIVE** |
 | **`ADR-006`** | 2026-09-29 | EnCodec-24k Source-of-Truth Reclassification (License Unresolved) | **ACTIVE** |
-| **`ADR-007`** | 2026-09-28 | Stripping Public WebSocket Clients of Security Decision Authority | **ACTIVE** |
+| **`ADR-007`** | 2026-09-28 | Stripping Public WebSocket Clients of Security Decision Authority | **ACTIVE (Extended by ADR-009)** |
 | **`ADR-008`** | 2026-09-30 | Adoption of Vibe-Coding Living Source-of-Truth Documentation Model | **ACTIVE** |
+| **`ADR-009`** | 2026-12-03 | Fail-Closed Internal Context Credential, Off-Loop REST Concurrency & WS Hardening | **ACTIVE** |
 
 ---
 
@@ -102,10 +103,10 @@
 ### ADR-007: Stripping Public WebSocket Clients of Security Decision Authority
 - **Date:** 2026-09-28
 - **Owner:** Principal Application Security Engineer
-- **Status:** **ACTIVE**
+- **Status:** **ACTIVE (Extended by ADR-009)**
 - **Context:** Untrusted streaming clients could append `?context_risk=0.0` to WebSocket connection URLs, attempting to suppress server-side impersonation alarms.
-- **Decision:** Classify all client-supplied WebSocket context risk parameters as `UNTRUSTED_CLIENT` and force their effective security value to `0.0`. Authoritative context risk is accepted only on authenticated REST endpoints (`TRUSTED_INTEGRATION`).
-- **Evidence:** [`backend/app/main.py`](../backend/app/main.py), [`tests/test_sprint2_security_hardening.py`](../tests/test_sprint2_security_hardening.py).
+- **Decision:** Classify all client-supplied WebSocket context risk parameters as `UNTRUSTED_CLIENT` and force their effective security value to `0.0`. (Amended in Sprint 1 / `ADR-009`: authoritative context risk on `/analyze` requires an explicit `X-Internal-Context-Key` matching `VEYLIX_INTERNAL_CONTEXT_KEY`, rather than ordinary `VEYLIX_API_KEY` or dev-mode auth bypass.)
+- **Evidence:** [`backend/app/main.py`](../backend/app/main.py), [`tests/test_sprint2_security_hardening.py`](../tests/test_sprint2_security_hardening.py), [`tests/test_security_remediation_sprint1.py`](../tests/test_security_remediation_sprint1.py).
 - **Impact:** Hardens the system against client-side parameter tampering.
 - **Reversibility:** Irreversible security boundary.
 
@@ -120,3 +121,18 @@
 - **Evidence:** Metric reconciliation record (`PRE_SOURCE_OF_TRUTH_METRIC_RECONCILIATION.md`, internal audit archive) and [`tests/governance/`](../tests/governance/).
 - **Impact:** Eliminates agent hallucinations, freezes critical scientific invariants, and provides durable context for future development sprints.
 - **Reversibility:** Reversible by project consensus.
+
+---
+
+### ADR-009: Fail-Closed Internal Context Credential, Off-Loop REST Concurrency & WS Hardening
+- **Date:** 2026-12-03
+- **Owner:** Application Security & Backend Engineering
+- **Status:** **ACTIVE**
+- **Context:** Security audit identified fail-open internal trust defaults (`is_internal_trusted=True`, dev-mode & general `VEYLIX_API_KEY` REST trust), synchronous REST inference bypassing `asyncio.Semaphore(4)`, unvalidated `NaN`/`Inf` inputs, and uncapped WebSocket sessions / missing WS `Origin` validation.
+- **Decision:**
+  1. Require a distinct configured `VEYLIX_INTERNAL_CONTEXT_KEY` (`X-Internal-Context-Key`) for authoritative REST context; flip `VeylixRiskEngine.analyze()`, `AnalysisService`, `StreamingService.create_session()`, and `StreamSession` defaults to fail-closed (`is_internal_trusted=False`).
+  2. Throttle `POST /analyze` via the shared `get_inference_semaphore()` and execute blocking decode/inference via `asyncio.to_thread`.
+  3. Enforce finite `[0.0, 1.0]` `context_risk` checks (`422` REST / `1008` WS), reject `NaN`/`Inf` PCM chunks (`INVALID_AUDIO_CHUNK`), cap concurrent WS sessions (`VEYLIX_MAX_ACTIVE_WS_SESSIONS`, `1013`), and validate WS `Origin` headers directly in `verify_ws_origin()`.
+- **Evidence:** [`backend/app/main.py`](../backend/app/main.py), [`backend/app/config.py`](../backend/app/config.py), [`tests/test_security_remediation_sprint1.py`](../tests/test_security_remediation_sprint1.py).
+- **Impact:** Enforces fail-closed trust boundaries and prevents REST/WS concurrency and validation bypasses without altering `AASIST` production authority, calibration partitions, or detection thresholds.
+- **Reversibility:** Security boundaries preserved unless explicitly superseded by owner review.

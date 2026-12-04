@@ -177,7 +177,11 @@ class TestRuntimePipelineHardening(unittest.TestCase):
             ],
         )
         stream_svc = StreamingService(analysis_service=mock_svc)
-        session = stream_svc.create_session("sess-spoof", context_risk=0.8)
+        session = stream_svc.create_session(
+            "sess-spoof",
+            context_risk=0.8,
+            is_internal_trusted=True,
+        )
 
         audio = np.ones(64600, dtype=np.float32) * 0.12
         stream_svc.add_audio_chunk("sess-spoof", audio)
@@ -374,9 +378,9 @@ class TestRuntimePipelineHardening(unittest.TestCase):
         )
 
         dummy_audio = np.ones(64600, dtype=np.float32) * 0.05
-        res_baseline = svc_baseline.analyze_audio(dummy_audio, context_risk=0.5)
-        res_spoof = svc_shadow_spoof.analyze_audio(dummy_audio, context_risk=0.5)
-        res_bona = svc_shadow_bona.analyze_audio(dummy_audio, context_risk=0.5)
+        res_baseline = svc_baseline.analyze_audio(dummy_audio, context_risk=0.5, is_internal_trusted=True)
+        res_spoof = svc_shadow_spoof.analyze_audio(dummy_audio, context_risk=0.5, is_internal_trusted=True)
+        res_bona = svc_shadow_bona.analyze_audio(dummy_audio, context_risk=0.5, is_internal_trusted=True)
 
         # Production decisions must be BIT-EXACT identical across all three
         self.assertEqual(res_baseline["risk"]["score"], res_spoof["risk"]["score"])

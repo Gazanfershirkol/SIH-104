@@ -23,7 +23,7 @@ from .detector_interface import BaseDetector, DetectorEvidence
 from .nes2net_client import Nes2NetClient
 from .speaker_verifier import SpeakerVerifier
 from .veylix_risk_engine import VeylixRiskEngine
-from ..schemas.analysis import ContextEvidence
+from ..schemas.analysis import ContextEvidence, ContextSource
 
 
 # PHASE 2+4: arbitration output is SHADOW/CANARY ONLY. There is no "active"
@@ -198,11 +198,39 @@ class AnalysisService:
         context_risk: float = 0.0,
         filename: Optional[str] = None,
         context_evidence: Optional[ContextEvidence] = None,
+        is_internal_trusted: bool = False,
     ) -> Dict[str, Any]:
         """
         Run end-to-end multi-signal impersonation analysis directly on an in-memory
         mono float32 audio array.
         """
+        raw_context_val = float(context_risk)
+        if not math.isfinite(raw_context_val):
+            raise ValueError("context_risk must be finite.")
+
+        if context_evidence is not None:
+            resolved_context_evidence = context_evidence
+        elif is_internal_trusted:
+            clamped_ctx = max(0.0, min(1.0, raw_context_val))
+            resolved_context_evidence = ContextEvidence(
+                value=clamped_ctx,
+                source=ContextSource.INTERNAL_TEST,
+                is_authoritative=True,
+                provenance="Explicitly trusted internal AnalysisService caller.",
+            )
+        else:
+            resolved_context_evidence = ContextEvidence(
+                value=0.0,
+                raw_client_value=raw_context_val if raw_context_val != 0.0 else None,
+                source=(
+                    ContextSource.UNTRUSTED_CLIENT
+                    if raw_context_val != 0.0
+                    else ContextSource.SYSTEM_DEFAULT
+                ),
+                is_authoritative=False,
+                provenance="Default fail-closed AnalysisService policy: implicit context_risk rejected.",
+            )
+
         audio = np.asarray(audio, dtype=np.float32)
         if audio.ndim > 1:
             audio = np.mean(audio, axis=1)
@@ -235,19 +263,24 @@ class AnalysisService:
         t2 = time.perf_counter()
 
         # 3. Multi-signal Fusion Engine
+        authoritative_ctx_val = (
+            resolved_context_evidence.value
+            if resolved_context_evidence.is_authoritative
+            else 0.0
+        )
         try:
             engine_result = self.engine.analyze(
                 aasist_risk=spoof_risk,
                 speaker_similarity=similarity,
-                context_risk=float(context_risk),
-                context_evidence=context_evidence,
+                context_risk=authoritative_ctx_val,
+                context_evidence=resolved_context_evidence,
             )
         except TypeError as te:
             if "context_evidence" in str(te):
                 engine_result = self.engine.analyze(
                     aasist_risk=spoof_risk,
                     speaker_similarity=similarity,
-                    context_risk=float(context_risk),
+                    context_risk=authoritative_ctx_val,
                 )
             else:
                 raise te
@@ -371,6 +404,7 @@ class AnalysisService:
         context_risk: float = 0.0,
         filename: Optional[str] = None,
         context_evidence: Optional[ContextEvidence] = None,
+        is_internal_trusted: bool = False,
     ) -> Dict[str, Any]:
         """
         Run end-to-end multi-signal impersonation analysis on an audio file.
@@ -394,6 +428,7 @@ class AnalysisService:
             context_risk=context_risk,
             filename=display_name,
             context_evidence=context_evidence,
+            is_internal_trusted=is_internal_trusted,
         )
 
 

@@ -1,12 +1,15 @@
 import asyncio
 from contextlib import asynccontextmanager
 import logging
+import math
 import os
 from pathlib import Path
 import secrets
 import time
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
+from urllib.parse import urlsplit
 import uuid
+import weakref
 
 import numpy as np
 from fastapi import (
@@ -14,6 +17,7 @@ from fastapi import (
     FastAPI,
     File,
     Form,
+    Header,
     HTTPException,
     Query,
     Security,
@@ -29,6 +33,7 @@ from fastapi.security import APIKeyHeader
 from .config import (
     get_allowed_origins,
     get_api_key,
+    get_internal_integration_key,
     get_max_audio_duration_s,
     get_max_concurrent_inferences,
     get_max_upload_bytes,
@@ -36,10 +41,27 @@ from .config import (
     get_max_ws_session_duration_s,
     get_ws_idle_timeout_s,
     is_auth_enabled,
+    is_ws_origin_required,
 )
 from .schemas.analysis import AnalysisResponse, ContextEvidence, ContextSource
 from .services.analysis_service import AnalysisService, get_analysis_service
-from .services.streaming_service import StreamingService, get_streaming_service
+from .services.streaming_service import (
+    SessionLimitExceededError,
+    StreamingService,
+    get_streaming_service,
+)
+
+WS_1013_TRY_AGAIN_LATER = getattr(status, "WS_1013_TRY_AGAIN_LATER", 1013)
+HTTP_413_STATUS = (
+    status.HTTP_413_CONTENT_TOO_LARGE
+    if hasattr(status, "HTTP_413_CONTENT_TOO_LARGE")
+    else 413
+)
+HTTP_422_STATUS = (
+    status.HTTP_422_UNPROCESSABLE_CONTENT
+    if hasattr(status, "HTTP_422_UNPROCESSABLE_CONTENT")
+    else 422
+)
 
 logger = logging.getLogger("veylix.api")
 
@@ -134,17 +156,140 @@ def verify_ws_api_key(websocket: WebSocket) -> bool:
     return True
 
 
+def _normalize_origin(origin: str) -> Optional[str]:
+    stripped = origin.strip()
+    if not stripped or stripped.lower() == "null":
+        return None
+    parsed = urlsplit(stripped)
+    if not parsed.scheme or not parsed.netloc:
+        return None
+    return f"{parsed.scheme.lower()}://{parsed.netloc.lower()}"
+
+
+def verify_ws_origin(websocket: WebSocket) -> Tuple[bool, str]:
+    """Validate WebSocket Origin header directly against configured allowed origins.
+
+    Policy (independent of HTTP CORSMiddleware):
+    - Invalid, empty, or literal 'null' Origin headers are always rejected.
+    - When Origin is present, it must match an explicit origin from get_allowed_origins()
+      (wildcard '*' is never honored for WebSocket origins).
+    - Missing Origin headers (legitimate non-browser / CLI / service clients) are
+      permitted by default unless VEYLIX_WS_REQUIRE_ORIGIN=true.
+    """
+    raw_origin = websocket.headers.get("origin")
+    if raw_origin is None:
+        if is_ws_origin_required():
+            return False, "Missing Origin header"
+        return True, "Non-browser client without Origin header"
+
+    normalized = _normalize_origin(raw_origin)
+    if normalized is None:
+        return False, "Invalid Origin header"
+
+    allowed = set()
+    for entry in get_allowed_origins():
+        if entry == "*":
+            continue
+        norm_entry = _normalize_origin(entry)
+        if norm_entry is not None:
+            allowed.add(norm_entry)
+
+    if normalized not in allowed:
+        return False, "Origin not allowed"
+    return True, "Origin allowed"
+
+
+def verify_internal_integration_key(
+    provided_key: Optional[str],
+    *,
+    client_api_key: Optional[str] = None,
+) -> bool:
+    """Verify explicit internal integration authorization for authoritative context.
+
+    - General API keys (VEYLIX_API_KEY) NEVER satisfy this check.
+    - Returns False when no internal credential header was presented.
+    - Raises HTTP 403 if an invalid or unconfigured internal credential is presented.
+    """
+    if provided_key is None:
+        return False
+
+    expected = get_internal_integration_key()
+    if not expected:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Internal integration authorization is not configured.",
+        )
+
+    if not secrets.compare_digest(provided_key, expected):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid internal integration credential.",
+        )
+
+    general_key = get_api_key()
+    if general_key and secrets.compare_digest(expected, general_key):
+        logger.error("Misconfiguration: VEYLIX_INTERNAL_CONTEXT_KEY matches VEYLIX_API_KEY.")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Internal integration key must be distinct from general API key.",
+        )
+
+    if client_api_key and secrets.compare_digest(provided_key, client_api_key):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="General client API key cannot authorize internal context.",
+        )
+
+    return True
+
+
+def _validate_context_risk(
+    raw_value: Optional[float],
+    field_name: str = "context_risk",
+) -> Optional[float]:
+    if raw_value is None:
+        return None
+    try:
+        val = float(raw_value)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=HTTP_422_STATUS,
+            detail=f"{field_name} must be a finite number between 0.0 and 1.0.",
+        ) from exc
+    if not math.isfinite(val) or val < 0.0 or val > 1.0:
+        raise HTTPException(
+            status_code=HTTP_422_STATUS,
+            detail=f"{field_name} must be a finite number between 0.0 and 1.0.",
+        )
+    return val
+
+
 # ---------------------------------------------------------------------------
 # PHASE 3C: RESOURCE EXHAUSTION PROTECTION (GPU/THREAD CONCURRENCY)
 # ---------------------------------------------------------------------------
-_inference_semaphore: Optional[asyncio.Semaphore] = None
+_loop_semaphores: "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, Tuple[int, asyncio.Semaphore]]" = (
+    weakref.WeakKeyDictionary()
+)
+_fallback_semaphore: Optional[Tuple[int, asyncio.Semaphore]] = None
 
 
 def get_inference_semaphore() -> asyncio.Semaphore:
-    global _inference_semaphore
-    if _inference_semaphore is None:
-        _inference_semaphore = asyncio.Semaphore(get_max_concurrent_inferences())
-    return _inference_semaphore
+    """Return shared asyncio.Semaphore capping concurrent REST & WS inferences."""
+    global _fallback_semaphore
+    limit = max(1, get_max_concurrent_inferences())
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        if _fallback_semaphore is None or _fallback_semaphore[0] != limit:
+            _fallback_semaphore = (limit, asyncio.Semaphore(limit))
+        return _fallback_semaphore[1]
+
+    entry = _loop_semaphores.get(loop)
+    if entry is None or entry[0] != limit:
+        sem = asyncio.Semaphore(limit)
+        _loop_semaphores[loop] = (limit, sem)
+        return sem
+    return entry[1]
 
 
 def get_service() -> AnalysisService:
@@ -177,21 +322,45 @@ async def websocket_stream(
     - Bounded concurrent inference execution via semaphore
     - Safe error handling without raw exception leakage
     """
-    # 1. Authentication check
+    # 1. Origin validation (dedicated WS check, independent of HTTP CORS middleware)
+    origin_ok, origin_reason = verify_ws_origin(websocket)
+    if not origin_ok:
+        logger.warning("WebSocket origin rejected: %s", origin_reason)
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION, reason=origin_reason)
+        return
+
+    # 2. Authentication check
     if not verify_ws_api_key(websocket):
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION, reason="Unauthorized")
         return
 
-    await websocket.accept()
+    # 3. Validate optional context_risk query param before establishing session
+    validated_client_ctx: Optional[float] = None
+    if context_risk is not None:
+        try:
+            ctx_val = float(context_risk)
+        except (TypeError, ValueError):
+            await websocket.close(
+                code=status.WS_1008_POLICY_VIOLATION,
+                reason="Invalid context_risk parameter",
+            )
+            return
+        if not math.isfinite(ctx_val) or ctx_val < 0.0 or ctx_val > 1.0:
+            await websocket.close(
+                code=status.WS_1008_POLICY_VIOLATION,
+                reason="Invalid context_risk parameter",
+            )
+            return
+        validated_client_ctx = ctx_val
 
     # Security Boundary Hardening (Sprint 2):
     # Public WebSocket streaming clients cannot exert authority over security decisions.
     # Any client-supplied context prior is explicitly classified as UNTRUSTED_CLIENT,
     # with an authoritative security value of 0.0.
-    if context_risk is not None and float(context_risk) != 0.0:
+    if validated_client_ctx is not None and validated_client_ctx != 0.0:
         client_ctx = ContextEvidence(
             value=0.0,
-            raw_client_value=float(context_risk),
+            raw_client_value=validated_client_ctx,
             source=ContextSource.UNTRUSTED_CLIENT,
             is_authoritative=False,
             provenance="Public WebSocket client query parameter rejected for authoritative security decisions.",
@@ -205,7 +374,17 @@ async def websocket_stream(
             provenance="Public live stream (context unavailable / non-authoritative).",
         )
 
-    session = stream_service.create_session(context_evidence=client_ctx, is_internal_trusted=False)
+    # 4. Enforce maximum active WebSocket sessions cap before accepting
+    try:
+        session = stream_service.create_session(context_evidence=client_ctx, is_internal_trusted=False)
+    except SessionLimitExceededError:
+        logger.warning("WebSocket connection rejected: maximum active streaming sessions reached")
+        await websocket.close(
+            code=WS_1013_TRY_AGAIN_LATER,
+            reason="Maximum active streaming sessions reached",
+        )
+        return
+
     session_start_time = time.perf_counter()
 
     max_frame_bytes = get_max_ws_frame_bytes()
@@ -214,6 +393,7 @@ async def websocket_stream(
     semaphore = get_inference_semaphore()
 
     try:
+        await websocket.accept()
         # Send initial status JSON
         await websocket.send_json({
             "type": "status",
@@ -281,8 +461,16 @@ async def websocket_stream(
             # Convert bytes to float32 numpy array
             audio_chunk = np.frombuffer(raw_bytes, dtype=np.float32).copy()
 
-            # Add chunk to streaming session
-            stream_service.add_audio_chunk(session.session_id, audio_chunk)
+            # Validate and add chunk to streaming session (rejects NaN / Inf / oversized / malformed)
+            try:
+                stream_service.add_audio_chunk(session.session_id, audio_chunk)
+            except ValueError:
+                await websocket.send_json({
+                    "type": "error",
+                    "error_code": "INVALID_AUDIO_CHUNK",
+                    "detail": "Invalid audio chunk: non-finite or malformed PCM samples rejected.",
+                })
+                continue
 
             # Check if ready for analysis and run with concurrency throttling
             async with semaphore:
@@ -336,42 +524,47 @@ async def analyze_audio(
     file: UploadFile = File(..., description="Audio file to analyze (WAV/M4A, 16kHz recommended)"),
     context_risk: Optional[float] = Query(None, description="Context threat risk prior (0.0 to 1.0)"),
     context_risk_form: Optional[float] = Form(None, alias="context_risk", description="Context threat risk prior (0.0 to 1.0) via form"),
+    x_internal_context_key: Optional[str] = Header(None, alias="X-Internal-Context-Key"),
+    x_api_key: Optional[str] = Header(None, alias="X-API-Key"),
+    api_key_query: Optional[str] = Query(None, alias="api_key"),
     service: AnalysisService = Depends(get_service),
     _auth: bool = Depends(verify_api_key),
 ):
     """Analyze an audio recording for voice impersonation and synthetic speech.
 
-    Hardened in Phase 3C & Sprint 2:
-    - Authentication protection
-    - Strict upload file size limit (25 MB)
-    - Audio duration limit (120s)
+    Hardened in Phase 3C, Sprint 2 & Remediation Sprint 1:
+    - Authentication protection (general client API key vs internal integration credential)
+    - Strict finite range validation on context_risk [0.0, 1.0]
+    - Fail-closed context trust (disabled auth or general API keys never grant trust)
+    - Strict upload file size limit (25 MB) & duration limit (120s)
+    - Shared inference semaphore & non-blocking asyncio.to_thread execution
     - Guaranteed temporary file cleanup on all exit paths
     - Sanitized error handling (zero path or stack disclosure)
-    - Provenance-aware ContextEvidence creation
     """
+    validated_form_ctx = _validate_context_risk(context_risk_form, "context_risk")
+    validated_query_ctx = _validate_context_risk(context_risk, "context_risk")
+
     effective_context_risk = 0.0
     has_explicit_context = False
-    if context_risk_form is not None:
-        effective_context_risk = float(context_risk_form)
+    if validated_form_ctx is not None:
+        effective_context_risk = validated_form_ctx
         has_explicit_context = True
-    elif context_risk is not None:
-        effective_context_risk = float(context_risk)
+    elif validated_query_ctx is not None:
+        effective_context_risk = validated_query_ctx
         has_explicit_context = True
 
-    if is_auth_enabled() and _auth and has_explicit_context:
+    provided_client_key = x_api_key or api_key_query
+    is_trusted_internal = verify_internal_integration_key(
+        x_internal_context_key,
+        client_api_key=provided_client_key,
+    )
+
+    if is_trusted_internal and has_explicit_context:
         ctx_evidence = ContextEvidence(
             value=effective_context_risk,
             source=ContextSource.TRUSTED_INTEGRATION,
             is_authoritative=True,
-            provenance="Authenticated REST API client with valid API key.",
-        )
-    elif not is_auth_enabled() and has_explicit_context:
-        # Development / test mode with auth disabled
-        ctx_evidence = ContextEvidence(
-            value=effective_context_risk,
-            source=ContextSource.INTERNAL_TEST,
-            is_authoritative=True,
-            provenance="Development mode REST caller (auth disabled).",
+            provenance="Explicitly authorized internal integration with valid X-Internal-Context-Key.",
         )
     elif has_explicit_context:
         ctx_evidence = ContextEvidence(
@@ -379,7 +572,7 @@ async def analyze_audio(
             raw_client_value=effective_context_risk,
             source=ContextSource.UNTRUSTED_CLIENT,
             is_authoritative=False,
-            provenance="Unauthenticated client context rejected for authoritative decisions.",
+            provenance="REST client context rejected for authoritative decisions (missing internal integration authorization).",
         )
     else:
         ctx_evidence = ContextEvidence(
@@ -394,11 +587,14 @@ async def analyze_audio(
 
     # Sanitize filename and create temporary file path
     raw_name = Path(file.filename or "audio.wav").name
+    if not raw_name or raw_name in (".", ".."):
+        raw_name = "audio.wav"
     temp_filename = f"{uuid.uuid4().hex}_{raw_name}"
     temp_path = UPLOAD_DIR / temp_filename
 
     max_upload_bytes = get_max_upload_bytes()
     file_size = 0
+    semaphore = get_inference_semaphore()
 
     try:
         with open(temp_path, "wb") as buffer:
@@ -406,7 +602,7 @@ async def analyze_audio(
                 file_size += len(chunk)
                 if file_size > max_upload_bytes:
                     raise HTTPException(
-                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                        status_code=HTTP_413_STATUS,
                         detail=f"Upload exceeds maximum permitted size of {max_upload_bytes // (1024 * 1024)}MB.",
                     )
                 buffer.write(chunk)
@@ -418,13 +614,16 @@ async def analyze_audio(
                 detail="Uploaded file is empty (0 bytes).",
             )
 
-        # Perform end-to-end analysis
-        result = service.analyze_file(
-            audio_path=temp_path,
-            context_risk=effective_context_risk,
-            filename=raw_name,
-            context_evidence=ctx_evidence,
-        )
+        # Execute blocking audio decode & ML inference under shared semaphore in worker thread
+        async with semaphore:
+            result = await asyncio.to_thread(
+                service.analyze_file,
+                audio_path=temp_path,
+                context_risk=ctx_evidence.value,
+                filename=raw_name,
+                context_evidence=ctx_evidence,
+                is_internal_trusted=ctx_evidence.is_authoritative,
+            )
         return result
 
     except HTTPException:

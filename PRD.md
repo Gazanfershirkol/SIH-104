@@ -65,7 +65,7 @@ Supported and validated integration surfaces based on repository evidence:
 | **FEAT-02** | Real-Time WebSocket Streaming (`/ws/stream`) | **IMPLEMENTED** | [`backend/app/services/streaming_service.py`](backend/app/services/streaming_service.py), [`frontend/public/audio-processor.js`](frontend/public/audio-processor.js). Rolling 4.0375s (64,600-sample) window with 1.0s (16,000-sample) hop. |
 | **FEAT-03** | AASIST Anti-Spoof Detection | **IMPLEMENTED (PROD)** | Production-authoritative core ([`backend/app/services/aasist_detector.py`](backend/app/services/aasist_detector.py)). Output scaled to 0–100 risk score ($w_0, w_1$ calibrated). |
 | **FEAT-04** | RawGAT-ST Shadow Detection | **RESEARCH_ONLY** | [`backend/app/services/rawgat_detector.py`](backend/app/services/rawgat_detector.py). Evaluated in research shadow mode; non-authoritative for production decisions. |
-| **FEAT-05** | Speaker Verification Integration | **PARTIAL** | Resemblyzer d-vector embedding similarity. Non-authoritative context; active in offline analysis, mock in live stream. |
+| **FEAT-05** | Speaker Verification Integration | **PARTIAL** | Resemblyzer d-vector embedding similarity. Non-authoritative context; active in offline and live-stream analysis when enrolled recordings exist in `audio/genuine_dev/`, gracefully degrading to `unverified` otherwise (`POST /enroll` remains `PLANNED`). |
 | **FEAT-06** | Temporal Evidence Aggregation | **IMPLEMENTED** | Window count, median score, p95 score, volatility, and persistent spoof fractions tracked across streaming sessions. |
 | **FEAT-07** | Deterministic Multi-Signal Risk Engine | **IMPLEMENTED** | [`backend/app/services/veylix_risk_engine.py`](backend/app/services/veylix_risk_engine.py). Rule 1 (impersonation), Rule 2 (voice clone), Rule 3 (high-risk spoof). |
 | **FEAT-08** | Canonical Action Generation | **IMPLEMENTED** | Emits `Continue normally`, `Request additional verification`, `Pause sensitive action and verify caller`, `Block sensitive action and escalate`. |
@@ -129,7 +129,7 @@ REST Client ──> POST /analyze (Audio File + Optional Context Risk Prior)
    │
    ├──> Authenticates API Key (if VEYLIX_AUTH_ENABLED=true)
    ├──> Validates File Size (<= 25 MB) and Duration (<= 120s)
-   ├──> Inspects Context Evidence Provenance (TRUSTED_INTEGRATION vs UNTRUSTED_CLIENT)
+   ├──> Inspects Context Evidence Provenance (X-Internal-Context-Key -> TRUSTED_INTEGRATION vs UNTRUSTED_CLIENT)
    ├──> Writes transient file to backend/uploads/
    │
    ▼

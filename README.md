@@ -137,7 +137,11 @@ Configure environment variables (for example in a local `.env` excluded by `.git
 ```bash
 VEYLIX_API_KEY=<your-secret-key>
 VEYLIX_AUTH_ENABLED=true          # fails closed when enabled without a key
-VEYLIX_ENV=development            # set to "production" to forbid wildcard CORS
+VEYLIX_INTERNAL_CONTEXT_KEY=<distinct-internal-key>  # optional; required for authoritative REST context_risk
+VEYLIX_ENV=development            # set to "production" to enforce auth & strip wildcard CORS
+# WebSocket resource & Origin controls:
+# VEYLIX_MAX_ACTIVE_WS_SESSIONS=64
+# VEYLIX_WS_REQUIRE_ORIGIN=false  # set true to reject clients without an Origin header
 # Optional research shadow / sidecar configuration (disabled by default):
 # VEYLIX_TWO_MODEL_POLICY=false
 # VEYLIX_RAWGAT_CKPT=/path/to/Best_epoch.pth
@@ -170,8 +174,8 @@ npm run dev
 
 ### WebSocket Streaming — `WS /ws/stream`
 
-- **Auth:** When `VEYLIX_AUTH_ENABLED=true`, pass `X-API-Key` header or `?api_key=<VEYLIX_API_KEY>`.
-- **Upstream Input:** Binary frames of `16 kHz` mono `Float32` PCM audio (`<= 640 KB` per frame; byte length divisible by 4). Client `?context_risk=` parameters are tagged `UNTRUSTED_CLIENT` and clamped to `0.0`.
+- **Auth & Origin:** When `VEYLIX_AUTH_ENABLED=true`, pass `X-API-Key` header or `?api_key=<VEYLIX_API_KEY>`. Present `Origin` headers are validated directly against `VEYLIX_ALLOWED_ORIGINS` (empty/`null`/disallowed origins rejected with `1008`; non-browser clients omitting `Origin` are permitted unless `VEYLIX_WS_REQUIRE_ORIGIN=true`). Active sessions are capped by `VEYLIX_MAX_ACTIVE_WS_SESSIONS` (default `64`, closing excess with `1013`).
+- **Upstream Input:** Binary frames of `16 kHz` mono `Float32` PCM audio (`<= 640 KB` per frame; byte length divisible by 4; non-finite `NaN`/`Inf` samples rejected with `INVALID_AUDIO_CHUNK`). Client `?context_risk=` parameters must be finite in `[0.0, 1.0]` and are always tagged `UNTRUSTED_CLIENT` (`0.0`).
 - **Windowing:** Sliding window `WINDOW_SAMPLES = 64,600` (`4.0375 s`), step `STEP_SAMPLES = 16,000` (`1.0 s`), speech RMS gate threshold `0.01`.
 - **Downstream JSON Frames:**
   - Initial handshake: `{"type": "status", "session_id": "...", "sample_rate": 16000, "channels": 1, "sample_format": "float32"}`
@@ -217,7 +221,7 @@ npm run dev
 ### REST Offline Analysis — `POST /analyze`
 
 - **Auth:** `X-API-Key: <VEYLIX_API_KEY>` header or `?api_key=<VEYLIX_API_KEY>` query parameter when auth is enabled.
-- **Request:** `multipart/form-data` with `file` (`<= 25 MB`, `<= 120 s` duration) and optional `context_risk` (`0.0–1.0`, accepted as `TRUSTED_INTEGRATION` when authenticated or in non-auth dev mode).
+- **Request:** `multipart/form-data` with `file` (`<= 25 MB`, `<= 120 s` duration) and optional finite `context_risk` (`0.0–1.0`; accepted as `TRUSTED_INTEGRATION` **only** when authorized with a distinct `X-Internal-Context-Key` matching `VEYLIX_INTERNAL_CONTEXT_KEY` — unauthenticated, non-auth dev callers, and general `X-API-Key` clients are tagged `UNTRUSTED_CLIENT` and clamped to `0.0`).
 - **Response:** JSON matching [`AnalysisResponse`](backend/app/schemas/analysis.py) (`filename`, `aasist`, `speaker`, `context_risk`, `risk`, plus optional `context_evidence`, `temporal`, `prosody`, and gated shadow telemetry when enabled).
 
 ---

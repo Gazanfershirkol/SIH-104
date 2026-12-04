@@ -9,6 +9,7 @@ authoritative contextual threat priors.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from typing import Any, Dict, List, Optional
 
 from ..schemas.analysis import ContextEvidence, ContextSource
@@ -80,20 +81,24 @@ class VeylixRiskEngine:
         speaker_similarity: float,
         context_risk: float = 0.0,
         context_evidence: Optional[ContextEvidence] = None,
+        is_internal_trusted: bool = False,
     ) -> VeylixRiskResult:
         """
-        Multi-signal fusion with security-hardened context verification.
+        Multi-signal fusion with fail-closed security context verification.
 
         Inputs:
             aasist_risk: 0-100 anti-spoof risk
             speaker_similarity: 0-1 cosine similarity to trusted profile
             context_risk: fallback raw numeric prior (0.0 to 1.0)
             context_evidence: structured ContextEvidence carrying authoritative provenance
+            is_internal_trusted: explicit opt-in required when passing raw context_risk
+                without ContextEvidence (fail-closed default: False).
 
         Security Property:
-            Untrusted client context is strictly non-authoritative.
-            If context_evidence.is_authoritative is False, effective_context_risk = 0.0.
-            Untrusted context cannot trigger safety overrides or force CRITICAL actions.
+            Untrusted or implicit context is strictly non-authoritative.
+            Unless authoritative ContextEvidence is provided or is_internal_trusted=True,
+            effective_context_risk = 0.0 and context cannot trigger safety overrides
+            or force CRITICAL actions.
 
         Fusion Weights (unchanged):
             55% anti-spoofing
@@ -105,11 +110,18 @@ class VeylixRiskEngine:
             attenuate synthetic speech evidence below its standalone detector
             severity when spoof_risk >= high_risk_spoof_threshold.
         """
+        if not math.isfinite(float(aasist_risk)):
+            raise ValueError("aasist_risk must be finite.")
+        if not math.isfinite(float(speaker_similarity)):
+            raise ValueError("speaker_similarity must be finite.")
+        raw_context_val = float(context_risk)
+        if not math.isfinite(raw_context_val):
+            raise ValueError("context_risk must be finite.")
+
         spoof_risk = self.clamp(aasist_risk / 100.0)
         speaker_risk = self.speaker_to_risk(speaker_similarity)
 
-        # Context boundary hardening:
-        # Determine authoritative effective context risk
+        # Context boundary hardening (fail closed by default):
         resolved_evidence: Optional[ContextEvidence] = None
         if context_evidence is not None:
             resolved_evidence = context_evidence
@@ -118,14 +130,28 @@ class VeylixRiskEngine:
             else:
                 # Untrusted client context or unavailable context: authoritative contribution is 0.0
                 effective_context_risk = 0.0
-        else:
-            # Internal direct caller path without explicit ContextEvidence
-            effective_context_risk = self.clamp(context_risk)
+        elif is_internal_trusted:
+            # Explicit internal trusted direct caller path
+            effective_context_risk = self.clamp(raw_context_val)
             resolved_evidence = ContextEvidence(
                 value=effective_context_risk,
                 source=ContextSource.INTERNAL_TEST,
                 is_authoritative=True,
-                provenance="Internal direct caller parameter",
+                provenance="Explicitly trusted internal direct caller parameter",
+            )
+        else:
+            # Fail-closed default: reject implicit raw context_risk for authoritative decisions
+            effective_context_risk = 0.0
+            resolved_evidence = ContextEvidence(
+                value=0.0,
+                raw_client_value=raw_context_val if raw_context_val != 0.0 else None,
+                source=(
+                    ContextSource.UNTRUSTED_CLIENT
+                    if raw_context_val != 0.0
+                    else ContextSource.SYSTEM_DEFAULT
+                ),
+                is_authoritative=False,
+                provenance="Default fail-closed policy: implicit context_risk rejected without explicit trust.",
             )
 
         # Base multi-signal fusion

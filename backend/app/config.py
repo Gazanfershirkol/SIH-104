@@ -111,6 +111,48 @@ def get_api_key() -> str:
     return _env_get("VEYLIX_API_KEY", "VOXSHIELD_API_KEY", default="").strip()
 
 
+def get_internal_integration_key() -> str:
+    """Get the distinct internal integration key for authoritative REST context.
+
+    A general client API key (VEYLIX_API_KEY) never authorizes trusted
+    context priors. Authoritative REST context requires a configured
+    non-empty internal integration credential matching X-Internal-Context-Key.
+    Returns empty string when unset (fail closed).
+    """
+    return _env_get(
+        "VEYLIX_INTERNAL_CONTEXT_KEY",
+        "VOXSHIELD_INTERNAL_CONTEXT_KEY",
+        default="",
+    ).strip()
+
+
+def get_max_active_ws_sessions() -> int:
+    """Maximum simultaneous active WebSocket streaming sessions. Default: 64."""
+    raw = _env_get(
+        "VEYLIX_MAX_ACTIVE_WS_SESSIONS",
+        "VOXSHIELD_MAX_ACTIVE_WS_SESSIONS",
+        default="64",
+    )
+    try:
+        parsed = int(str(raw).strip())
+    except ValueError:
+        return 64
+    return max(1, parsed)
+
+
+def is_ws_origin_required() -> bool:
+    """Return True if WebSocket handshakes require an Origin header.
+
+    Policy:
+    - When an Origin header is sent (all browsers), it is always validated against
+      the explicit allowed-origins list (wildcard '*' is never accepted on WS).
+    - Empty or 'null' Origin headers are always rejected.
+    - When Origin is absent (legitimate non-browser / CLI / service clients),
+      connection is permitted unless VEYLIX_WS_REQUIRE_ORIGIN=true.
+    """
+    return _env_bool("VEYLIX_WS_REQUIRE_ORIGIN", "VOXSHIELD_WS_REQUIRE_ORIGIN", default=False)
+
+
 def get_allowed_origins() -> List[str]:
     """Get CORS allowed origins.
 

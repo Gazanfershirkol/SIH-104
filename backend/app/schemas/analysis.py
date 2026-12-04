@@ -1,6 +1,7 @@
 from enum import Enum
+import math
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, Field, model_serializer
+from pydantic import BaseModel, Field, field_validator, model_serializer
 
 
 class ContextSource(str, Enum):
@@ -16,6 +17,13 @@ class ContextEvidence(BaseModel):
     source: ContextSource = Field(ContextSource.SYSTEM_DEFAULT, description="Origin / producer of the context signal")
     is_authoritative: bool = Field(False, description="Whether this context is trusted to affect security actions and rules")
     provenance: Optional[str] = Field(None, description="Audit provenance / trust rationale")
+
+    @field_validator("value", "raw_client_value")
+    @classmethod
+    def _validate_finite_float(cls, v: Optional[float]) -> Optional[float]:
+        if v is not None and not math.isfinite(float(v)):
+            raise ValueError("Context risk value must be finite (NaN/Inf rejected).")
+        return v
 
 
 class AASISTDetail(BaseModel):

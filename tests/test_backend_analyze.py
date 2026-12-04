@@ -1,7 +1,9 @@
 import json
+import os
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 # Ensure project root is on sys.path
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -39,12 +41,14 @@ class TestBackendAnalyze(unittest.TestCase):
         audio_path = PROJECT_ROOT / "audio" / "identity_clone_eval" / "identity_clone_02.wav"
         self.assertTrue(audio_path.exists(), f"Audio sample not found at: {audio_path}")
 
-        with open(audio_path, "rb") as f:
-            response = self.client.post(
-                "/analyze",
-                files={"file": ("identity_clone_02.wav", f, "audio/wav")},
-                data={"context_risk": "0.80"},
-            )
+        with patch.dict(os.environ, {"VEYLIX_INTERNAL_CONTEXT_KEY": "test-internal-context-key"}):
+            with open(audio_path, "rb") as f:
+                response = self.client.post(
+                    "/analyze",
+                    files={"file": ("identity_clone_02.wav", f, "audio/wav")},
+                    data={"context_risk": "0.80"},
+                    headers={"X-Internal-Context-Key": "test-internal-context-key"},
+                )
 
         self.assertEqual(response.status_code, 200, f"Response: {response.text}")
         data = response.json()

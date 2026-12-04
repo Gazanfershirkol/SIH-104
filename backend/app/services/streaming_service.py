@@ -1,6 +1,7 @@
 import asyncio
 from collections import deque
 from datetime import datetime, timezone
+import math
 import os
 from pathlib import Path
 import threading
@@ -10,10 +11,15 @@ import uuid
 
 import numpy as np
 
+from ..config import get_max_active_ws_sessions
 from ..schemas.analysis import ContextEvidence, ContextSource
 from .analysis_service import AnalysisService, get_analysis_service
 from .arbitration_policy import apply_persistence, BLOCK_CAND, VERIFY, S3, S4
 from .temporal_engine import TemporalEngine
+
+
+class SessionLimitExceededError(RuntimeError):
+    """Raised when active WebSocket streaming sessions exceed configured limit."""
 
 
 def _persistent_s2_count(decisions) -> int:
@@ -84,25 +90,29 @@ class StreamSession:
         context_risk: float = 0.0,
         analysis_service: Optional[AnalysisService] = None,
         context_evidence: Optional[ContextEvidence] = None,
-        is_internal_trusted: bool = True,
+        is_internal_trusted: bool = False,
     ):
         self.session_id: str = session_id
+        raw_context_val = float(context_risk)
+        if not math.isfinite(raw_context_val):
+            raise ValueError("context_risk must be finite.")
+
         if context_evidence is not None:
             self.context_evidence: ContextEvidence = context_evidence
         elif is_internal_trusted:
             self.context_evidence = ContextEvidence(
-                value=float(context_risk),
+                value=raw_context_val,
                 source=ContextSource.INTERNAL_TEST,
                 is_authoritative=True,
-                provenance="Internal trusted test session",
+                provenance="Explicitly trusted internal test session",
             )
         else:
             self.context_evidence = ContextEvidence(
                 value=0.0,
-                raw_client_value=float(context_risk) if context_risk != 0.0 else None,
-                source=ContextSource.UNTRUSTED_CLIENT if context_risk != 0.0 else ContextSource.SYSTEM_DEFAULT,
+                raw_client_value=raw_context_val if raw_context_val != 0.0 else None,
+                source=ContextSource.UNTRUSTED_CLIENT if raw_context_val != 0.0 else ContextSource.SYSTEM_DEFAULT,
                 is_authoritative=False,
-                provenance="Public streaming session (non-authoritative context rejected for security decisions)",
+                provenance="Default fail-closed streaming session (non-authoritative context rejected for security decisions)",
             )
         self.context_risk: float = self.context_evidence.value
         self.analysis_service: AnalysisService = analysis_service or get_analysis_service()
@@ -405,8 +415,13 @@ class StreamingService:
     SAMPLE_RATE: int = 16000
     MAX_CHUNK_SAMPLES: int = 160000  # Max 10s chunk
 
-    def __init__(self, analysis_service: Optional[AnalysisService] = None):
+    def __init__(
+        self,
+        analysis_service: Optional[AnalysisService] = None,
+        max_active_sessions: Optional[int] = None,
+    ):
         self.analysis_service: AnalysisService = analysis_service or get_analysis_service()
+        self.max_active_sessions: Optional[int] = max_active_sessions
         self._sessions: Dict[str, StreamSession] = {}
         self._lock: threading.Lock = threading.Lock()
 
@@ -444,6 +459,10 @@ class StreamingService:
                 f"Non-float audio rejected. Expected floating-point audio, got {chunk.dtype}."
             )
 
+        # Enforce finite sample values (reject NaN / +Inf / -Inf)
+        if not np.all(np.isfinite(chunk)):
+            raise ValueError("Audio chunk contains NaN or Inf values.")
+
         # Dimension / channel check
         if chunk.ndim == 1:
             pass
@@ -473,7 +492,7 @@ class StreamingService:
         session_id: Optional[str] = None,
         context_risk: float = 0.0,
         context_evidence: Optional[ContextEvidence] = None,
-        is_internal_trusted: bool = True,
+        is_internal_trusted: bool = False,
     ) -> StreamSession:
         """Create and register a new isolated streaming session."""
         sid = session_id or uuid.uuid4().hex
@@ -484,6 +503,21 @@ class StreamingService:
                     self._sessions.pop(sid, None)
                 else:
                     raise ValueError(f"Session '{sid}' already exists.")
+
+            # Prune closed sessions before checking capacity
+            closed_ids = [key for key, sess in self._sessions.items() if sess.is_closed]
+            for closed_id in closed_ids:
+                self._sessions.pop(closed_id, None)
+
+            max_sessions = (
+                self.max_active_sessions
+                if self.max_active_sessions is not None
+                else get_max_active_ws_sessions()
+            )
+            if len(self._sessions) >= max_sessions:
+                raise SessionLimitExceededError(
+                    f"Maximum active streaming sessions ({max_sessions}) reached."
+                )
 
             session = StreamSession(
                 session_id=sid,

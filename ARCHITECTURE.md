@@ -147,7 +147,7 @@ Public WebSocket clients cannot be trusted to self-report risk priors. Any `cont
   "provenance": "Public WebSocket client query parameter rejected for authoritative security decisions."
 }
 ```
-Authoritative context risk is only accepted on `/analyze` when authenticated via `VEYLIX_API_KEY` (`TRUSTED_INTEGRATION`).
+Authoritative context risk is only accepted on `/analyze` when explicitly authorized with a distinct `X-Internal-Context-Key` header matching `VEYLIX_INTERNAL_CONTEXT_KEY` (`TRUSTED_INTEGRATION`). Unauthenticated callers, disabled-auth development callers, and ordinary `VEYLIX_API_KEY` holders are classified `UNTRUSTED_CLIENT` with effective value `0.0`.
 
 ### 5.2 Concurrency & Resource Throttling
 - **Inference Semaphore:** `asyncio.Semaphore(4)` caps concurrent GPU/CPU inferences to 4 simultaneous jobs.
