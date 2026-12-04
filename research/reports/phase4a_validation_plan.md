@@ -16,14 +16,14 @@ Phase 4A.1 establishes a scientifically defensible external-validation and calib
 - **Authoritative Detector**: AASIST is production-authoritative.
 - **Secondary Detector**: RawGAT-ST is research/shadow only (local exploratory EER $\approx 20.45\%$ on exploratory pool; published numbers are not Veylix performance).
 - **Threshold Policy**: $\tau \approx 6.1036$ is research-only; **DO NOT** use as a production threshold.
-- **Locked Evaluation**: `FINAL_TEST` (2,050 samples) remains **STRICTLY LOCKED**. Cryptographically protected by [`tests/research/test_final_test_immutable.py`](file:///e:/Voice%20detection%20SIH/tests/research/test_final_test_immutable.py).
+- **Locked Evaluation**: `FINAL_TEST` (2,050 samples) remains **STRICTLY LOCKED**. Cryptographically protected by [`tests/governance/test_final_test_immutable.py`](../../tests/governance/test_final_test_immutable.py).
 - **Production Decision Logic**: Zero modification to production detector or decision code.
 
 ---
 
 ## 2. Population Readiness & Role Locking
 
-Every approved dataset subset is locked to exactly one mutually exclusive role in [`research/data/external/acquisition_manifest.csv`](file:///e:/Voice%20detection%20SIH/research/data/external/acquisition_manifest.csv). Fences in evaluation code actively refuse to evaluate a subset outside its role.
+Every approved dataset subset is locked to exactly one mutually exclusive role in [`research/data/external/acquisition_manifest.csv`](../../research/data/external/acquisition_manifest.csv). Fences in evaluation code actively refuse to evaluate a subset outside its role.
 
 ```
 Veylix Audio Population Architecture & Readiness
@@ -37,10 +37,10 @@ Veylix Audio Population Architecture & Readiness
 
 | Population | Declared Role | Allowed Actions | Strictly Prohibited Actions | Enforcement Mechanism |
 | :--- | :--- | :--- | :--- | :--- |
-| **A. CALIBRATION** | `CALIBRATION` | Sweep operating points ($\tau$), fit Platt scaling, tune temporal parameters. | Must NOT use any sample, speaker, or generator from `FINAL_TEST`. | [`tests/research/test_role_lock.py`](file:///e:/Voice%20detection%20SIH/tests/research/test_role_lock.py) |
-| **B. FINAL_TEST** | `FINAL_TEST` | Run frozen authoritative evaluation benchmark. | **NO threshold tuning, NO fusion tuning, NO temporal tuning, NO training.** | [`tests/research/test_final_test_immutable.py`](file:///e:/Voice%20detection%20SIH/tests/research/test_final_test_immutable.py) |
-| **C. EXTERNAL_VALIDATION**| `EXTERNAL_VALIDATION` | Measure out-of-domain generalization and modern attack resistance. | **MUST NOT be used to tune thresholds, fusion weights, or temporal engine.** | [`tests/research/test_role_lock.py`](file:///e:/Voice%20detection%20SIH/tests/research/test_role_lock.py) |
-| **D. STRESS_TEST** | `STRESS_TEST` | Measure score shift ($\Delta s$), EER degradation under lossy RTC channels. | Must NOT be treated as clean calibration audio. | [`tests/research/test_role_lock.py`](file:///e:/Voice%20detection%20SIH/tests/research/test_role_lock.py) |
+| **A. CALIBRATION** | `CALIBRATION` | Sweep operating points ($\tau$), fit Platt scaling, tune temporal parameters. | Must NOT use any sample, speaker, or generator from `FINAL_TEST`. | [`tests/governance/test_role_lock.py`](../../tests/governance/test_role_lock.py) |
+| **B. FINAL_TEST** | `FINAL_TEST` | Run frozen authoritative evaluation benchmark. | **NO threshold tuning, NO fusion tuning, NO temporal tuning, NO training.** | [`tests/governance/test_final_test_immutable.py`](../../tests/governance/test_final_test_immutable.py) |
+| **C. EXTERNAL_VALIDATION**| `EXTERNAL_VALIDATION` | Measure out-of-domain generalization and modern attack resistance. | **MUST NOT be used to tune thresholds, fusion weights, or temporal engine.** | [`tests/governance/test_role_lock.py`](../../tests/governance/test_role_lock.py) |
+| **D. STRESS_TEST** | `STRESS_TEST` | Measure score shift ($\Delta s$), EER degradation under lossy RTC channels. | Must NOT be treated as clean calibration audio. | [`tests/governance/test_role_lock.py`](../../tests/governance/test_role_lock.py) |
 
 ---
 
@@ -62,7 +62,7 @@ For AASIST (production-authoritative):
    $$\text{spoof\_score} = -\text{margin} = z_0 - z_1 = \text{spoof\_logit} - \text{bona\_fide\_logit}$$
 
 ### Real-Audio Empirical Regression Fixtures
-In accordance with Phase 4A.1, score direction is verified on physical audio waveforms via [`tests/test_score_direction.py`](file:///e:/Voice%20detection%20SIH/tests/test_score_direction.py):
+In accordance with Phase 4A.1, score direction is verified on physical audio waveforms via [`tests/test_score_direction.py`](../../tests/test_score_direction.py):
 
 | Fixture Description | Relative Path | Format | Model Output Logits | Margin | Canonical `spoof_score` | Invariance Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |

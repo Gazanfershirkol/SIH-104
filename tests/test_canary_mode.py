@@ -25,7 +25,7 @@ from backend.app import config
 from backend.app.services import arbitration_policy as ap
 from backend.app.services.analysis_service import AnalysisService
 from backend.app.schemas.analysis import AnalysisResponse
-from backend.app.services.voxshield_engine import VoxShieldResult
+from backend.app.services.veylix_risk_engine import VeylixRiskResult
 from backend.app.services.streaming_service import StreamSession
 
 
@@ -59,7 +59,7 @@ class FakeSpeaker:
 
 class FakeEngine:
     def analyze(self, aasist_risk, speaker_similarity, context_risk=0.0):
-        return VoxShieldResult(
+        return VeylixRiskResult(
             risk_score=12.34,
             risk_level="LOW",
             spoof_risk=round(float(aasist_risk), 2),
@@ -89,7 +89,7 @@ def _make_service(aa_margin, similarity, n2_margin):
     service = AnalysisService(
         aasist_detector=FakeAASIST(aa_margin),
         speaker_verifier=FakeSpeaker(similarity),
-        voxshield_engine=FakeEngine(),
+        veylix_risk_engine=FakeEngine(),
         nes2net_client=FakeNes2Net(n2_margin),
     )
     return service

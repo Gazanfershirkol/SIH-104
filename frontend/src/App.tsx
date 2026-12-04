@@ -9,7 +9,7 @@ import {
   AlertCircle,
   Play,
 } from 'lucide-react';
-import { useVoxShieldStream } from './hooks/useVoxShieldStream';
+import { useVeylixStream } from './hooks/useVeylixStream';
 import { useMicrophoneStream } from './hooks/useMicrophoneStream';
 import { useActionHistory } from './hooks/useActionHistory';
 import { CurrentRiskCard } from './components/CurrentRiskCard';
@@ -32,12 +32,13 @@ import './App.css';
 export type MonitoringMode = 'LIVE_MONITORING' | 'AUTHORIZED_EVALUATION' | 'HUMAN_IMPOSTOR_EVALUATION';
 
 const WS_BASE_URL = 'ws://127.0.0.1:8000/ws/stream';
-const LIVE_WS_URL = `${WS_BASE_URL}?context_risk=0.0`;
-const CLONE_EVAL_WS_URL = `${WS_BASE_URL}?context_risk=0.8`;
-const IMPOSTOR_EVAL_WS_URL = `${WS_BASE_URL}?context_risk=0.5`;
+const LIVE_WS_URL = WS_BASE_URL;
+const CLONE_EVAL_WS_URL = WS_BASE_URL;
+const IMPOSTOR_EVAL_WS_URL = WS_BASE_URL;
 
 export function App() {
   const [mode, setMode] = useState<MonitoringMode>('LIVE_MONITORING');
+  const [evalError, setEvalError] = useState<string | null>(null);
 
   const {
     connectionState,
@@ -45,14 +46,15 @@ export function App() {
     errorMessage: wsError,
     latestAnalysis,
     analysisHistory,
-    analysisCount,
-    resetAnalysis,
+    noSpeechCount,
     activeUrl,
     connect,
     disconnect,
     sendAudioChunk,
     isConnected,
-  } = useVoxShieldStream(LIVE_WS_URL);
+    resetAnalysis,
+    analysisCount,
+  } = useVeylixStream(LIVE_WS_URL);
 
   const {
     micState,
@@ -67,7 +69,8 @@ export function App() {
   });
 
   const handleStartMicrophone = useCallback(async () => {
-    // If switching back from an evaluation mode, reconnect cleanly with context_risk=0.0
+    setEvalError(null);
+    // If switching back from an evaluation mode, reconnect cleanly with system default context
     if (mode !== 'LIVE_MONITORING' || activeUrl !== LIVE_WS_URL) {
       setMode('LIVE_MONITORING');
       await connect(LIVE_WS_URL);
@@ -98,34 +101,46 @@ export function App() {
       const nextMode: MonitoringMode =
         evalType === 'clone' ? 'AUTHORIZED_EVALUATION' : 'HUMAN_IMPOSTOR_EVALUATION';
 
-      setMode(nextMode);
+      setEvalError(null);
       setIsStreamingEval(true);
-
-      // Cleanly reconnect with the target evaluation context URL
-      await connect(targetUrl);
 
       try {
         const response = await fetch(audioUrl);
-        if (!response.ok) {
-          throw new Error(`Failed to load evaluation audio from ${audioUrl}: HTTP ${response.status}`);
+        const contentType = (response.headers.get('content-type') || '').toLowerCase();
+        if (!response.ok || contentType.includes('text/html')) {
+          throw new Error(
+            `Evaluation sample (${audioUrl}) is not bundled in this repository. Use live microphone monitoring or place local WAV samples under frontend/public/ for local testing.`
+          );
         }
+
         const arrayBuffer = await response.arrayBuffer();
         const AudioCtxClass =
           window.AudioContext ||
           (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         const audioCtx = new AudioCtxClass({ sampleRate: 16000 });
-        const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
-        const channelData = audioBuffer.getChannelData(0);
-        const chunkSize = 16000;
-        for (let offset = 0; offset < channelData.length; offset += chunkSize) {
-          const slice = channelData.slice(offset, offset + chunkSize);
-          if (slice.length === 0) continue;
-          sendAudioChunk(slice.buffer);
-          await new Promise((r) => setTimeout(r, 450));
+        try {
+          const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+          setMode(nextMode);
+          await connect(targetUrl);
+
+          const channelData = audioBuffer.getChannelData(0);
+          const chunkSize = 16000;
+          for (let offset = 0; offset < channelData.length; offset += chunkSize) {
+            const slice = channelData.slice(offset, offset + chunkSize);
+            if (slice.length === 0) continue;
+            sendAudioChunk(slice.buffer);
+            await new Promise((r) => setTimeout(r, 450));
+          }
+        } finally {
+          await audioCtx.close();
         }
-        await audioCtx.close();
       } catch (e) {
+        const message =
+          e instanceof Error
+            ? e.message
+            : `Unable to load evaluation audio sample (${audioUrl}).`;
         console.error('Error streaming eval audio:', e);
+        setEvalError(message);
       } finally {
         setIsStreamingEval(false);
       }
@@ -186,16 +201,18 @@ export function App() {
     if (collapsed) addEntry('ALERT_COLLAPSED', 'ALERT COLLAPSED', 'Security alert details hidden');
   }, [addEntry]);
 
-  // window.__voxshield for authorized console testing
+  // window.__veylix (and __voxshield alias) for authorized console testing
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      (window as unknown as { __voxshield?: unknown }).__voxshield = {
+      const testBridge = {
         streamEvalAudio,
         sendAudioChunk,
         isConnected,
         analysisHistory,
         latestAnalysis,
       };
+      (window as unknown as { __veylix?: unknown; __voxshield?: unknown }).__veylix = testBridge;
+      (window as unknown as { __veylix?: unknown; __voxshield?: unknown }).__voxshield = testBridge;
     }
   }, [streamEvalAudio, sendAudioChunk, isConnected, analysisHistory, latestAnalysis]);
 
@@ -242,7 +259,7 @@ export function App() {
     return 0.0;
   })();
 
-  const errorMsg = micError || wsError;
+  const errorMsg = micError || wsError || evalError;
 
   const latestLevel = latestAnalysis ? extractRiskLevel(latestAnalysis) : null;
   const isHighThreat = latestLevel === 'HIGH' || latestLevel === 'CRITICAL';
@@ -256,7 +273,7 @@ export function App() {
             <Shield size={26} className="shield-icon" />
           </div>
           <div className="brand-text">
-            <span className="brand-title">VoxShield</span>
+            <span className="brand-title">VEYLIX</span>
             <span className="brand-sub">AI Voice Security Monitor</span>
           </div>
         </div>
@@ -269,6 +286,7 @@ export function App() {
             isStreaming={isStreaming}
             isStreamingEval={isStreamingEval}
             mode={mode}
+            noSpeechCount={noSpeechCount}
           />
         </div>
 
@@ -328,8 +346,8 @@ export function App() {
               disabled={isStreamingEval}
               title={
                 isStreamingEval
-                  ? 'Streaming Authorized Evaluation Sample (identity_clone_02.wav)...'
-                  : 'Run Authorized AI-Clone Evaluation (identity_clone_02.wav · context 80%)'
+                  ? 'Streaming Authorized Evaluation Sample...'
+                  : 'Stream local evaluation sample (/eval_audio.wav if present locally)'
               }
               aria-label="Run Authorized Evaluation Sample"
             >
@@ -347,7 +365,7 @@ export function App() {
               title={
                 isStreamingEval
                   ? 'Streaming Human Impostor Evaluation Sample...'
-                  : 'Run Controlled Human-Impostor Evaluation (benchmark_genuine.flac · context 50%)'
+                  : 'Stream local impostor sample (/impostor_eval.wav if present locally)'
               }
               aria-label="Run Human Impostor Evaluation Sample"
             >
@@ -431,6 +449,7 @@ export function App() {
             totalBytesSent={diagnostics?.totalBytesSent ?? 0}
             mode={mode}
             contextRisk={currentContextRisk}
+            noSpeechCount={noSpeechCount}
           />
         </div>
 
@@ -484,7 +503,7 @@ export function App() {
 
       {/* FOOTER */}
       <footer className="vox-footer">
-        <span>VoxShield Prototype — AI Voice Impersonation Defense</span>
+        <span>VEYLIX Prototype — AI Voice Impersonation Defense</span>
         <span>AASIST Anti-Spoof · Resemblyzer Biometrics · Multi-Signal Fusion Engine</span>
       </footer>
 

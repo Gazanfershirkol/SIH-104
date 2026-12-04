@@ -18,7 +18,7 @@ Architecture (strictly enforced):
 
 This client is lightweight and client-only. It MUST NOT and does NOT:
 
-    - import aasist_detector / speaker_verifier / voxshield_engine,
+    - import aasist_detector / speaker_verifier / veylix_risk_engine,
     - import torch / onnxruntime / librosa,
     - load any ML model,
     - start any server.

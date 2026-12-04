@@ -47,7 +47,11 @@ class TestStreamingServiceUnit(unittest.TestCase):
         self.service = StreamingService(analysis_service=self.mock_analysis_service)
 
     def test_session_creation(self):
-        session = self.service.create_session("test-session-1", context_risk=0.5)
+        session = self.service.create_session(
+            "test-session-1",
+            context_risk=0.5,
+            is_internal_trusted=True,
+        )
         self.assertEqual(session.session_id, "test-session-1")
         self.assertEqual(session.context_risk, 0.5)
         self.assertEqual(len(session.buffer), 0)
@@ -85,7 +89,11 @@ class TestStreamingServiceUnit(unittest.TestCase):
         self.mock_analysis_service.analyze_audio.assert_not_called()
 
     def test_analysis_triggering_and_overlapping_windows(self):
-        session = self.service.create_session("test-trigger", context_risk=0.5)
+        session = self.service.create_session(
+            "test-trigger",
+            context_risk=0.5,
+            is_internal_trusted=True,
+        )
 
         # Feed exactly 64,600 samples -> Window 1 ready
         chunk = np.ones(64600, dtype=np.float32) * 0.05
@@ -192,7 +200,11 @@ class TestStreamingServiceIntegrationRealAudio(unittest.TestCase):
         session_id = "real-clone-stream-test"
         # Ensure session starts clean
         self.service.close_session(session_id)
-        session = self.service.create_session(session_id, context_risk=0.80)
+        session = self.service.create_session(
+            session_id,
+            context_risk=0.80,
+            is_internal_trusted=True,
+        )
 
         # Stream audio in realistic 100ms chunks (1,600 samples each)
         chunk_size = 1600

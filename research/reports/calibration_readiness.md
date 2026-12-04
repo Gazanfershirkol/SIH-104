@@ -143,7 +143,7 @@ Total Records in Canonical Manifest: 4,461 rows
    - Compared normalized absolute paths across all partitions.
    - Result: **0 collisions**.
 3. **Transcoded Raw Twin Exclusion**:
-   - Audited `E:/audio voices/AI_voices hindi` and `multilingual_100_long_voices AI` (200 MP3 files).
+   - Audited `external/audio_voices/AI_voices_hindi` and `multilingual_100_long_voices_AI` (200 MP3 files).
    - Identified that these 200 files were the raw input files from which `audio/evaluation_v2/synthetic` was generated (which were already ingested into `FINAL_TEST`).
    - Action: **Strictly excluded** all 200 files from `DEV_CALIBRATION` to eliminate utterance/recording twin leakage.
 4. **Speaker Identifier Cross-Reference**:

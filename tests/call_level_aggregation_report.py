@@ -24,7 +24,7 @@ try:
 except Exception:
     pass
 
-PROJECT_ROOT = Path(r"E:\Voice detection SIH")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 OUT_TXT = PROJECT_ROOT / "tests" / "results" / "call_level_aggregation_audit.txt"
 CSV_PATH = PROJECT_ROOT / "tests" / "results" / "call_level_aggregation_audit.csv"
 

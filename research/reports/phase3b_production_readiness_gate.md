@@ -40,7 +40,7 @@ Every core component of the Veylix codebase was audited line-by-line to reconcil
 | Component / Subsystem | Source File | Status | Technical Reality & Forensic Analysis |
 |---|---|---|---|
 | **Technology-Neutral Contract** | `backend/app/services/detector_interface.py` | **PARTIALLY IMPLEMENTED** | `BaseDetector` protocol and `DetectorEvidence` dataclass exist. Implements numeric finiteness and non-negative latency checks. Lacks `DetectorResult` fields approved in Phase 3A: `score_direction`, `evidence_quality`, `status`, `error_code`, `processing_window_ms`. |
-| **RawGAT-ST Implementation** | `backend/app/services/rawgat_detector.py` | **PARTIALLY IMPLEMENTED** | Concrete `BaseDetector` implementation. Bit-exact sinc filterbank cache with thread lock is implemented. Strict float32 1D input validation is enforced. However, it mutates global `sys.path` with `E:\VoxShieldResearch\rawgat_st`, hardcodes local Windows filesystem paths, and is **NOT** connected to live traffic. |
+| **RawGAT-ST Implementation** | `backend/app/services/rawgat_detector.py` | **PARTIALLY IMPLEMENTED** | Concrete `BaseDetector` implementation. Bit-exact sinc filterbank cache with thread lock is implemented. Strict float32 1D input validation is enforced. Note: historical review flagged constructor `sys.path.insert` and hardcoded local path defaults (remediated in release via env configuration `VEYLIX_RAWGAT_*`), and RawGAT-ST remains **NOT** connected to live traffic. |
 | **Pipeline Orchestration** | `backend/app/services/analysis_service.py` | **PARTIALLY IMPLEMENTED** | Orchestrates AASIST, SpeakerVerifier, and VoxShieldEngine. Injects `RawGATDetector` as optional shadow telemetry only (Phase 3D). Hardened logging (`DETECTOR_INFERENCE_FAILED`) prevents path leaks. However, AASIST remains authoritative; live decisions ignore RawGAT. |
 | **Streaming Engine** | `backend/app/services/streaming_service.py` | **PARTIALLY IMPLEMENTED** | Thread-safe rolling audio buffer (64,600 samples window, 16,000 samples step, 160,000 max buffer). Speech-presence gate (RMS $\ge 0.01$ / $-40\text{ dBFS}$) prevents silence thrashing. However, it delegates directly to AASIST via `AnalysisService` singleton; lacks session expiration, rate-limiting, and inference backpressure. |
 | **Temporal Evidence Engine** | `backend/app/services/temporal_engine.py` (Missing) | **DESIGNED** | Designed in Phase 3A (variance tracking, volatility smoothing, trend classification). **Zero backend implementation exists.** Streaming service currently relies on legacy Nes2Net arbitration persistence (`_persistent_s2_count`) which is dormant. |
@@ -169,8 +169,8 @@ Empirical security assertions executed against the runtime components yielded th
 ```
 
 ### 5.3 System Integrity & Path Security
-- **Runtime Path Mutation (`sys.path.insert`):** `rawgat_detector.py` inserts `E:\VoxShieldResearch\rawgat_st` into `sys.path`. This dynamic mutation allows potential module shadowing and breaks containerized deployment.
-- **Hardcoded Drive Assumptions:** Hardcoded absolute paths (`E:\VoxShieldResearch\...`, `E:\Voice detection SIH\...`) make the codebase non-portable across Linux containers or cloud environments.
+- **Runtime Path Mutation (`sys.path.insert`):** `rawgat_detector.py` historically inserted a hardcoded RawGAT model directory into `sys.path`; release packaging replaces drive assumptions with environment-configurable variables (`VEYLIX_RAWGAT_*`), though `sys.path` isolation should be migrated to an installable package in future hardening.
+- **Hardcoded Drive Assumptions (Historical finding, remediated in release):** Release builds remove local workstation drive paths in favor of repository-relative and environment-configured paths.
 
 ---
 

@@ -41,7 +41,7 @@ import numpy as np
 import onnxruntime as ort
 import soundfile as sf
 
-sys.path.insert(0, str(Path(r"E:\Voice detection SIH\backend\app")))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend" / "app"))
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -57,7 +57,7 @@ except Exception as e:  # pragma: no cover
     librosa = None
     SPEAKER_OK = False
 
-PROJECT_ROOT = Path(r"E:\Voice detection SIH")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 GENUINE_DEV = PROJECT_ROOT / "audio" / "genuine_dev"
 MODEL_PATH = PROJECT_ROOT / "models" / "aasist" / "aasist.onnx"
 SPEAKER_MODEL = PROJECT_ROOT / ".venv" / "Lib" / "site-packages" / "resemblyzer" / "pretrained.pt"
@@ -621,7 +621,7 @@ def main() -> int:
         ln(f"  {name:<26} {'UNCHANGED' if chk else 'CHANGED'}"
            + (f"  [sha16={b}]" if isinstance(b, str) and b else ""))
     ln(f"  thresholds (0.68/0.55) and fusion weights (0.55/0.25/0.20) and safety floors (0.65/0.81/0.75):")
-    ln(f"    read from unchanged backend/app/services/voxshield_engine.py - UNCHANGED.")
+    ln(f"    read from unchanged backend/app/services/veylix_risk_engine.py - UNCHANGED.")
     ln(f"  benchmark audio: NOT touched by this run (reads only).")
     ln("  IMPLEMENTATION STATUS = NOT IMPLEMENTED  (Candidate D remains a simulation only)")
     ln(f"  {'ALL INTEGRITY CHECKS CLEAN' if ok_all else 'INTEGRITY ISSUES FOUND'}")

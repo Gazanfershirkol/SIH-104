@@ -24,7 +24,7 @@ Steps:
  10. Write tests/results/realhuman_023_validation.txt + .csv.
 
 NO production code is modified:
-  backend/app/services/voxshield_engine.py, analysis service, AASIST model,
+  backend/app/services/veylix_risk_engine.py, analysis service, AASIST model,
   speaker model, thresholds, fusion weights, safety rules, frontend, WebSocket.
 """
 
@@ -34,6 +34,7 @@ import csv
 import hashlib
 import json
 import math
+import os
 import statistics
 import sys
 import time
@@ -44,7 +45,7 @@ import numpy as np
 import onnxruntime as ort
 import soundfile as sf
 
-sys.path.insert(0, str(Path(r"E:\Voice detection SIH\backend\app")))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend" / "app"))
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -61,10 +62,10 @@ except Exception as e:  # pragma: no cover
     SpeakerVerifier = None
     SPEAKER_OK = False
 
-PROJECT_ROOT = Path(r"E:\Voice detection SIH")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 MODEL_PATH = PROJECT_ROOT / "models" / "aasist" / "aasist.onnx"
 EVAL_FILE = PROJECT_ROOT / "audio" / "evaluation_v2" / "genuine" / "realhuman_023.wav"
-SOURCE_FILE = Path(r"E:\audio voices\Realhuman_voices_50\real_023.wav")
+SOURCE_FILE = Path(os.environ.get("VEYLIX_AUDIO_SOURCES_DIR", "external/audio_voices")) / "Realhuman_voices_50" / "real_023.wav"
 LEGACY_FILE = PROJECT_ROOT / "audio" / "evaluation" / "genuine" / "real_023.wav"
 SEED_SRC_FILE = PROJECT_ROOT / "audio" / "evaluation" / "genuine" / "real_001.wav"
 CLONE_FILE = PROJECT_ROOT / "audio" / "identity_clone_eval" / "identity_clone_02.wav"
@@ -263,16 +264,16 @@ def main() -> int:
     ev_src = SOURCE_FILE if SOURCE_FILE.exists() else None
     ev_leg = LEGACY_FILE if LEGACY_FILE.exists() else None
     ln(f"  normalized evaluation file     : {EVAL_FILE}  ({EVAL_FILE.stat().st_size if EVAL_FILE.exists() else 'MISSING'} B)")
-    ln(f"  original source (E:\\audio voices): {SOURCE_FILE}  ({'EXISTS' if ev_src else 'MISSING'} {(SOURCE_FILE.stat().st_size if ev_src else '')} B)")
+    ln(f"  original source (external)     : {SOURCE_FILE}  ({'EXISTS' if ev_src else 'MISSING'} {(SOURCE_FILE.stat().st_size if ev_src else '')} B)")
     ln(f"  legacy copy (audio/evaluation)  : {LEGACY_FILE}  ({'EXISTS' if ev_leg else 'MISSING'} {(LEGACY_FILE.stat().st_size if ev_leg else '')} B)")
-    ln("  source directory               : E:\\audio voices\\Realhuman_voices_50  (50 files real_001..real_050)")
+    ln("  source directory               : external/audio_voices/Realhuman_voices_50  (50 files real_001..real_050)")
     ln("  manifest                       : audio/evaluation_v2/source_manifest.csv (row sample_id=realhuman_023)")
     ln("  prior audits                   : tests/results/dataset_provenance_audit.txt,"
        " real_false_positive_analysis.txt")
     ln("  prior forensic note            : tests/analyze_real_samples.py sections 4-6 (real_023.wav)")
     ln("  recording session/device/speaker/language metadata: NONE found in project or source tree")
     ln("  docs (README/manifest/license) for Realhuman_voices_50: NONE found")
-    rec("evidence", "realhuman_023.wav", "source_file_located", "EXISTS", "", "E:\\audio voices\\Realhuman_voices_50\\real_023.wav")
+    rec("evidence", "realhuman_023.wav", "source_file_located", "EXISTS", "", str(SOURCE_FILE))
     rec("evidence", "realhuman_023.wav", "legacy_copy_located", "EXISTS", "", "audio/evaluation/genuine/real_023.wav")
     rec("evidence", "realhuman_023.wav", "recording_session_metadata", "NONE", "")
     rec("evidence", "realhuman_023.wav", "device_speaker_language_metadata", "NONE", "")
@@ -612,7 +613,7 @@ def main() -> int:
     ln("STEP 10 - SUMMARY / INTEGRITY")
     ln("=" * 100)
     ln("  provenance status        : DIRECTORY_LABEL; origin UNKNOWN; no session/device/speaker/language metadata")
-    ln("  source-file identity     : ORIGINAL SOURCE FOUND (E:\\audio voices\\Realhuman_voices_50\\real_023.wav);")
+    ln(f"  source-file identity     : ORIGINAL SOURCE CHECK ({SOURCE_FILE});")
     ln("                             derivable: eval is a header re-encode of source with identical PCM payload;")
     ln("                             legacy copy audio/evaluation/genuine/real_023.wav is the byte-identical original.")
     ln("  production reproduction  : POST /analyze reproduced stored baseline at ctx=0.0; ctx=0.5/0.8 -> 81 CRITICAL")

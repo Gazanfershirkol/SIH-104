@@ -1,5 +1,5 @@
 /* ============================================================
-   VOXSHIELD — Dark Security Dashboard Stylesheet
+   VEYLIX — Dark Security Dashboard Stylesheet
    ============================================================ */
 
 /* ---------- Reset / Root ---------- */
@@ -2137,3 +2137,80 @@ body {
   border-radius: 0 4px 4px 0;
   line-height: 1.4;
 }
+
+/* ---------- Hardened Pipeline & Temporal Evidence ---------- */
+.temporal-badge-header {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid;
+  transition: all 0.3s ease;
+}
+
+.ai-subhead-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  margin-bottom: 2px;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.02);
+  border-left: 3px solid #38bdf8;
+  border-radius: 0 6px 6px 0;
+}
+
+.ai-subhead-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.action-tag-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tag-insufficient {
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #fbbf24;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 3px 7px;
+  border-radius: 6px;
+}
+
+.action-primary-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.action-canonical-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.action-temporal-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  padding: 5px 10px;
+  border-radius: 6px;
+}
+

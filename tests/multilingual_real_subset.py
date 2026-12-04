@@ -5,17 +5,18 @@ import re
 import subprocess
 import sys
 import time
+import os
 from collections import defaultdict
 from pathlib import Path
 
-PROJECT = Path(r"E:\Voice detection SIH")
+PROJECT = Path(__file__).resolve().parents[1]
 RESULTS = PROJECT / "tests" / "results"
 OUT_CSV = RESULTS / "multilingual_real_subset_manifest.csv"
 OUT_TXT = RESULTS / "multilingual_real_subset_report.txt"
 
 COND_ROOT = {
-    "CLEAN": Path(r"E:\kb_data_clean_m4a"),
-    "NOISY": Path(r"E:\testunk_audio\kb_data_noisy_m4a"),
+    "CLEAN": Path(os.environ.get("VEYLIX_KATHBATH_CLEAN_DIR", "external/kathbath/clean")),
+    "NOISY": Path(os.environ.get("VEYLIX_KATHBATH_NOISY_DIR", "external/kathbath/noisy")),
 }
 LANG_DIR_NAME = {"CLEAN": "test_known", "NOISY": "test"}
 LANGS = ["bengali", "gujarati", "hindi", "kannada", "malayalam", "marathi",

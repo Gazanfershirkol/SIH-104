@@ -89,9 +89,9 @@ from backend.app.services.detector_interface import BaseDetector, DetectorEviden
 # paths pointing to read-only research artifacts.
 # ---------------------------------------------------------------------------
 
-_DEFAULT_MODEL_DIR: str = r"E:\VoxShieldResearch\rawgat_st"
-_DEFAULT_CKPT_PATH: str = r"E:\VoxShieldResearch\models\rawgat_st\Best_epoch.pth"
-_DEFAULT_CFG_PATH: str = r"E:\VoxShieldResearch\rawgat_st\model_config_RawGAT_ST.yaml"
+_DEFAULT_MODEL_DIR: str = "external/rawgat_st"
+_DEFAULT_CKPT_PATH: str = "models/rawgat_st/Best_epoch.pth"
+_DEFAULT_CFG_PATH: str = "external/rawgat_st/model_config_RawGAT_ST.yaml"
 
 # Fixed architecture constant -- NOT a runtime threshold.
 _TARGET_SAMPLES: int = 64_600
@@ -301,14 +301,17 @@ class RawGATDetector:
         # fall back to the validated research defaults).
         self._ckpt_path = Path(
             ckpt_path
+            or os.environ.get("VEYLIX_RAWGAT_CKPT")
             or os.environ.get("VOXSHIELD_RAWGAT_CKPT", _DEFAULT_CKPT_PATH)
         )
         self._cfg_path = Path(
             cfg_path
+            or os.environ.get("VEYLIX_RAWGAT_CFG")
             or os.environ.get("VOXSHIELD_RAWGAT_CFG", _DEFAULT_CFG_PATH)
         )
         self._model_dir = str(
             rawgat_model_dir
+            or os.environ.get("VEYLIX_RAWGAT_MODEL_DIR")
             or os.environ.get("VOXSHIELD_RAWGAT_MODEL_DIR", _DEFAULT_MODEL_DIR)
         )
 
@@ -316,12 +319,12 @@ class RawGATDetector:
         if not self._ckpt_path.is_file():
             raise FileNotFoundError(
                 "RawGAT checkpoint not found at the configured path. "
-                "Check VOXSHIELD_RAWGAT_CKPT or the ckpt_path= argument."
+                "Check VEYLIX_RAWGAT_CKPT (or VOXSHIELD_RAWGAT_CKPT) or the ckpt_path= argument."
             )
         if not self._cfg_path.is_file():
             raise FileNotFoundError(
                 "RawGAT config YAML not found at the configured path. "
-                "Check VOXSHIELD_RAWGAT_CFG or the cfg_path= argument."
+                "Check VEYLIX_RAWGAT_CFG (or VOXSHIELD_RAWGAT_CFG) or the cfg_path= argument."
             )
 
         # Resolve device.

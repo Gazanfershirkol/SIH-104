@@ -47,7 +47,7 @@ constraints). Phase 1C = research design + provenance constraints, no audio mate
 - ICF dataset: REJECTED for direct import (source-overlap proof required first, indefinite).
 - ICF literature: REFERENCE ONLY (NAC family taxonomy, seen/unseen protocol design).
 - Own NAC generation track: NEXT VALIDATION SOURCE (gated; requires GPU/environment approval —
-  E:\VoxShieldResearch NVIDIA env noted in Phase 2B).
+  external RawGAT NVIDIA env noted in Phase 2B).
 - Gap addressed: G6 (0/12 Indic languages have spoofs in DEV) + G5 partial (modern synthesis) for
   the Indic dimension. Remaining gap after: full channel turbulence (RTC), spontaneous domains
   (FSW), and eval-side English modern attacks (ASVspoof5) are all separate dimensions.

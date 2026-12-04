@@ -1,21 +1,21 @@
-from aasist_detector import AASISTDetector
-from speaker_verifier import SpeakerVerifier
-from voxshield_engine import VoxShieldEngine
+from backend.app.services.aasist_detector import AASISTDetector
+from backend.app.services.speaker_verifier import SpeakerVerifier
+from backend.app.services.veylix_risk_engine import VeylixRiskEngine
 
 
-class VoxShieldAnalyzer:
+class VeylixAnalyzer:
 
     def __init__(self):
 
-        print("\nInitializing VoxShield...\n")
+        print("\nInitializing VEYLIX...\n")
 
         self.aasist = AASISTDetector()
 
         self.speaker = SpeakerVerifier()
 
-        self.engine = VoxShieldEngine()
+        self.engine = VeylixRiskEngine()
 
-        print("\nVoxShield initialization complete.\n")
+        print("\nVEYLIX initialization complete.\n")
 
     def analyze(
         self,
@@ -26,7 +26,7 @@ class VoxShieldAnalyzer:
         import soundfile as sf
 
         print("=" * 60)
-        print("VOXSHIELD ANALYSIS")
+        print("VEYLIX ANALYSIS")
         print("=" * 60)
 
         audio, sample_rate = sf.read(audio_path)
@@ -90,7 +90,7 @@ class VoxShieldAnalyzer:
             f"  Risk: {context_risk * 100:.2f}/100"
         )
 
-        print("\nFINAL VOXSHIELD RESULT")
+        print("\nFINAL VEYLIX RESULT")
         print("-" * 60)
 
         print(

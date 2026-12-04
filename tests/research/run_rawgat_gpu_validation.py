@@ -11,6 +11,7 @@ cached implementation (equivalence must PASS to keep it for STEP 6/7 timing).
 from __future__ import annotations
 
 import csv
+import os
 import sys
 import time
 from pathlib import Path
@@ -19,10 +20,15 @@ import numpy as np
 import torch
 import yaml
 
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RESEARCH = Path(__file__).parent
-RESULTS = Path(r"E:\Voice detection SIH\tests\results")
+RESULTS = _PROJECT_ROOT / "tests" / "results"
+_RAWGAT_MODEL_DIR = os.environ.get("VEYLIX_RAWGAT_MODEL_DIR") or os.environ.get("VOXSHIELD_RAWGAT_MODEL_DIR") or "external/rawgat_st"
+_RAWGAT_CKPT = os.environ.get("VEYLIX_RAWGAT_CKPT") or os.environ.get("VOXSHIELD_RAWGAT_CKPT") or "models/rawgat_st/Best_epoch.pth"
+_RAWGAT_CFG = os.environ.get("VEYLIX_RAWGAT_CFG") or os.environ.get("VOXSHIELD_RAWGAT_CFG") or "external/rawgat_st/model_config_RawGAT_ST.yaml"
 sys.path.insert(0, str(RESEARCH))
-sys.path.insert(0, r"E:\VoxShieldResearch\rawgat_st")
+if Path(_RAWGAT_MODEL_DIR).is_dir():
+    sys.path.insert(0, _RAWGAT_MODEL_DIR)
 
 import rawgat_model as RM                    # noqa: E402
 import rawgat_st_adapter as AD               # noqa: E402  (patches CONV.forward=cached)
@@ -47,10 +53,10 @@ FAR5_TAU = TAUS["FAR5%"]
 
 
 def build_model():
-    with open(r"E:\VoxShieldResearch\rawgat_st\model_config_RawGAT_ST.yaml") as f:
+    with open(_RAWGAT_CFG) as f:
         cfg = yaml.safe_load(f)["model"]
     m = RM.RawGAT_ST(cfg, DEV).to(DEV)
-    sd = torch.load(r"E:\VoxShieldResearch\models\rawgat_st\Best_epoch.pth",
+    sd = torch.load(_RAWGAT_CKPT,
                     map_location=DEV)
     m.load_state_dict(sd)
     m.eval()
@@ -113,9 +119,9 @@ def main():
     m_cac = build_model()
 
     probes = [
-        ("genuine_dev_01", r"E:\Voice detection SIH\audio\genuine_dev\genuine_dev_01.wav"),
-        ("identity_clone_01", r"E:\Voice detection SIH\audio\identity_clone_eval\identity_clone_01.wav"),
-        ("diffwave_1034", r"E:\Voice detection SIH\audio\external_eval\diffwave_selected\1034_121119_000002_000001_gen.wav"),
+        ("genuine_dev_01", str(_PROJECT_ROOT / "audio" / "genuine_dev" / "genuine_dev_01.wav")),
+        ("identity_clone_01", str(_PROJECT_ROOT / "audio" / "identity_clone_eval" / "identity_clone_01.wav")),
+        ("diffwave_1034", str(_PROJECT_ROOT / "audio" / "external_eval" / "diffwave_selected" / "1034_121119_000002_000001_gen.wav")),
     ]
     for name, p in pick_pool(RESULTS / "model_selection_rawgat_scores.csv"):
         probes.append((name, p))
@@ -164,7 +170,7 @@ def main():
 
     tol = 1e-5
     passed = max_abs < tol and max_abs_score < 1e-4 and det_ok
-    ckpt_sha = AD._sha16(r"E:\VoxShieldResearch\models\rawgat_st\Best_epoch.pth")
+    ckpt_sha = AD._sha16(_RAWGAT_CKPT)
     l1 = [
         "VOXSHIELD PHASE 2B - RAWGAT-ST CACHE EQUIVALENCE (STEP 1)",
         "=" * 80,
@@ -202,14 +208,14 @@ def main():
 
     # ---------------------------------------------------------------- STEP 6
     sel = [
-        ("genuine (long)", r"E:\Voice detection SIH\audio\baseline\genuine_baseline_01.wav"),
-        ("genuine dev (short)", r"E:\Voice detection SIH\audio\genuine_dev\genuine_dev_01.wav"),
-        ("identity clone (short)", r"E:\Voice detection SIH\audio\identity_clone_eval\identity_clone_01.wav"),
-        ("diffwave spoof (long)", r"E:\Voice detection SIH\audio\external_eval\diffwave_selected\1363_139304_000004_000001_gen.wav"),
-        ("difficult genuine real_002", r"E:\Voice detection SIH\audio\evaluation\genuine\real_002.wav"),
-        ("difficult genuine realhuman_048", r"E:\Voice detection SIH\audio\evaluation_v2\genuine\realhuman_048.wav"),
-        ("indic synthetic spoof (kn)", r"E:\Voice detection SIH\audio\evaluation_v2\synthetic\ai_multi_voice_341_kn.wav"),
-        ("difficult genuine real_009", r"E:\Voice detection SIH\audio\evaluation\genuine\real_009.wav"),
+        ("genuine (long)", str(_PROJECT_ROOT / "audio" / "baseline" / "genuine_baseline_01.wav")),
+        ("genuine dev (short)", str(_PROJECT_ROOT / "audio" / "genuine_dev" / "genuine_dev_01.wav")),
+        ("identity clone (short)", str(_PROJECT_ROOT / "audio" / "identity_clone_eval" / "identity_clone_01.wav")),
+        ("diffwave spoof (long)", str(_PROJECT_ROOT / "audio" / "external_eval" / "diffwave_selected" / "1363_139304_000004_000001_gen.wav")),
+        ("difficult genuine real_002", str(_PROJECT_ROOT / "audio" / "evaluation" / "genuine" / "real_002.wav")),
+        ("difficult genuine realhuman_048", str(_PROJECT_ROOT / "audio" / "evaluation_v2" / "genuine" / "realhuman_048.wav")),
+        ("indic synthetic spoof (kn)", str(_PROJECT_ROOT / "audio" / "evaluation_v2" / "synthetic" / "ai_multi_voice_341_kn.wav")),
+        ("difficult genuine real_009", str(_PROJECT_ROOT / "audio" / "evaluation" / "genuine" / "real_009.wav")),
     ]
     # longest hindi / kannada / tamil m4a genuine by duration_s
     rows = list(csv.DictReader(open(RESULTS / "model_selection_rawgat_scores.csv",
@@ -279,7 +285,7 @@ def main():
     load_med = float(np.median(load_times))
 
     ad = AD.RawGATAdapter().load()
-    y = decode(r"E:\Voice detection SIH\audio\genuine_dev\genuine_dev_01.wav")
+    y = decode(str(_PROJECT_ROOT / "audio" / "genuine_dev" / "genuine_dev_01.wav"))
     audio = y[:WIN]
     if len(audio) < WIN:
         audio = np.tile(audio, WIN // len(audio) + 1)[:WIN]

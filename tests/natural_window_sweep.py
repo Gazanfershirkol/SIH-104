@@ -22,7 +22,7 @@ import numpy as np
 import soundfile as sf
 import websockets
 
-PROJECT_ROOT = Path(r"E:\Voice detection SIH")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 WAV_PATH = PROJECT_ROOT / "audio" / "evaluation" / "genuine" / "real_001.wav"
 POST_URL = "http://127.0.0.1:8000/analyze?context_risk=0.0"
 WS_URL = "ws://127.0.0.1:8000/ws/stream?context_risk=0.0"

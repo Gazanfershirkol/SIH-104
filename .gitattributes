@@ -1,0 +1,7 @@
+# Preserve LF checksums for SHA-256 locked research artifacts on Windows (core.autocrlf=true)
+tests/research/build_calibration_dataset.py text eol=lf
+
+# Preserve CRLF checksums for SHA-256 locked calibration artifacts across OS/autocrlf configs (incl. core.autocrlf=false)
+research/data/calibration/manifest.csv text eol=crlf
+research/data/calibration/dataset_audit.json text eol=crlf
+research/data/calibration/README.md text eol=crlf

@@ -72,7 +72,7 @@ try:
 except Exception:
     pass
 
-PROJECT_ROOT = Path(r"E:\Voice detection SIH")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 RESULTS = PROJECT_ROOT / "tests" / "results"
 MANIFEST = RESULTS / "multilingual_real_subset_manifest.csv"
 EVAL_CSV = RESULTS / "multilingual_real_600_aasist.csv"
@@ -80,13 +80,13 @@ OUT_CSV = RESULTS / "production_offline_aasist_consistency.csv"
 OUT_TXT = RESULTS / "production_offline_aasist_consistency.txt"
 
 MODEL_PATH = PROJECT_ROOT / "models" / "aasist" / "aasist.onnx"
-SPEAKER_MODEL = PROJECT_ROOT / ".venv" / "Lib" / "site-packages" / "resemblyzer" / "pretrained.pt"
+SPEAKER_MODEL = Path(os.environ.get("VEYLIX_SPEAKER_MODEL", ""))
 CLONE = PROJECT_ROOT / "audio" / "identity_clone_eval" / "identity_clone_02.wav"
 EVAL_V2 = PROJECT_ROOT / "audio" / "evaluation_v2"
 BACKEND_APP = PROJECT_ROOT / "backend" / "app"
 UPLOAD_DIR = PROJECT_ROOT / "backend" / "uploads"
 
-TEMP_WAV_DIR = Path(r"C:\Users\GAZANF~1\AppData\Local\Temp\opencode") / "prod_offline_audit"
+TEMP_WAV_DIR = Path(tempfile.gettempdir()) / "veylix_prod_offline_audit"
 REMOVE_AFTER = True
 
 BASE_URL = "http://127.0.0.1:8000"

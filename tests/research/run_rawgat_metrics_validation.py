@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-RESULTS = Path(r"E:\Voice detection SIH\tests\results")
+RESULTS = Path(__file__).resolve().parents[1] / "results"
 sys.path.insert(0, str(Path(__file__).parent))
 from metrics import (  # noqa: E402
     confusion_matrix,

@@ -6,7 +6,7 @@ import onnxruntime as ort
 
 
 # Project root:
-# E:\Voice detection SIH
+# Project root-relative helper
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 # Portable model path:

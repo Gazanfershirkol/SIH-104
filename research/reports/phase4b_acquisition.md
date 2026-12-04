@@ -59,9 +59,9 @@ All materialized audio files were verified, assigned unique `sample_id` values, 
 2. `research/data/external/subsets/asvspoof5_a09_a16_400_manifest.csv`
 3. `research/data/external/subsets/lrlspoof_400_manifest.csv`
 
-The manifest checksums are permanently recorded in `research/data/external/subsets/manifest_checksums.sha256`:
-- `in_the_wild_400_manifest.csv`: `f0948dd89c407a06b03556ed64a1a2c0244744abb800a0234008ad4a05e5ff58`
-- `asvspoof5_a09_a16_400_manifest.csv`: `1979748ef997f5584d407e65addad6c37f302919c788da09cf1782abcb48a65c`
-- `lrlspoof_400_manifest.csv`: `aeb617ecaec6d1db951fa192003ff947c50915281d9581affc2cbc29342fc52e`
+The manifest checksums recorded in `research/data/external/subsets/manifest_checksums.sha256` (after normalizing `audio_path` columns to repo-relative paths for portable release) are:
+- `in_the_wild_400_manifest.csv`: `52240c841ba5535d181d8a61fc725a9da3e4c739f7f9da766136537e6fdf6062` (pre-normalization historical SHA-256: `f0948dd89c407a06b03556ed64a1a2c0244744abb800a0234008ad4a05e5ff58`)
+- `asvspoof5_a09_a16_400_manifest.csv`: `9a7cbd82122956cee1cc39a4f7b0373441b59cf90df71a84429b095ceafd3e23` (pre-normalization historical SHA-256: `1979748ef997f5584d407e65addad6c37f302919c788da09cf1782abcb48a65c`)
+- `lrlspoof_400_manifest.csv`: `de18e89cb55a1180ca61135df8a90a931ac6c47df68febec0619b153cbe1fac9` (pre-normalization historical SHA-256: `aeb617ecaec6d1db951fa192003ff947c50915281d9581affc2cbc29342fc52e`)
 
 Every record in each manifest is explicitly locked to `role="EXTERNAL_VALIDATION"`, preventing accidental inclusion in calibration or tuning splits.

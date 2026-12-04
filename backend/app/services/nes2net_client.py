@@ -1,17 +1,17 @@
 """
-VOXSHIELD - Isolated Nes2Net-X sidecar client (Phase 2 shadow integration).
+VEYLIX - Isolated Nes2Net-X sidecar client (Phase 2 shadow integration).
 
 Architecture:
-  * A single long-lived subprocess runs the Nes2Net-X model inside the
-    isolated, already-validated environment E:\\nes2net_venv, loading the
-    existing checkpoint E:\\nes2net_ckpt\\nes2net_x_DF1.65.pth.
+  * A single long-lived subprocess runs the Nes2Net-X model inside an
+    isolated Python environment (`VEYLIX_NES2NET_PYTHON`), loading an
+    external checkpoint configured via environment variables.
   * IPC = JSON-lines over stdin/stdout, exactly one in-flight request
     (serialized by a lock), a bounded queue (semaphore; overflow -> DEGRADED),
     per-request timeout, malformed/non-finite response rejection, process
     restart, and clean shutdown.
   * No unbounded queues. No model loading in this (backend) process.
   * This module never starts unless called; the integration layer only starts
-    it when VOXSHIELD_TWO_MODEL_POLICY=true.
+    it when VEYLIX_TWO_MODEL_POLICY=true.
 
 The inference contract is identical to the validated diagnostic path
 (tests/live_two_model_diagnostic.py, Stage 2):
@@ -40,13 +40,29 @@ from ..config import (
     NES2NET_TIMEOUT_S,
 )
 
-# Isolation boundary for the sidecar subprocess. Env overrides exist only as a
-# diagnostic hook for the guarded failure smoke (Rule 10); defaults are the
-# validated E:\nes2net_venv path and are unchanged when env is unset.
-NES2NET_VENV_PY = Path(os.environ.get("VOXSHIELD_NES2NET_PYTHON") or r"E:\nes2net_venv\Scripts\python.exe")
-NES2NET_SRC_DIR = Path(r"E:\nes2net_ckpt\nes2net_src")
-NES2NET_CKPT_DIR = Path(r"E:\nes2net_ckpt")
-NES2NET_CKPT = NES2NET_CKPT_DIR / "nes2net_x_DF1.65.pth"
+# Isolation boundary for the sidecar subprocess. Paths are configured via
+# environment variables (`VEYLIX_NES2NET_*`, with legacy `VOXSHIELD_NES2NET_*`
+# fallback) and resolve to unconfigured relative defaults when unset.
+NES2NET_VENV_PY = Path(
+    os.environ.get("VEYLIX_NES2NET_PYTHON")
+    or os.environ.get("VOXSHIELD_NES2NET_PYTHON")
+    or "external/nes2net_venv/Scripts/python.exe"
+)
+NES2NET_SRC_DIR = Path(
+    os.environ.get("VEYLIX_NES2NET_SRC_DIR")
+    or os.environ.get("VOXSHIELD_NES2NET_SRC_DIR")
+    or "external/nes2net/src"
+)
+NES2NET_CKPT_DIR = Path(
+    os.environ.get("VEYLIX_NES2NET_CKPT_DIR")
+    or os.environ.get("VOXSHIELD_NES2NET_CKPT_DIR")
+    or "models/nes2net"
+)
+NES2NET_CKPT = Path(
+    os.environ.get("VEYLIX_NES2NET_CKPT")
+    or os.environ.get("VOXSHIELD_NES2NET_CKPT")
+    or str(NES2NET_CKPT_DIR / "nes2net_x_DF1.65.pth")
+)
 WINDOW_SAMPLES = 64600
 
 _EOF = object()
@@ -66,13 +82,27 @@ import time
 
 import numpy as np
 
-SRC = r"E:\nes2net_ckpt\nes2net_src"
-CKPT_DIR = r"E:\nes2net_ckpt"
-CKPT = os.path.join(CKPT_DIR, "nes2net_x_DF1.65.pth")
+SRC = (
+    os.environ.get("VEYLIX_NES2NET_SRC_DIR")
+    or os.environ.get("VOXSHIELD_NES2NET_SRC_DIR")
+    or "external/nes2net/src"
+)
+CKPT_DIR = (
+    os.environ.get("VEYLIX_NES2NET_CKPT_DIR")
+    or os.environ.get("VOXSHIELD_NES2NET_CKPT_DIR")
+    or "models/nes2net"
+)
+CKPT = (
+    os.environ.get("VEYLIX_NES2NET_CKPT")
+    or os.environ.get("VOXSHIELD_NES2NET_CKPT")
+    or os.path.join(CKPT_DIR, "nes2net_x_DF1.65.pth")
+)
 WINDOW = 64600
 
-sys.path.insert(0, SRC)
-os.chdir(CKPT_DIR)
+if os.path.isdir(SRC):
+    sys.path.insert(0, SRC)
+if os.path.isdir(CKPT_DIR):
+    os.chdir(CKPT_DIR)
 
 import torch
 
@@ -217,7 +247,7 @@ class Nes2NetClient:
         startup_timeout_s: float = 180.0,
     ):
         self.python_exe = Path(python_exe or NES2NET_VENV_PY)
-        env_worker = os.environ.get("VOXSHIELD_NES2NET_WORKER")
+        env_worker = os.environ.get("VEYLIX_NES2NET_WORKER") or os.environ.get("VOXSHIELD_NES2NET_WORKER")
         self.worker_path: Optional[Path] = (
             Path(worker_path)
             if worker_path
@@ -293,7 +323,7 @@ class Nes2NetClient:
 
     @staticmethod
     def _write_worker_temp() -> Path:
-        path = Path(tempfile.gettempdir()) / f"voxshield_nes2net_worker_{os.getpid()}.py"
+        path = Path(tempfile.gettempdir()) / f"veylix_nes2net_worker_{os.getpid()}.py"
         if not path.exists():
             path.write_text(_WORKER_SOURCE, encoding="utf-8")
         return path

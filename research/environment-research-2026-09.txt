@@ -1,0 +1,92 @@
+# ============================================================================
+# VEYLIX RESEARCH ENVIRONMENT SNAPSHOT — 2026-09-26
+# ----------------------------------------------------------------------------
+# OBSERVED RESEARCH ENVIRONMENT SNAPSHOT.
+# Recorded without modifying packages by inspecting the active Python 3.11
+# environment (`pip list --format=freeze` + import checks).
+#
+# IMPORTANT:
+#  * Research and production currently SHARE one interpreter (.venv, Py 3.11.9).
+#    This file documents the research-relevant installed versions ONLY.
+#  * This snapshot does NOT automatically reproduce historical environments.
+#    Historical research reports pinned DIFFERENT versions (e.g. phase4a
+#    reproducibility: torch 2.6.0+cu124, django/numpy 2.2.3, onnxruntime-gpu
+#    1.20.1; actual current env is torch 2.14.0+cu130, numpy 2.4.6,
+#    onnxruntime-gpu 1.29.0). Treat historical pins as a separate matter and
+#    resolve them in a dedicated reproducibility task.
+#  * Recommendation: when calibration/repro runs resume, create a fresh venv
+#    from `pyproject.toml[project.optional-dependencies].research` + this
+#    snapshot, rather than reusing the shared interpreter.
+# ============================================================================
+
+# --- Interpreter / target profile ---
+# python>=3.11,<3.13 (verified on Python 3.11.9 with CUDA-capable GPU)
+
+# --- RESEARCH-ONLY direct packages (observed) --------------------------------
+coqui-tts==0.27.5
+coqui-tts-trainer==0.3.3
+datasets==5.0.1
+descript-audio-codec==1.0.0
+descript-audiotools==0.7.2
+encodec==0.1.1
+fsspec==2026.6.0
+huggingface-hub==0.36.2
+matplotlib==3.11.1
+onnx==1.22.0
+pandas==3.0.5
+protobuf==7.36.2
+pyarrow==25.0.1
+requests==2.34.2
+safetensors==0.8.0
+scikit-learn==1.9.0
+sounddevice==0.5.6
+tokenizers==0.22.2
+torchaudio==2.11.0+cu130
+torchcodec==0.16.0
+torchvision==0.29.0+cu130
+transformers==4.57.6
+tqdm==4.70.0
+
+# --- RESEARCH toolchain transitives (observed; exact) ------------------------
+absl-py==2.5.0
+accelerate==1.15.0
+aiohttp==3.14.3
+aiohappyeyeballs==2.7.1
+aiosignal==1.4.0
+argbind==0.3.9
+beartype==0.22.9
+torch-stoi==0.2.3
+xxhash==4.0.1
+python-dateutil==2.9.0.post0
+charset-normalizer==3.5.1
+urllib3==2.7.0
+idna==3.19
+certifi==2026.7.22
+
+# --- SHARED with production (also pinned in constraints-production-2026-09.txt)
+numpy==2.4.6
+torch==2.14.0+cu130
+scipy==1.17.1
+soundfile==0.14.0
+librosa==0.11.0
+numba==0.67.0
+llvmlite==0.49.0
+audioread==3.1.0
+soxr==1.1.0
+joblib==1.6.0
+threadpoolctl==3.6.0
+PyYAML==6.0.3
+
+# --- Research environment quirks (flagged, NOT fixed in B2) ------------------
+# - coqui-tts==0.27.5 provides import name `TTS` (NOT `coqui_tts`) — import
+#   quirk verified (ModuleNotFoundError on `coqui_tts`).
+# - protobuf==7.36.2 does not satisfy descript-audiotools `<3.20` (pip-check
+#   conflict; research surface only).
+# - legacy `typing==3.7.4.3` backport installed; typing_extensions==4.16.0 also
+#   present.
+# - sniffio NOT installed (anyio asyncio backend verified importable without it).
+# - pytest NOT installed in .venv (test runner lives in system Python).
+
+# --- Full inventory ----------------------------------------------------------
+# 157 distributions observed. Regenerate the complete listing with:
+#   python -m pip list --format=freeze

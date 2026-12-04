@@ -33,7 +33,7 @@ import numpy as np
 import onnxruntime as ort
 import soundfile as sf
 
-PROJECT_ROOT = Path(r"E:\Voice detection SIH")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 MODEL_PATH = PROJECT_ROOT / "models" / "aasist" / "aasist.onnx"
 WAV_PATH = PROJECT_ROOT / "audio" / "evaluation" / "genuine" / "real_001.wav"
 WS_RESULTS_FILE = PROJECT_ROOT / "tests" / "results" / "natural_window_sweep.txt"

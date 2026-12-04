@@ -1,5 +1,5 @@
 """
-VOXSHIELD - Evidence Arbitration Policy (PURE LOGIC).
+VEYLIX - Evidence Arbitration Policy (PURE LOGIC).
 
 Phase 1 implementation of the evidence-arbitration decision policy.
 

@@ -41,7 +41,7 @@ try:
 except Exception:
     pass
 
-PROJECT = Path(r"E:\Voice detection SIH")
+PROJECT = Path(__file__).resolve().parents[2]
 RESULTS = PROJECT / "tests" / "results"
 MANIFEST = RESULTS / "multilingual_real_subset_manifest.csv"
 AASIST_CSV = RESULTS / "multilingual_real_600_aasist.csv"

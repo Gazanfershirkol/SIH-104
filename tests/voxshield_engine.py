@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 
 @dataclass
-class VoxShieldResult:
+class VeylixRiskResult:
     risk_score: float
     risk_level: str
     spoof_risk: float
@@ -13,7 +13,7 @@ class VoxShieldResult:
     recommended_action: str
 
 
-class VoxShieldEngine:
+class VeylixRiskEngine:
     """
     Prototype multi-signal risk engine for VoxShield.
 
@@ -152,7 +152,7 @@ class VoxShieldEngine:
         if not reasons:
             reasons.append("No significant impersonation indicators detected")
 
-        return VoxShieldResult(
+        return VeylixRiskResult(
             risk_score=score,
             risk_level=level,
             spoof_risk=round(spoof_risk * 100, 2),

@@ -1,8 +1,9 @@
 # Python
-.venv/
+.venv*/
 __pycache__/
 *.py[cod]
 *.pyo
+.pytest_cache/
 
 # Node
 frontend/node_modules/
@@ -25,15 +26,34 @@ models/**/*.pt
 models/**/*.ckpt
 models/**/*.safetensors
 
-# Large/raw audio datasets
+# Large/raw audio datasets (local only — never commit to public repo)
+/audio/
+audio/**/*.wav
+audio/**/*.flac
 audio/**/*.m4a
 audio/**/*.mp3
+audio/**/*.aac
+audio/**/*.ogg
+audio/**/*.opus
+frontend/public/*.wav
+frontend/public/*.flac
+frontend/public/*.mp3
+frontend/public/*.m4a
 
 # Temporary/runtime files
 backend/uploads/
 *.log
 *.tmp
+*.phase2-backup
+test_invalid_audio.txt
 .cache/
+/scratch/
+
+# Environment & secrets
+.env*
+!.env.example
+*.pem
+*.key
 
 # OS/editor
 .vscode/

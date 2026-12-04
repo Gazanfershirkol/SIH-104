@@ -33,7 +33,7 @@ from research.metrics import (
 from research.manifest import build_rows, leakage_report, write_manifest
 from research.adapter import AASISTAdapter, RPT_MODEL_SHA16, load_mono_16k
 
-PROJECT_ROOT = Path(r"E:\Voice detection SIH")
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RESULTS = PROJECT_ROOT / "tests" / "results"
 OUT_TXT = RESULTS / "model_selection_aasist_baseline.txt"
 OUT_CSV = RESULTS / "model_selection_aasist_baseline.csv"

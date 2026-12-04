@@ -42,7 +42,7 @@ from pathlib import Path
 import numpy as np
 import websockets
 
-REPO = Path(r"E:\Voice detection SIH")
+REPO = Path(__file__).resolve().parents[1]
 VENV_PY = REPO / ".venv" / "Scripts" / "python.exe"
 RESULTS = REPO / "tests" / "results"
 GENUINE = REPO / "audio" / "genuine_dev" / "genuine_dev_01.wav"

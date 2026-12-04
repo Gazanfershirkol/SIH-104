@@ -46,6 +46,7 @@ import json
 import math
 import os
 import sys
+import tempfile
 import time
 import datetime as _dt
 from pathlib import Path
@@ -59,9 +60,9 @@ STEP = 16000
 WINDOW_SECS = WINDOW / SR
 BLOCK = 1600
 
-PROJECT = Path(r"E:\Voice detection SIH")
+PROJECT = Path(__file__).resolve().parents[1]
 RESULTS = PROJECT / "tests" / "results"
-WORK = Path(r"C:\Users\GAZANFER SHIRKOL\AppData\Local\Temp\opencode\live_diag")
+WORK = Path(tempfile.gettempdir()) / "veylix_live_diag"
 
 # Diagnostic-only thresholds (analysis labels; NOT production changes).
 AA_HIGH_RISK = 70.0
@@ -322,10 +323,12 @@ def run_capture(args):
 # ---------------------------------------------------------------------------
 
 def build_nes2net():
-    SRC = r"E:\nes2net_ckpt\nes2net_src"
-    CKPT_DIR = r"E:\nes2net_ckpt"
-    sys.path.insert(0, SRC)
-    os.chdir(CKPT_DIR)
+    SRC = os.environ.get("VEYLIX_NES2NET_SRC_DIR", "external/nes2net/src")
+    CKPT_DIR = os.environ.get("VEYLIX_NES2NET_CKPT_DIR", "models/nes2net")
+    if os.path.isdir(SRC):
+        sys.path.insert(0, SRC)
+    if os.path.isdir(CKPT_DIR):
+        os.chdir(CKPT_DIR)
     import torch
 
     class A:

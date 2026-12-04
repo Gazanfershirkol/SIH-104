@@ -141,7 +141,10 @@ class TestSecurityHardening(unittest.TestCase):
             detail = res.json()["detail"]
             self.assertEqual(detail, "Invalid or unsupported audio file format.")
             # Ensure no system paths are leaked
-            self.assertNotIn("E:\\", detail)
+            drive = os.path.splitdrive(str(PROJECT_ROOT))[0]
+            if drive:
+                self.assertNotIn(f"{drive}\\", detail)
+            self.assertNotIn(":\\", detail)
             self.assertNotIn("/backend/", detail)
 
     def test_temporary_file_cleanup(self) -> None:

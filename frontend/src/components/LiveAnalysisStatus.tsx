@@ -10,6 +10,7 @@ interface LiveAnalysisStatusProps {
   isStreaming: boolean;
   isStreamingEval?: boolean;
   mode?: 'LIVE_MONITORING' | 'AUTHORIZED_EVALUATION' | 'HUMAN_IMPOSTOR_EVALUATION';
+  noSpeechCount?: number;
 }
 
 export function LiveAnalysisStatus({
@@ -19,6 +20,7 @@ export function LiveAnalysisStatus({
   isStreaming,
   isStreamingEval = false,
   mode = 'LIVE_MONITORING',
+  noSpeechCount = 0,
 }: LiveAnalysisStatusProps) {
   let label: string;
   let dotClass: string;
@@ -51,7 +53,9 @@ export function LiveAnalysisStatus({
   } else if (!latest) {
     label = 'Live Monitoring';
     dotClass = 'dot-cyan blink';
-    detail = 'Listening · Waiting for sufficient speech audio (~4s window)…';
+    detail = noSpeechCount > 0
+      ? `Listening · Speech energy below gate (${noSpeechCount} window(s) skipped) · Please speak clearly…`
+      : 'Listening · Waiting for sufficient speech audio (~4s window)…';
   } else {
     label = 'Live Monitoring';
     dotClass = 'dot-cyan blink';

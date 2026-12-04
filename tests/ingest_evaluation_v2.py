@@ -1,11 +1,11 @@
 #!/usr/bin/env python
 """EVALUATION_V2 INGRESSION (read-only on sources, writes only evaluation_v2).
 
-Creates E:\\Voice detection SIH\\audio\\evaluation_v2\\{genuine,synthetic}\\ from:
-  E:\\audio voices\\Realhuman_voices_50          (50 REAL WAV,  16k mono PCM16)
-  E:\\audio voices\\AI_voices hindi              (100 SYNTHETIC MP3)
-  E:\\audio voices\\multilingual_100_long_voices  AI  (100 SYNTHETIC MP3)
-  E:\\audio voices\\<root>.wav                   (1 UNKNOWN - NOT copied)
+Creates audio/evaluation_v2/{genuine,synthetic}/ from external source
+directories configured via VEYLIX_AUDIO_SOURCES_DIR:
+  Realhuman_voices_50          (50 REAL WAV,  16k mono PCM16)
+  AI_voices hindi              (100 SYNTHETIC MP3)
+  multilingual_100_long_voices AI (100 SYNTHETIC MP3)
 
 Normalization: ffmpeg  -ar 16000 -ac 1 -sample_fmt s16  -> PCM16 WAV.
 No padding during ingestion. No source modification.
@@ -17,6 +17,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import os
 import statistics
 import subprocess
 import sys
@@ -30,18 +31,19 @@ try:
 except Exception:
     pass
 
-SOURCE_ROOT = Path(r"E:\audio voices")
-TARGET_ROOT = Path(r"E:\Voice detection SIH\audio\evaluation_v2")
+_PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SOURCE_ROOT = Path(os.environ.get("VEYLIX_AUDIO_SOURCES_DIR", "external/audio_voices"))
+TARGET_ROOT = _PROJECT_ROOT / "audio" / "evaluation_v2"
 GENUINE_DIR = TARGET_ROOT / "genuine"
 SYNTHETIC_DIR = TARGET_ROOT / "synthetic"
 LEGACY_DIRS = [
-    Path(r"E:\Voice detection SIH\audio\evaluation"),
-    Path(r"E:\Voice detection SIH\audio\evaluation\genuine"),
-    Path(r"E:\Voice detection SIH\audio\evaluation\synthetic"),
-    Path(r"E:\Voice detection SIH\audio\evaluation\synthetic_wav"),
+    _PROJECT_ROOT / "audio" / "evaluation",
+    _PROJECT_ROOT / "audio" / "evaluation" / "genuine",
+    _PROJECT_ROOT / "audio" / "evaluation" / "synthetic",
+    _PROJECT_ROOT / "audio" / "evaluation" / "synthetic_wav",
 ]
 # Only these outputs are created by this script:
-OUT_TXT = Path(r"E:\Voice detection SIH\tests\results\evaluation_v2_ingestion_report.txt")
+OUT_TXT = _PROJECT_ROOT / "tests" / "results" / "evaluation_v2_ingestion_report.txt"
 OUT_MANIFEST = TARGET_ROOT / "source_manifest.csv"
 
 LANG_SUFFIX_MAP = {

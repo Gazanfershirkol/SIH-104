@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import os
 import random
 import shutil
 import subprocess
@@ -26,21 +27,16 @@ from pathlib import Path
 
 import numpy as np
 
-PROJECT = Path(r"E:\Voice detection SIH")
+PROJECT = Path(__file__).resolve().parents[2]
 MANIFEST = PROJECT / "research" / "data" / "calibration" / "manifest.csv"
 OUT_DIR = PROJECT / "research" / "results" / "phase1d"
 TMP = OUT_DIR / "rtc_stress" / "work"
-LIBRI = Path(r"E:\LibriSeVoc\LibriSeVoc")
+LIBRI = Path(os.environ.get("VEYLIX_LIBRISEVOC_DIR", "external/librisevoc"))
 
 SEED = 20260923
 SR = 16000
-FFMPEG = None
-for cand in [shutil.which("ffmpeg"),
-             r"C:\Users\GAZANFER SHIRKOL\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg.Shared_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.0.1-full_build-shared\bin\ffmpeg.exe"]:
-    if cand and Path(cand).exists():
-        FFMPEG = cand
-        break
-assert FFMPEG, "ffmpeg not found"
+FFMPEG = os.environ.get("FFMPEG_BIN") or shutil.which("ffmpeg")
+assert FFMPEG, "ffmpeg not found; install ffmpeg or set FFMPEG_BIN"
 
 # transformation grid (spec section 2)
 AAC = [32, 64, 96, 128]

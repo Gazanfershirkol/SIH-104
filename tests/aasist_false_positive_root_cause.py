@@ -27,10 +27,10 @@ import numpy as np
 import onnxruntime as ort
 import soundfile as sf
 
-PROJECT_ROOT = Path(r"E:\Voice detection SIH")
-SOURCE_ROOT = Path(r"E:\audio voices")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SOURCE_ROOT = Path(os.environ.get("VEYLIX_AUDIO_SOURCES_DIR", "external/audio_voices"))
 MODEL_PATH = PROJECT_ROOT / "models" / "aasist" / "aasist.onnx"
-SPEAKER_MODEL = PROJECT_ROOT / ".venv" / "Lib" / "site-packages" / "resemblyzer" / "pretrained.pt"
+SPEAKER_MODEL = Path(os.environ.get("VEYLIX_SPEAKER_MODEL", ""))
 GENUINE_DEV = PROJECT_ROOT / "audio" / "genuine_dev"
 EVAL_V2 = PROJECT_ROOT / "audio" / "evaluation_v2"
 MANIFEST = EVAL_V2 / "source_manifest.csv"
@@ -50,7 +50,7 @@ SILENCE_FRAME_RMS = 0.01
 
 import librosa
 
-TMP = Path(tempfile.mkdtemp(prefix="aasist_root_cause_", dir=r"C:\Users\GAZANF~1\AppData\Local\Temp\opencode"))
+TMP = Path(tempfile.mkdtemp(prefix="aasist_root_cause_"))
 
 csv_rows = []
 

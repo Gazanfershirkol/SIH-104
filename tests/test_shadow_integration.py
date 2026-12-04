@@ -30,7 +30,7 @@ from backend.app.services.streaming_service import (
     _persistent_s2_count,
     _isolated_disagreement,
 )
-from backend.app.services.voxshield_engine import VoxShieldResult
+from backend.app.services.veylix_risk_engine import VeylixRiskResult
 from backend.app.schemas.analysis import AnalysisResponse
 
 RESULTS = PROJECT_ROOT / "tests" / "results"
@@ -68,7 +68,7 @@ class FakeSpeaker:
 
 class FakeEngine:
     def analyze(self, aasist_risk, speaker_similarity, context_risk=0.0):
-        return VoxShieldResult(
+        return VeylixRiskResult(
             risk_score=12.34,
             risk_level="LOW",
             spoof_risk=round(float(aasist_risk), 2),
@@ -104,7 +104,7 @@ def _make_service(aa_margin, similarity, n2_margin):
     service = AnalysisService(
         aasist_detector=aasist,
         speaker_verifier=speaker,
-        voxshield_engine=engine,
+        veylix_risk_engine=engine,
         nes2net_client=nes,
     )
     return service, engine, nes
@@ -152,7 +152,12 @@ def test_flag_off_no_sidecar_and_unchanged_output(monkeypatch, value):
     assert result["risk"] == EXPECTED_RISK
     # aasist/speaker blocks also unchanged from baseline shape
     assert set(result["aasist"]) == {"spoof_logit", "bona_fide_logit", "margin", "spoof_risk"}
-    assert set(result["speaker"]) == {"similarity", "match"}
+    assert set(result["speaker"]) == {
+        "similarity",
+        "match",
+        "available",
+        "status",
+    }
 
 
 @pytest.mark.parametrize("value", ["true", "1", "yes"])
@@ -263,7 +268,7 @@ def test_flag_on_without_start_method_does_not_crash(monkeypatch):
     service = AnalysisService(
         aasist_detector=FakeAASIST(-10.0),
         speaker_verifier=FakeSpeaker(0.75),
-        voxshield_engine=FakeEngine(),
+        veylix_risk_engine=FakeEngine(),
         nes2net_client=NoStartClient(),
     )
     result = service.analyze_audio(AUDIO)

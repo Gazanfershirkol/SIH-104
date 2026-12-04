@@ -30,7 +30,7 @@ Script reference: `research/scripts/generate_manifests_and_audit.py`.
 
 ## 3. Evaluation Pool Immutability Verification
 
-Automated regression suite `tests/research/test_final_test_immutable.py` was executed directly before and after materialization.
+Automated regression suite `tests/governance/test_final_test_immutable.py` verifies immutability before and after materialization (historically executed via `tests/research/test_final_test_immutable.py`).
 
 ### Cryptographic Baseline Verification
 - **Full Manifest SHA-256**: `9bd458caa4663dce0a64bdf1452f1b374e18f7f1e647843063644e4553b2a5bc` (MATCH)
@@ -39,7 +39,7 @@ Automated regression suite `tests/research/test_final_test_immutable.py` was exe
 - **Sample Distribution**: 2,050 total (1,610 genuine, 440 spoof) (MATCH)
 
 ```
-tests/research/test_final_test_immutable.py:
+tests/governance/test_final_test_immutable.py:
   test_final_test_partition_content_hash ... ok
   test_final_test_sample_count_and_distribution ... ok
   test_final_test_sample_hashes_concatenation ... ok

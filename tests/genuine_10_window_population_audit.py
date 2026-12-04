@@ -39,7 +39,7 @@ try:
 except Exception:
     pass
 
-PROJECT_ROOT = Path(r"E:\Voice detection SIH")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 MODEL_PATH = PROJECT_ROOT / "models" / "aasist" / "aasist.onnx"
 GENUINE_DIR = PROJECT_ROOT / "audio" / "evaluation" / "genuine"
 OUT_TXT = PROJECT_ROOT / "tests" / "results" / "genuine_10_window_population_audit.txt"

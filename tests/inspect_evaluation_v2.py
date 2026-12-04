@@ -3,7 +3,7 @@ from collections import Counter
 from statistics import mean, median
 from pathlib import Path
 
-p = Path(r"E:\Voice detection SIH\audio\evaluation_v2\source_manifest.csv")
+p = Path(__file__).resolve().parents[1] / "audio" / "evaluation_v2" / "source_manifest.csv"
 
 with open(p, encoding="utf-8") as f:
     rows = list(csv.DictReader(f))

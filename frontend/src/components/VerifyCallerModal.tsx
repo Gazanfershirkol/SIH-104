@@ -8,7 +8,7 @@ const VERIFICATION_STEPS = [
   'Call the person back using a known, trusted phone number from your records.',
   'Confirm identity through an independent communication channel (e.g., email, official messaging app).',
   'Require step-up authentication before proceeding with sensitive actions.',
-  'Do NOT proceed based solely on the current call if VoxShield has detected spoofing risk.',
+  'Do NOT proceed based solely on the current call if VEYLIX has detected spoofing risk.',
 ] as const;
 
 export function VerifyCallerModal({ onClose }: VerifyCallerModalProps) {
@@ -43,7 +43,7 @@ export function VerifyCallerModal({ onClose }: VerifyCallerModalProps) {
         {/* Body */}
         <div className="modal-body">
           <p className="modal-description">
-            VoxShield has detected elevated voice impersonation risk. Follow these steps before proceeding
+            VEYLIX has detected elevated voice impersonation risk. Follow these steps before proceeding
             with any sensitive actions.
           </p>
 
@@ -59,7 +59,7 @@ export function VerifyCallerModal({ onClose }: VerifyCallerModalProps) {
           <div className="modal-notice">
             <Phone size={14} aria-hidden="true" />
             <span>
-              This is a <strong>recommended workflow</strong>. VoxShield does not initiate or terminate
+              This is a <strong>recommended workflow</strong>. VEYLIX does not initiate or terminate
               real telephone calls.
             </span>
           </div>
